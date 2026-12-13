@@ -17,14 +17,10 @@ export interface Settings {
   lastLens?: string;
 }
 
+// No bookmarks by default: the app is for the work here (percaline). One added to the
+// settings file by hand still shows as a tab.
 const defaults: Settings = {
-  bookmarks: [
-    {
-      id: "software-center",
-      title: "software-center",
-      url: "https://hypertheory-labs.github.io/software-center/",
-    },
-  ],
+  bookmarks: [],
   renderers: {},
 };
 
