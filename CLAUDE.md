@@ -16,6 +16,10 @@ work. Read both before other work.
 - **The server:** the agent runs `phoropter` in the background when `phoropter url`
   finds none, and says the port. Jeff is on ssh and forwards it; 4173 and 4174 are
   other repositories' servers, so this one moves past them.
+- **As-builts are written when the work lands, not after use** (Jeff, 2026-12-13). A
+  guess that needs use is answered `not tested`, saying how much use it has had. Once
+  there's been use, the next plan here restates those guesses and answers them, in its
+  own as-built.
 - **Claude commits; Jeff pushes.** Commit when work lands, staged by explicit path.
   A commit doing a plan's work ends with `Plan: plans/<file>.md` above the co-author line.
 - **Phoropter is a sibling at `../phoropter`.** Its `guide.md`, the site's `profile/`,
