@@ -27,7 +27,9 @@ export const pageQuery = (site: string, path: string) =>
     queryFn: async (): Promise<Fetched> => {
       const res = await fetch(`/site/${site}/${path}`);
       const type = res.headers.get("content-type") ?? "";
-      if (!type.includes("html")) throw new Error(`${res.status}: ${await res.text()}`);
+      if (!type.includes("html")) {
+        throw Object.assign(new Error(`${res.status}: ${await res.text()}`), { status: res.status });
+      }
       const html = await res.text();
       return {
         status: res.status,

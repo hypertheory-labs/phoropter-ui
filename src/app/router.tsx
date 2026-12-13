@@ -34,12 +34,20 @@ function Shell() {
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900">
       <header className="sticky top-0 z-20 flex items-end gap-1 border-b border-stone-300 bg-stone-100 px-2 pt-2">
-        <span className="mr-2 pb-1.5 text-sm font-semibold text-stone-500">phoropter</span>
+        <Link
+          to="/s/$site/$"
+          params={{ site: current ?? data?.sites[0]?.id ?? "local", _splat: "" }}
+          className="mr-2 pb-1.5 text-sm font-semibold text-stone-500 hover:text-stone-800"
+          title="Home"
+        >
+          phoropter
+        </Link>
         {data?.sites.map((site) => (
           <Link
             key={site.id}
             to="/s/$site/$"
-            params={{ site: site.id, _splat: lastPath.get(site.id) ?? "" }}
+            // The tab you're on goes home; another tab goes back to where you left it.
+            params={{ site: site.id, _splat: site.id === current ? "" : lastPath.get(site.id) ?? "" }}
             title={site.url}
             className={`rounded-t border border-b-0 px-3 py-1 text-sm ${
               site.id === current

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { pageQuery, sitesQuery, useSaveSettings, useSettings } from "./api.ts";
 import { type Item, text } from "../microdata/microdata.ts";
@@ -22,7 +22,11 @@ export function PageView({ site, path }: { site: string; path: string }) {
   }, [data, hash]);
 
   if (isPending) return <p className="p-6 text-stone-500">Reading {path || "the home page"}…</p>;
-  if (error) return <p className="p-6 text-rose-700">Couldn't read <code>{path}</code>: {String(error.message)}</p>;
+  if (error) {
+    const gone = (error as Error & { status?: number }).status;
+    if (gone && gone >= 400) return <div className="p-6"><Gone site={site} path={path} status={gone} /></div>;
+    return <p className="p-6 text-rose-700">Couldn't read <code>{path}</code>: {String(error.message)}</p>;
+  }
 
   const { page, status } = data;
   // The page's own ways out, minus the ones the shell already offers.
@@ -52,13 +56,32 @@ export function PageView({ site, path }: { site: string; path: string }) {
             {isFetching && <span className="text-stone-400">reading…</span>}
           </nav>
         </div>
-        {status >= 400 && <p className="text-rose-700">The site answered {status}.</p>}
+        {status >= 400 && <Gone site={site} path={path} status={status} />}
         {page.main
           ? <ItemView name={`page:${page.kind}`} item={page.main} />
           : <DocumentBody doc={page.doc} />}
         {page.others.map((item, i) => <ItemView key={i} name="(other)" item={item} />)}
       </div>
     </PageContext.Provider>
+  );
+}
+
+/** A page that isn't there, with a way home. A converted draft is the usual one. */
+function Gone({ site, path, status }: { site: string; path: string; status: number }) {
+  return (
+    <div className="space-y-1 rounded border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800">
+      <p>
+        {path === "draft/"
+          ? "There's no draft now: it was converted into a plan, or taken down."
+          : `This page isn't there: the site answered ${status}.`}
+      </p>
+      <p className="flex gap-3">
+        <Link to="/s/$site/$" params={{ site, _splat: "" }} className="underline">home</Link>
+        {path === "draft/" && (
+          <Link to="/s/$site/$" params={{ site, _splat: "plans/" }} className="underline">the plans, newest last</Link>
+        )}
+      </p>
+    </div>
   );
 }
 
