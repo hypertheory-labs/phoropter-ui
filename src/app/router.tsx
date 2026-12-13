@@ -1,0 +1,94 @@
+import { useQuery } from "@tanstack/react-query";
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Link,
+  Navigate,
+  Outlet,
+  useLocation,
+  useParams,
+} from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { sitesQuery } from "./api.ts";
+import { PageView } from "./PageView.tsx";
+
+/** A site tab remembers where it was, so switching tabs doesn't lose your place. */
+const lastPath = new Map<string, string>();
+
+function Shell() {
+  const { data } = useQuery(sitesQuery);
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const current = pathname.match(/^\/s\/([^/]+)\//)?.[1];
+  const [, rerender] = useState(0);
+
+  useEffect(() => {
+    if (current) {
+      lastPath.set(current, pathname.slice(`/s/${current}/`.length));
+      rerender((n) => n + 1);
+    }
+  }, [current, pathname]);
+
+  return (
+    <div className="min-h-screen bg-stone-50 text-stone-900">
+      <header className="sticky top-0 z-20 flex items-end gap-1 border-b border-stone-300 bg-stone-100 px-2 pt-2">
+        <span className="mr-2 pb-1.5 text-sm font-semibold text-stone-500">phoropter</span>
+        {data?.sites.map((site) => (
+          <Link
+            key={site.id}
+            to="/s/$site/$"
+            params={{ site: site.id, _splat: lastPath.get(site.id) ?? "" }}
+            title={site.url}
+            className={`rounded-t border border-b-0 px-3 py-1 text-sm ${
+              site.id === current
+                ? "border-stone-300 bg-stone-50 font-medium"
+                : "border-transparent text-stone-500 hover:text-stone-800"
+            }`}
+          >
+            {site.title}
+            {site.local && <span className="ml-1 text-xs text-amber-700">local</span>}
+          </Link>
+        ))}
+        {data?.localProblem && (
+          <span className="ml-auto pb-1.5 text-xs text-rose-700" title={data.repo}>
+            No site for {data.repo}: {data.localProblem}. Run <code>phoropter</code> there.
+          </span>
+        )}
+      </header>
+      <Outlet />
+    </div>
+  );
+}
+
+function Home() {
+  const { data, error } = useQuery(sitesQuery);
+  if (error) return <p className="p-6 text-rose-700">{String(error.message)}</p>;
+  if (!data) return null;
+  const first = data.sites[0];
+  if (!first) return <p className="p-6">No sites: nothing served here, and no bookmarks.</p>;
+  return <Navigate to="/s/$site/$" params={{ site: first.id, _splat: "" }} replace />;
+}
+
+function SitePage() {
+  const { site } = useParams({ from: "/s/$site/$" });
+  // From the pathname, not the splat, so a trailing slash survives: relative links
+  // on the page resolve against it.
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const path = decodeURI(pathname.slice(`/s/${site}/`.length));
+  return <PageView site={site} path={path} />;
+}
+
+const root = createRootRoute({ component: Shell });
+const home = createRoute({ getParentRoute: () => root, path: "/", component: Home });
+const page = createRoute({ getParentRoute: () => root, path: "/s/$site/$", component: SitePage });
+
+export const router = createRouter({
+  routeTree: root.addChildren([home, page]),
+  trailingSlash: "preserve",
+});
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+}

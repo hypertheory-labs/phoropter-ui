@@ -1,0 +1,67 @@
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SitesBody } from "../../server/app.ts";
+import type { Settings } from "../../server/settings.ts";
+import { type Page, parsePage } from "../substrate/page.ts";
+
+export type { SitesBody, Settings };
+
+export const sitesQuery = queryOptions({
+  queryKey: ["sites"],
+  queryFn: async (): Promise<SitesBody> => {
+    const res = await fetch("/api/sites");
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  },
+});
+
+export interface Fetched {
+  status: number;
+  page: Page;
+  /** Where the page really came from. */
+  upstream: string;
+}
+
+export const pageQuery = (site: string, path: string) =>
+  queryOptions({
+    queryKey: ["page", site, path],
+    queryFn: async (): Promise<Fetched> => {
+      const res = await fetch(`/site/${site}/${path}`);
+      const type = res.headers.get("content-type") ?? "";
+      if (!type.includes("html")) throw new Error(`${res.status}: ${await res.text()}`);
+      const html = await res.text();
+      return {
+        status: res.status,
+        page: parsePage(html, new DOMParser()),
+        upstream: res.headers.get("x-phoropter-ui-upstream") ?? "",
+      };
+    },
+    // A parsed Document can't be compared structurally.
+    structuralSharing: false,
+  });
+
+const settingsKey = ["settings"];
+
+export function useSettings() {
+  return useQuery({
+    queryKey: settingsKey,
+    queryFn: async (): Promise<Settings> => (await fetch("/api/settings")).json(),
+    staleTime: Infinity,
+  });
+}
+
+export function useSaveSettings() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (next: Settings) => {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(next),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      return (await res.json()) as Settings;
+    },
+    onMutate: (next) => client.setQueryData(settingsKey, next),
+    onSuccess: (saved) => client.setQueryData(settingsKey, saved),
+  });
+}

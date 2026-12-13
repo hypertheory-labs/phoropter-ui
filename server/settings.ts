@@ -1,0 +1,50 @@
+// Settings live in a file, not the browser: a packaged app's port (and so its origin)
+// changes every launch, and over ssh the browser is on another machine (cambric).
+
+export interface Bookmark {
+  id: string;
+  title: string;
+  url: string;
+}
+
+export interface Settings {
+  bookmarks: Bookmark[];
+  /** The renderer chosen for each property name. */
+  renderers: Record<string, string>;
+}
+
+const defaults: Settings = {
+  bookmarks: [
+    {
+      id: "software-center",
+      title: "software-center",
+      url: "https://hypertheory-labs.github.io/software-center/",
+    },
+  ],
+  renderers: {},
+};
+
+export function settingsPath(): string {
+  const base = Deno.env.get("XDG_CONFIG_HOME") ?? `${Deno.env.get("HOME")}/.config`;
+  return `${base}/phoropter-ui/settings.json`;
+}
+
+export async function readSettings(path = settingsPath()): Promise<Settings> {
+  try {
+    const stored = JSON.parse(await Deno.readTextFile(path)) as Partial<Settings>;
+    return {
+      bookmarks: stored.bookmarks ?? defaults.bookmarks,
+      renderers: stored.renderers ?? {},
+    };
+  } catch (e) {
+    if (e instanceof Deno.errors.NotFound) return structuredClone(defaults);
+    throw e;
+  }
+}
+
+export async function writeSettings(settings: Settings, path = settingsPath()): Promise<void> {
+  await Deno.mkdir(path.slice(0, path.lastIndexOf("/")), { recursive: true });
+  const tmp = `${path}.tmp`;
+  await Deno.writeTextFile(tmp, JSON.stringify(settings, null, 2) + "\n");
+  await Deno.rename(tmp, path);
+}

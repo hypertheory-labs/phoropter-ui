@@ -1,0 +1,68 @@
+// The app's back end, as one fetch handler. In development Vite mounts it; built, it's
+// served by server/main.ts, which is what `deno desktop` will wrap.
+
+import { passThrough } from "./proxy.ts";
+import { readSettings, type Settings, writeSettings } from "./settings.ts";
+import { bookmarkSite, localState, type Site } from "./sites.ts";
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+
+export interface SitesBody {
+  sites: Site[];
+  repo: string;
+  /** Why the repository at hand has no site, when it hasn't. */
+  localProblem?: string;
+}
+
+async function sites(refresh: boolean): Promise<SitesBody> {
+  const local = await localState(refresh);
+  const settings = await readSettings();
+  return {
+    sites: [...(local.site ? [local.site] : []), ...settings.bookmarks.map(bookmarkSite)],
+    repo: local.repo,
+    localProblem: local.problem,
+  };
+}
+
+async function findSite(id: string): Promise<Site | undefined> {
+  return (await sites(false)).sites.find((s) => s.id === id);
+}
+
+/** Handles the app's own paths, or returns undefined for anything else. */
+export async function handle(req: Request): Promise<Response | undefined> {
+  const url = new URL(req.url);
+  const path = url.pathname;
+
+  if (path === "/api/sites" && req.method === "GET") {
+    return json(await sites(url.searchParams.has("refresh")));
+  }
+
+  if (path === "/api/settings") {
+    if (req.method === "GET") return json(await readSettings());
+    if (req.method === "PUT") {
+      const next = (await req.json()) as Settings;
+      await writeSettings(next);
+      return json(next);
+    }
+  }
+
+  const m = path.match(/^\/site\/([^/]+)\/(.*)$/);
+  if (m && req.method === "GET") {
+    const [, id, rest] = m;
+    let site = await findSite(id);
+    if (!site) return new Response(`No site "${id}".`, { status: 404 });
+    let res = await passThrough(site, decodeURI(rest), url.search);
+    // phoropter's port can move between sessions: ask once more before giving up.
+    if (site.local && res.headers.has("x-phoropter-ui-unreachable")) {
+      site = (await localState(true)).site;
+      if (site) res = await passThrough(site, decodeURI(rest), url.search);
+    }
+    return res;
+  }
+
+  return undefined;
+}
