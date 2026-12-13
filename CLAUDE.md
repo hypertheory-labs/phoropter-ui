@@ -23,3 +23,24 @@ work. Read both before other work.
   references. What this app needs from phoropter goes to phoropter as an issue.
 - **Only notes and lenses are written,** in `drafts/`, by the annotating agreement
   (`../phoropter/tui/docs/annotating.md`). Never the draft, never a plan.
+
+## The app (cambric)
+
+- **Running:** `deno task serve` (Vite with the back end inside, 127.0.0.1:4280 or the
+  next free port: tell Jeff which to forward), `deno task test`, `deno task check`.
+  `deno task build` then `deno task start` serves the built app the same way.
+- **Layout:** `server/` is the one Deno back end (`app.ts` is the handler Vite and
+  `main.ts` both mount; pages pass through untouched; settings in
+  `~/.config/phoropter-ui/settings.json`). `src/microdata` knows only WHATWG,
+  `src/substrate` knows the profile (page kind from the main item's properties, never
+  the URL), `src/renderers` draws items, registered by property name (`page:<kind>` for
+  a page's own item, `(header)` for provenance); every renderer hands what it doesn't
+  draw to the generic one, so nothing is hidden.
+- **Prose goes through `SafeHtml`**, an allowlist, never `innerHTML`: a public site's
+  markup would otherwise run beside the endpoints that write `drafts/`.
+- **Fixtures** in `testdata/` are served pages saved with curl (software-center from
+  :4173, phoropter from :4174, a draft from this repository). Save fresh ones when the
+  profile changes.
+- **Looking at it:** Playwright's headless Chromium is in `~/.cache/ms-playwright/`
+  (`chromium_headless_shell-1208`); `--screenshot` works directly, and
+  `playwright-core@1.58` from npm drives it.
