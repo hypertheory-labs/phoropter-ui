@@ -11,15 +11,19 @@ export type LensRequest =
     action: "append";
     /** An existing lens's file, or a new lens's name. */
     lens: { file: string } | { name: string };
-    plan: string;
+    /** The plan's file, or (from a list that gives only names) its name (corduroy). */
+    plan?: string;
+    planName?: string;
     entry?: { kind: string; title: string };
     firstCommit?: string;
   }
   | { action: "create"; name: string; intro: string; firstCommit?: string }
+  | { action: "focus"; file?: string | null }
   | { action: "read"; file: string }
   | { action: "save"; file: string; text: string; sha256: string };
 
 const lensFile = /^drafts\/lenses\/[^/]+\.md$/;
+export const focusFile = "drafts/lenses/focus.md";
 const planFile = /^plans\/[^/]+\.md$/;
 
 class Refused extends Error {
@@ -41,6 +45,52 @@ function checkLensFile(file: string) {
   if (!lensFile.test(file) || file.includes("..")) throw new Refused(`A lens lives in drafts/lenses/, not ${file}.`, 400);
 }
 
+/** A plan's file from its name, when exactly one plan has it (corduroy). */
+async function planByName(root: string, name: string): Promise<string> {
+  const found: string[] = [];
+  for await (const e of Deno.readDir(`${root}/plans`)) {
+    if (e.name.endsWith(`-${name}.md`) && !e.name.endsWith(".as-built.md")) found.push(`plans/${e.name}`);
+  }
+  if (found.length !== 1) throw new Refused(`${found.length ? "More than one" : "No"} plan is named ${name}.`);
+  return found[0];
+}
+
+/**
+ * The focus (corduroy): drafts/lenses/focus.md, a symlink to one lens, "like @latest".
+ * With `file` undefined, reads it; with a lens's file, points it there; with null, clears it.
+ */
+async function focus(root: string, file: string | null | undefined): Promise<{ file: string | null }> {
+  const link = `${root}/${focusFile}`;
+  const current = async () => {
+    try {
+      return `drafts/lenses/${await Deno.readLink(link)}`;
+    } catch {
+      return null;
+    }
+  };
+  if (file === undefined) return { file: await current() };
+  // Check first, so a refused request leaves the focus as it was.
+  if (file !== null) {
+    checkLensFile(file);
+    if (file === focusFile) throw new Refused("The focus can't point at itself.", 400);
+    if ((await readIfThere(`${root}/${file}`)) === undefined) throw new Refused(`${file} isn't there.`, 404);
+  }
+  await Deno.remove(link).catch((e) => {
+    if (!(e instanceof Deno.errors.NotFound)) throw e;
+  });
+  if (file === null) return { file: null };
+  try {
+    // Relative, so it still points right if the repository moves.
+    await Deno.symlink(file.slice("drafts/lenses/".length), link);
+  } catch (e) {
+    throw new Refused(
+      `Couldn't make the focus link (${(e as Error).message}). On Windows that needs Developer Mode or an administrator. The line for the chat still says it.`,
+      500,
+    );
+  }
+  return { file: await current() };
+}
+
 export async function handleLenses(req: Request): Promise<Response> {
   const reply = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -48,13 +98,16 @@ export async function handleLenses(req: Request): Promise<Response> {
   const root = repoDir();
   try {
     const body = (await req.json()) as LensRequest;
+    if (body.action === "focus") return reply(await focus(root, body.file));
+
     if (body.action === "append") {
-      if (!planFile.test(body.plan)) throw new Refused(`Lenses hold plans in plans/, not ${body.plan}.`, 400);
-      const planText = await readIfThere(`${root}/${body.plan}`);
-      if (planText === undefined) throw new Refused(`No ${body.plan} here.`, 404);
+      const plan = body.plan ?? (body.planName ? await planByName(root, body.planName) : undefined);
+      if (!plan || !planFile.test(plan)) throw new Refused(`Lenses hold plans in plans/, not ${plan}.`, 400);
+      const planText = await readIfThere(`${root}/${plan}`);
+      if (planText === undefined) throw new Refused(`No ${plan} here.`, 404);
       let ref: string;
       try {
-        ref = reference(body.plan, planText, body.entry);
+        ref = reference(plan, planText, body.entry);
       } catch (e) {
         throw new Refused((e as Error).message);
       }

@@ -128,7 +128,7 @@ function RendererReset({ page }: { page: Page }) {
       onChange={(e) => {
         const drop = e.target.value === "page" ? here : chosen;
         const renderers = Object.fromEntries(Object.entries(settings.renderers).filter(([n]) => !drop.includes(n)));
-        save.mutate({ ...settings, renderers });
+        save.mutate({ renderers });
       }}
     >
       <option value="" disabled>renderers: {chosen.length} chosen</option>

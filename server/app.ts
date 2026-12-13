@@ -52,7 +52,10 @@ export async function handle(req: Request): Promise<Response | undefined> {
     if (req.method === "GET") return json(await readSettings());
     if (req.method === "PUT") {
       if (!sameOrigin(req)) return json({ error: "Settings are written only from this app's own page." }, 403);
-      const next = (await req.json()) as Settings;
+      // Only what changed, merged into the file as it is now: the client's copy can be
+      // stale, and the server writes settings too (lastLens, author).
+      const changed = (await req.json()) as Partial<Settings>;
+      const next = { ...(await readSettings()), ...changed };
       await writeSettings(next);
       return json(next);
     }

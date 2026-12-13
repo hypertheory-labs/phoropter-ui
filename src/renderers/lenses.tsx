@@ -16,7 +16,7 @@ import { ItemView, register, type RendererProps } from "./registry.tsx";
 const button = "rounded border border-stone-300 bg-white px-2 py-0.5 text-xs text-stone-600 hover:bg-stone-100";
 const primary = "rounded bg-stone-800 px-2 py-0.5 text-xs text-white hover:bg-stone-700 disabled:opacity-50";
 
-async function post(body: LensRequest) {
+export async function post(body: LensRequest) {
   const res = await fetch("/api/lenses", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -261,7 +261,8 @@ export function LensAction({ entry }: { entry?: Item }) {
   if (!ctx.collect) return null;
   const lenses = (lensesPage.data?.page.main ? items(lensesPage.data.page.main, "lens") : [])
     .map((l) => ({ title: text(l, "title") ?? "", file: text(l, "file") ?? "" }))
-    .filter((l) => l.file)
+    // The focus is a link to another lens, not a lens of its own (corduroy).
+    .filter((l) => l.file && l.file !== "drafts/lenses/focus.md")
     .sort((a, b) => (a.file === settings?.lastLens ? -1 : b.file === settings?.lastLens ? 1 : 0));
   return (
     <span className="relative inline-block">
@@ -319,7 +320,7 @@ export function LensAction({ entry }: { entry?: Item }) {
 // a lens from nothing (gabardine)
 
 /** "New lens": a name, and what it's for, which becomes its intro. Then its page. */
-function NewLens({ firstCommit }: { firstCommit?: string }) {
+export function NewLens({ firstCommit }: { firstCommit?: string }) {
   const ctx = usePageContext();
   const client = useQueryClient();
   const router = useRouter();

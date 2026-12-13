@@ -32,7 +32,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      onClick={() => save.mutate({ ...settings, theme: next })}
+      onClick={() => save.mutate({ theme: next })}
       title={`Theme: ${theme}. Click for ${next}.`}
       className="mb-1 rounded px-2 py-0.5 text-xs text-stone-500 hover:bg-stone-200"
     >

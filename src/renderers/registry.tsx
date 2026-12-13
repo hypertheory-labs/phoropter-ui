@@ -52,7 +52,7 @@ export function ItemView({ item, name }: RendererProps) {
           className="renderer-switch absolute -top-2 right-0 z-10 rounded border border-stone-300 bg-white px-1 text-[10px] text-stone-500"
           value={chosen.id}
           onChange={(e) =>
-            save.mutate({ ...settings, renderers: { ...settings.renderers, [name]: e.target.value } })}
+            save.mutate({ renderers: { ...settings.renderers, [name]: e.target.value } })}
         >
           {options.map((r) => <option key={r.id} value={r.id}>{name}: {r.label}</option>)}
         </select>

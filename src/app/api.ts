@@ -51,19 +51,21 @@ export function useSettings() {
   });
 }
 
+/** Saves only what changed; the server merges it into the file as it is now. */
 export function useSaveSettings() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (next: Settings) => {
+    mutationFn: async (changed: Partial<Settings>) => {
       const res = await fetch("/api/settings", {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(next),
+        body: JSON.stringify(changed),
       });
       if (!res.ok) throw new Error(await res.text());
       return (await res.json()) as Settings;
     },
-    onMutate: (next) => client.setQueryData(settingsKey, next),
+    onMutate: (changed) =>
+      client.setQueryData(settingsKey, (old: Settings | undefined) => (old ? { ...old, ...changed } : old)),
     onSuccess: (saved) => client.setQueryData(settingsKey, saved),
   });
 }

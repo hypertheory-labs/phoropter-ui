@@ -7,6 +7,7 @@ import "./renderers/generic.tsx";
 import "./renderers/phoropter.tsx";
 import "./renderers/annotating.tsx";
 import "./renderers/lenses.tsx";
+import "./renderers/work.tsx";
 import { router } from "./app/router.tsx";
 
 // phoropter's server follows HEAD, so a page can change under us: read it again
