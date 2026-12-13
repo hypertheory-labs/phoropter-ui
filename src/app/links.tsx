@@ -9,6 +9,10 @@ export interface PageContextValue {
   path: string;
   /** Where notes on this page go, when it takes them: the local site's draft or plans (dimity). */
   annotate?: Target;
+  /** The site is the repository at hand, so it takes notes and lenses. */
+  local?: boolean;
+  /** On a plan or as-built of the local site, its file, for "+ lens" (chiffon). */
+  collect?: string;
 }
 
 export const PageContext = createContext<PageContextValue>({ site: "", path: "" });

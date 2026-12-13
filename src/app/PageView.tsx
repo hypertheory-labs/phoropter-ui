@@ -29,7 +29,15 @@ export function PageView({ site, path }: { site: string; path: string }) {
   const ways = page.links.filter((l) => !l.rel.includes("profile") || l.rel.length > 1);
 
   return (
-    <PageContext.Provider value={{ site, path, annotate: local ? annotateTarget(page) : undefined }}>
+    <PageContext.Provider
+      value={{
+        site,
+        path,
+        local,
+        annotate: local ? annotateTarget(page) : undefined,
+        collect: local && (page.kind === "plan" || page.kind === "asBuilt") && page.main ? text(page.main, "file") : undefined,
+      }}
+    >
       <div className="space-y-4 p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-stone-200 pb-2">
           {page.header ? <ItemView name="(header)" item={page.header} /> : <span />}

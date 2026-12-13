@@ -13,6 +13,8 @@ export interface Settings {
   renderers: Record<string, string>;
   /** Who a note says wrote it: git's user.name, or $USER, the first time (dimity). */
   author?: string;
+  /** The lens "+ lens" offers first: the last one added to (chiffon). */
+  lastLens?: string;
 }
 
 const defaults: Settings = {
@@ -38,6 +40,7 @@ export async function readSettings(path = settingsPath()): Promise<Settings> {
       bookmarks: stored.bookmarks ?? defaults.bookmarks,
       renderers: stored.renderers ?? {},
       author: stored.author,
+      lastLens: stored.lastLens,
     };
   } catch (e) {
     if (e instanceof Deno.errors.NotFound) return structuredClone(defaults);

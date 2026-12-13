@@ -8,6 +8,7 @@ import { SafeHtml } from "../app/SafeHtml.tsx";
 import { GenericItem, ValueView } from "./generic.tsx";
 import { ItemView, register, type RendererProps } from "./registry.tsx";
 import { NoteAction } from "./annotating.tsx";
+import { LensAction } from "./lenses.tsx";
 
 function first(item: Item, name: string): Value | undefined {
   return item.values.find((v) => v.name === name);
@@ -263,14 +264,22 @@ function PlanPage({ item }: RendererProps) {
           )}
         </dl>
         <Rich item={item} name="intro" className="max-w-3xl text-stone-700" />
-        <NoteAction />
+        <div className="flex flex-wrap gap-2">
+          <NoteAction />
+          <LensAction />
+        </div>
       </header>
       {/* In document order: a prompt follows its entry, a note the entry it quotes. */}
       <div className="max-w-4xl space-y-3">
         {body.map((v, i) => (
           <div key={i} className="space-y-1">
             <ItemView name={v.name} item={v.item} />
-            {v.name === "entry" && <NoteAction entry={v.item} />}
+            {v.name === "entry" && (
+              <div className="flex flex-wrap items-start gap-2">
+                <NoteAction entry={v.item} />
+                <LensAction entry={v.item} />
+              </div>
+            )}
           </div>
         ))}
       </div>

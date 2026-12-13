@@ -56,7 +56,7 @@ function NoteEditor(
     if (value.trim() === initial.trim() || confirm("Throw away what you've typed?")) onDone();
   };
   return (
-    <div className="space-y-1 rounded border border-amber-300 bg-amber-50 p-2">
+    <div className="w-full space-y-1 rounded border border-amber-300 bg-amber-50 p-2">
       <div className="text-xs font-medium text-amber-900">{label}</div>
       {children}
       <textarea
