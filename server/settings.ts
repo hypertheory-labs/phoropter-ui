@@ -11,6 +11,8 @@ export interface Settings {
   bookmarks: Bookmark[];
   /** The renderer chosen for each property name. */
   renderers: Record<string, string>;
+  /** Who a note says wrote it: git's user.name, or $USER, the first time (dimity). */
+  author?: string;
 }
 
 const defaults: Settings = {
@@ -35,6 +37,7 @@ export async function readSettings(path = settingsPath()): Promise<Settings> {
     return {
       bookmarks: stored.bookmarks ?? defaults.bookmarks,
       renderers: stored.renderers ?? {},
+      author: stored.author,
     };
   } catch (e) {
     if (e instanceof Deno.errors.NotFound) return structuredClone(defaults);

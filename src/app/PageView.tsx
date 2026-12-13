@@ -1,13 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { pageQuery } from "./api.ts";
+import { pageQuery, sitesQuery } from "./api.ts";
+import { text } from "../microdata/microdata.ts";
+import type { Target } from "../../server/annotate.ts";
+import type { Page } from "../substrate/page.ts";
 import { HyperLink, PageContext } from "./links.tsx";
 import { SafeHtml } from "./SafeHtml.tsx";
 import { ItemView } from "../renderers/registry.tsx";
 
 export function PageView({ site, path }: { site: string; path: string }) {
   const { data, error, isPending, isFetching } = useQuery(pageQuery(site, path));
+  const { data: sites } = useQuery(sitesQuery);
+  const local = sites?.sites.find((s) => s.id === site)?.local ?? false;
   const hash = useLocation({ select: (l) => l.hash });
 
   useEffect(() => {
@@ -24,7 +29,7 @@ export function PageView({ site, path }: { site: string; path: string }) {
   const ways = page.links.filter((l) => !l.rel.includes("profile") || l.rel.length > 1);
 
   return (
-    <PageContext.Provider value={{ site, path }}>
+    <PageContext.Provider value={{ site, path, annotate: local ? annotateTarget(page) : undefined }}>
       <div className="space-y-4 p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-stone-200 pb-2">
           {page.header ? <ItemView name="(header)" item={page.header} /> : <span />}
@@ -48,6 +53,19 @@ export function PageView({ site, path }: { site: string; path: string }) {
       </div>
     </PageContext.Provider>
   );
+}
+
+/** Where notes on a page go: the draft, checked by its hash, or a landed plan by its file. */
+function annotateTarget(page: Page): Target | undefined {
+  if (page.kind === "draft") {
+    const sha256 = page.header && text(page.header, "sha256");
+    return sha256 ? { kind: "draft", sha256 } : undefined;
+  }
+  if (page.kind === "plan") {
+    const file = page.main && text(page.main, "file");
+    return file ? { kind: "plan", file } : undefined;
+  }
+  return undefined;
 }
 
 /** A page with no item, like the guide or the profile: its prose is the content. */

@@ -44,12 +44,12 @@ export function ItemView({ item, name }: RendererProps) {
   const Component = chosen.component;
   const id = item.element.getAttribute("id") ?? undefined;
   return (
-    <div id={id} className="group/item relative scroll-mt-16" data-prop={name}>
+    <div id={id} className="relative scroll-mt-16" data-item data-prop={name}>
       {options.length > 1 && settings && (
         <select
           aria-label={`Renderer for ${name}`}
           title={`How to draw "${name}"`}
-          className="absolute -top-2 right-0 z-10 rounded border border-stone-300 bg-white px-1 text-[10px] text-stone-500 opacity-0 group-hover/item:opacity-100 focus:opacity-100"
+          className="renderer-switch absolute -top-2 right-0 z-10 rounded border border-stone-300 bg-white px-1 text-[10px] text-stone-500"
           value={chosen.id}
           onChange={(e) =>
             save.mutate({ ...settings, renderers: { ...settings.renderers, [name]: e.target.value } })}

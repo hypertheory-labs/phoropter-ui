@@ -1,14 +1,21 @@
 import { useRouter } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext } from "react";
+import type { Target } from "../../server/annotate.ts";
 
 /** Where the page being drawn lives, so its relative links resolve against it. */
 export interface PageContextValue {
   site: string;
   /** The page's path on its site, like `plans/worsted/`. */
   path: string;
+  /** Where notes on this page go, when it takes them: the local site's draft or plans (dimity). */
+  annotate?: Target;
 }
 
 export const PageContext = createContext<PageContextValue>({ site: "", path: "" });
+
+export function usePageContext() {
+  return useContext(PageContext);
+}
 
 const virtualOrigin = "http://site.invalid";
 

@@ -1,6 +1,7 @@
 // The app's back end, as one fetch handler. In development Vite mounts it; built, it's
 // served by server/main.ts, which is what `deno desktop` will wrap.
 
+import { handleNotes, sameOrigin } from "./annotate.ts";
 import { passThrough } from "./proxy.ts";
 import { readSettings, type Settings, writeSettings } from "./settings.ts";
 import { bookmarkSite, localState, type Site } from "./sites.ts";
@@ -41,9 +42,12 @@ export async function handle(req: Request): Promise<Response | undefined> {
     return json(await sites(url.searchParams.has("refresh")));
   }
 
+  if (path === "/api/notes" && req.method === "POST") return handleNotes(req);
+
   if (path === "/api/settings") {
     if (req.method === "GET") return json(await readSettings());
     if (req.method === "PUT") {
+      if (!sameOrigin(req)) return json({ error: "Settings are written only from this app's own page." }, 403);
       const next = (await req.json()) as Settings;
       await writeSettings(next);
       return json(next);

@@ -21,3 +21,9 @@
   .rich th, .rich td { @apply border border-stone-300 px-2 py-1 text-left align-top; }
   .rich mark { @apply bg-amber-100; }
 }
+
+/* A renderer's menu shows on the innermost item under the pointer, not on every item
+   inside it: every item sits inside the page's own. */
+.renderer-switch { opacity: 0; }
+[data-item]:hover:not(:has([data-item]:hover)) > .renderer-switch,
+.renderer-switch:focus { opacity: 1; }
