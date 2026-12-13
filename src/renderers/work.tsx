@@ -4,7 +4,7 @@
 // phoropter's pages: the app arranges, and infers nothing.
 
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { pageQuery } from "../app/api.ts";
 import { HyperLink, usePageContext } from "../app/links.tsx";
 import { all, has, type Item, items, text } from "../microdata/microdata.ts";
@@ -59,8 +59,9 @@ function DraftCard({ draft, focusTitle }: { draft: Item; focusTitle?: string }) 
         {prompts.length === 0 ? "No prompts" : open === 0 ? "Every prompt answered" : `${open} of ${prompts.length} prompts open`}
         {" · "}
         {notes === 0 ? "no notes yet" : `${notes} ${notes === 1 ? "note" : "notes"} from you`}
-        {focusTitle && <> · heading towards <strong>{focusTitle}</strong></>}
       </p>
+      {/* Beside the draft, not what it answers: a draft doesn't say which lens it answers (damask). */}
+      {focusTitle && <p className="text-xs text-stone-500">Your focus, held while the draft is up: {focusTitle}</p>}
     </section>
   );
 }
@@ -103,14 +104,12 @@ function Lenses({ lenses, firstCommit, lead }: { lenses: Lens[]; firstCommit?: s
               <div className="flex flex-wrap items-baseline gap-2">
                 <HyperLink href={lens.url} className="font-medium text-sky-800 hover:underline">{lens.title}</HyperLink>
                 <span className="text-xs text-stone-500">{lens.count}</span>
-                {isFocus
-                  ? (
-                    <>
-                      <span className="rounded bg-amber-200 px-1.5 text-xs font-semibold text-amber-900">focus</span>
-                      <button type="button" className={button} onClick={() => set.mutate(null)}>clear</button>
-                    </>
-                  )
-                  : <button type="button" className={button} onClick={() => headTowards(lens)}>head towards this</button>}
+                {isFocus && <span className="rounded bg-amber-200 px-1.5 text-xs font-semibold text-amber-900">focus</span>}
+                {/* The focus holds while a draft is up (damask). */}
+                {lead && isFocus && <button type="button" className={button} onClick={() => set.mutate(null)}>clear</button>}
+                {lead && !isFocus && (
+                  <button type="button" className={button} onClick={() => headTowards(lens)}>head towards this</button>
+                )}
               </div>
               {firstSentence(pages[i]?.data?.page.main) && (
                 <p className="text-sm text-stone-600">{firstSentence(pages[i].data!.page.main)}</p>
@@ -256,6 +255,15 @@ function countOf(lens: Item): string {
   return shown && !/^\d+$/.test(shown) ? shown : `${n} ${n === "1" ? "item" : "items"}`;
 }
 
+function Receded({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="group rounded-lg border border-dashed border-stone-300 p-2">
+      <summary className="cursor-pointer px-2 text-sm text-stone-500">{label}</summary>
+      <div className="mt-2">{children}</div>
+    </details>
+  );
+}
+
 // the page
 
 function Work({ item }: RendererProps) {
@@ -282,9 +290,26 @@ function Work({ item }: RendererProps) {
   return (
     <div className="max-w-4xl space-y-4">
       {draftItem && <DraftCard draft={draftItem} focusTitle={focusTitle} />}
-      <Lenses lenses={lenses} firstCommit={firstCommit} lead={!draftItem} />
-      <Waiting home={item} />
-      <Reference home={item} firstCommit={firstCommit} />
+      {draftItem
+        ? (
+          <>
+            <Waiting home={item} />
+            {/* With a draft up, the lenses and the reference recede, one click open (damask). */}
+            <Receded label={`Your lenses (${lenses.length})${focusTitle ? ` · focus: ${focusTitle}` : ""}`}>
+              <Lenses lenses={lenses} firstCommit={firstCommit} lead={false} />
+            </Receded>
+            <Receded label="Reference">
+              <Reference home={item} firstCommit={firstCommit} />
+            </Receded>
+          </>
+        )
+        : (
+          <>
+            <Lenses lenses={lenses} firstCommit={firstCommit} lead />
+            <Waiting home={item} />
+            <Reference home={item} firstCommit={firstCommit} />
+          </>
+        )}
     </div>
   );
 }
