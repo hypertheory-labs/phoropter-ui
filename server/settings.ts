@@ -15,6 +15,8 @@ export interface Settings {
   author?: string;
   /** The lens "+ lens" offers first: the last one added to (chiffon). */
   lastLens?: string;
+  /** "system" when absent (velveteen). */
+  theme?: "system" | "light" | "dark";
 }
 
 // No bookmarks by default: the app is for the work here (percaline). One added to the
@@ -37,6 +39,7 @@ export async function readSettings(path = settingsPath()): Promise<Settings> {
       renderers: stored.renderers ?? {},
       author: stored.author,
       lastLens: stored.lastLens,
+      theme: stored.theme,
     };
   } catch (e) {
     if (e instanceof Deno.errors.NotFound) return structuredClone(defaults);

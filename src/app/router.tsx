@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { pageQuery, sitesQuery } from "./api.ts";
 import { has, items } from "../microdata/microdata.ts";
 import { PageView } from "./PageView.tsx";
+import { ThemeToggle } from "./theme.tsx";
 
 /** A site tab remembers where it was, so switching tabs doesn't lose your place. */
 const lastPath = new Map<string, string>();
@@ -52,10 +53,13 @@ function Shell() {
         ))}
         {data?.sites.some((s) => s.local) && <DraftTab />}
         {data?.localProblem && (
-          <span className="ml-auto pb-1.5 text-xs text-rose-700" title={data.repo}>
+          <span className="pb-1.5 text-xs text-rose-700" title={data.repo}>
             No site for {data.repo}: {data.localProblem}. Run <code>phoropter</code> there.
           </span>
         )}
+        <span className="ml-auto">
+          <ThemeToggle />
+        </span>
       </header>
       <Outlet />
     </div>

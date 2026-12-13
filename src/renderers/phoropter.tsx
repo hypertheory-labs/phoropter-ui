@@ -183,10 +183,10 @@ function Code({ item }: { item: Item }) {
         const lines = (c.kind === "value" ? c.value : "").replace(/\n$/, "").split("\n");
         const start = starts[i] ?? 1;
         return (
-          <pre key={i} className="overflow-x-auto rounded bg-stone-900 py-2 text-xs leading-5 text-stone-100">
+          <pre key={i} className="code-view overflow-x-auto rounded py-2 text-xs leading-5">
             {lines.map((line, j) => (
               <div key={j} className={isMarked(start + j) ? "bg-amber-500/25" : undefined}>
-                <span className="inline-block w-12 select-none pr-3 text-right text-stone-500">{start + j}</span>
+                <span className="line-number inline-block w-12 select-none pr-3 text-right">{start + j}</span>
                 {line}
               </div>
             ))}
