@@ -93,17 +93,25 @@ export function NoteAction({ entry }: { entry?: Item }) {
   if (!ctx.annotate) return null;
   const kind = entry && text(entry, "kind");
   const title = entry && text(entry, "title");
-  const what = entry ? `${kind}: ${title}` : ctx.annotate.kind === "draft" ? "the whole draft" : "the whole plan";
+  // A landed plan's note says it matters now, and gets an answer; a draft's is a
+  // transaction, dissolved when the agent takes it in (flannel).
+  const landed = ctx.annotate.kind === "plan";
+  const what = entry ? `${kind}: ${title}` : landed ? "this plan" : "the whole draft";
   if (!open) {
     return (
-      <button type="button" className={button} onClick={() => setOpen(true)} title={`A note on ${what}`}>
-        + note{entry ? "" : ` on ${what}`}
+      <button
+        type="button"
+        className={landed ? "rounded border border-sky-300 bg-sky-50 px-2 py-0.5 text-xs text-sky-800 hover:bg-sky-100" : button}
+        onClick={() => setOpen(true)}
+        title={landed ? `Say ${what} matters to something now` : `A note on ${what}`}
+      >
+        {landed ? `+ matters now${entry ? "" : " (whole plan)"}` : `+ note${entry ? "" : ` on ${what}`}`}
       </button>
     );
   }
   return (
     <NoteEditor
-      label={`Note on ${what}`}
+      label={landed ? `This matters now, to… (${what})` : `Note on ${what}`}
       busy={notes.isPending}
       error={notes.error?.message}
       onDone={() => setOpen(false)}

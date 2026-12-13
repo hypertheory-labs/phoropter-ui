@@ -13,6 +13,8 @@ export interface PageContextValue {
   local?: boolean;
   /** On a plan or as-built of the local site, its file, for "+ lens" (chiffon). */
   collect?: string;
+  /** What "copy for Claude" makes references from: a plan's file, or the draft (flannel). */
+  copy?: { kind: "plan"; file: string } | { kind: "draft" };
 }
 
 export const PageContext = createContext<PageContextValue>({ site: "", path: "" });

@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { pageQuery, sitesQuery } from "./api.ts";
-import { text } from "../microdata/microdata.ts";
+import { pageQuery, sitesQuery, useSaveSettings, useSettings } from "./api.ts";
+import { type Item, text } from "../microdata/microdata.ts";
 import type { Target } from "../../server/annotate.ts";
 import type { Page } from "../substrate/page.ts";
-import { HyperLink, PageContext } from "./links.tsx";
+import { HyperLink, PageContext, type PageContextValue } from "./links.tsx";
 import { SafeHtml } from "./SafeHtml.tsx";
 import { ItemView } from "../renderers/registry.tsx";
 
@@ -36,6 +36,7 @@ export function PageView({ site, path }: { site: string; path: string }) {
         local,
         annotate: local ? annotateTarget(page) : undefined,
         collect: local && (page.kind === "plan" || page.kind === "asBuilt") && page.main ? text(page.main, "file") : undefined,
+        copy: local ? copyFrom(page) : undefined,
       }}
     >
       <div className="space-y-4 p-6">
@@ -47,13 +48,11 @@ export function PageView({ site, path }: { site: string; path: string }) {
                 {l.text || l.rel.join(" ")}
               </HyperLink>
             ))}
+            <RendererReset page={page} />
             {isFetching && <span className="text-stone-400">reading…</span>}
           </nav>
         </div>
         {status >= 400 && <p className="text-rose-700">The site answered {status}.</p>}
-        <p className="font-mono text-xs text-stone-400">
-          page:{page.kind}{page.listOf ? ` of ${page.listOf}` : ""}
-        </p>
         {page.main
           ? <ItemView name={`page:${page.kind}`} item={page.main} />
           : <DocumentBody doc={page.doc} />}
@@ -74,6 +73,52 @@ function annotateTarget(page: Page): Target | undefined {
     return file ? { kind: "plan", file } : undefined;
   }
   return undefined;
+}
+
+/** Every name a renderer is chosen by on this page. */
+function namesOn(page: Page): Set<string> {
+  const names = new Set([`page:${page.kind}`, "(header)", "(other)"]);
+  const walk = (item: Item) => {
+    for (const v of item.values) {
+      if (v.kind === "item") {
+        names.add(v.name);
+        walk(v.item);
+      }
+    }
+  };
+  if (page.main) walk(page.main);
+  return names;
+}
+
+/** Undoing renderer choices: this page's, or all of them (flannel). */
+function RendererReset({ page }: { page: Page }) {
+  const { data: settings } = useSettings();
+  const save = useSaveSettings();
+  const chosen = Object.keys(settings?.renderers ?? {});
+  if (!settings || chosen.length === 0) return null;
+  const here = chosen.filter((n) => namesOn(page).has(n));
+  return (
+    <select
+      aria-label="Reset renderer choices"
+      className="rounded border border-stone-300 bg-white px-1 text-xs text-stone-500"
+      value=""
+      onChange={(e) => {
+        const drop = e.target.value === "page" ? here : chosen;
+        const renderers = Object.fromEntries(Object.entries(settings.renderers).filter(([n]) => !drop.includes(n)));
+        save.mutate({ ...settings, renderers });
+      }}
+    >
+      <option value="" disabled>renderers: {chosen.length} chosen</option>
+      <option value="page" disabled={here.length === 0}>reset this page's ({here.length})</option>
+      <option value="all">reset all ({chosen.length})</option>
+    </select>
+  );
+}
+
+function copyFrom(page: Page): PageContextValue["copy"] {
+  if (page.kind === "draft") return { kind: "draft" };
+  const file = (page.kind === "plan" || page.kind === "asBuilt") && page.main ? text(page.main, "file") : undefined;
+  return file ? { kind: "plan", file } : undefined;
 }
 
 /** A page with no item, like the guide or the profile: its prose is the content. */

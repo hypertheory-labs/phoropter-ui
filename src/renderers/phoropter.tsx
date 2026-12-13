@@ -9,6 +9,7 @@ import { GenericItem, ValueView } from "./generic.tsx";
 import { ItemView, register, type RendererProps } from "./registry.tsx";
 import { NoteAction } from "./annotating.tsx";
 import { LensAction } from "./lenses.tsx";
+import { CopyAction } from "./copy.tsx";
 
 function first(item: Item, name: string): Value | undefined {
   return item.values.find((v) => v.name === name);
@@ -267,6 +268,7 @@ function PlanPage({ item }: RendererProps) {
         <div className="flex flex-wrap gap-2">
           <NoteAction />
           <LensAction />
+          <CopyAction label="copy for Claude (whole plan)" />
         </div>
       </header>
       {/* In document order: a prompt follows its entry, a note the entry it quotes. */}
@@ -278,6 +280,7 @@ function PlanPage({ item }: RendererProps) {
               <div className="flex flex-wrap items-start gap-2">
                 <NoteAction entry={v.item} />
                 <LensAction entry={v.item} />
+                <CopyAction entry={v.item} />
               </div>
             )}
           </div>

@@ -10,7 +10,8 @@ import {
   useParams,
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { sitesQuery } from "./api.ts";
+import { pageQuery, sitesQuery } from "./api.ts";
+import { has, items } from "../microdata/microdata.ts";
 import { PageView } from "./PageView.tsx";
 
 /** A site tab remembers where it was, so switching tabs doesn't lose your place. */
@@ -49,6 +50,7 @@ function Shell() {
             {site.local && <span className="ml-1 text-xs text-amber-700">local</span>}
           </Link>
         ))}
+        {data?.sites.some((s) => s.local) && <DraftTab />}
         {data?.localProblem && (
           <span className="ml-auto pb-1.5 text-xs text-rose-700" title={data.repo}>
             No site for {data.repo}: {data.localProblem}. Run <code>phoropter</code> there.
@@ -57,6 +59,23 @@ function Shell() {
       </header>
       <Outlet />
     </div>
+  );
+}
+
+/** The draft, when there is one, and how many of its prompts have no answer (flannel). */
+function DraftTab() {
+  const { data } = useQuery({ ...pageQuery("local", "draft/"), retry: false });
+  if (!data || data.status >= 400 || data.page.kind !== "draft" || !data.page.main) return null;
+  const open = items(data.page.main, "prompt").filter((p) => !has(p, "answer")).length;
+  return (
+    <Link
+      to="/s/$site/$"
+      params={{ site: "local", _splat: "draft/" }}
+      className="mb-1 ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900 hover:bg-amber-200"
+      title="The draft, and its prompts with no answer yet"
+    >
+      draft{open > 0 ? ` · ${open} open` : ""}
+    </Link>
   );
 }
 

@@ -10,6 +10,7 @@ import { HyperLink, usePageContext } from "../app/links.tsx";
 import { SafeHtml } from "../app/SafeHtml.tsx";
 import { all, type Item, items, text } from "../microdata/microdata.ts";
 import { GenericItem } from "./generic.tsx";
+import { CopyAction } from "./copy.tsx";
 import { ItemView, register, type RendererProps } from "./registry.tsx";
 
 const button = "rounded border border-stone-300 bg-white px-2 py-0.5 text-xs text-stone-600 hover:bg-stone-100";
@@ -61,7 +62,10 @@ function LensItem({ item }: RendererProps) {
         {text(item, "status") && <span className="rounded bg-stone-100 px-1 text-xs">{text(item, "status")}</span>}
       </div>
       {all(item, "note")[0] && <Rich item={item} name="note" className="ml-4 border-l-2 border-amber-300 pl-2 text-sm" />}
-      <code className="block font-mono text-[11px] text-stone-400">{text(item, "reference")}</code>
+      <div className="flex flex-wrap items-baseline gap-2">
+        <code className="font-mono text-[11px] text-stone-400">{text(item, "reference")}</code>
+        {text(item, "reference") && <CopyAction fixed={text(item, "reference")} label="copy" />}
+      </div>
     </div>
   );
 }
@@ -96,6 +100,7 @@ function LensPage({ item }: RendererProps) {
         {text(item, "repositoryNote") && <span className="text-amber-700">{text(item, "repositoryNote")}</span>}
         <span>{text(item, "itemCount")} items</span>
         {ctx.local && file && !editing && <button type="button" className={button} onClick={() => setEditing(true)}>edit</button>}
+        {file && <CopyAction fixed={file} />}
       </div>
       {editing && file
         ? <LensEditor file={file} onDone={() => setEditing(false)} />
