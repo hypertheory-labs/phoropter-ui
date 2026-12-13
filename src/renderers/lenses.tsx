@@ -2,6 +2,7 @@
 // entries and plans; and the whole lens edited as markdown.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import type { LensRequest } from "../../server/lensesApi.ts";
 import { pageQuery, useSettings } from "../app/api.ts";
@@ -309,3 +310,74 @@ export function LensAction({ entry }: { entry?: Item }) {
     </span>
   );
 }
+
+// a lens from nothing (gabardine)
+
+/** "New lens": a name, and what it's for, which becomes its intro. Then its page. */
+function NewLens({ firstCommit }: { firstCommit?: string }) {
+  const ctx = usePageContext();
+  const client = useQueryClient();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [intro, setIntro] = useState("");
+  const create = useMutation({
+    mutationFn: () => post({ action: "create", name, intro, firstCommit }),
+    onSuccess: (r: { slug: string }) => {
+      client.invalidateQueries({ queryKey: ["page", ctx.site] });
+      client.invalidateQueries({ queryKey: ["settings"] });
+      router.navigate({ href: `/s/${ctx.site}/lenses/${r.slug}/` });
+    },
+  });
+  if (!ctx.local) return null;
+  if (!open) return <button type="button" className={button} onClick={() => setOpen(true)}>+ new lens</button>;
+  const cancel = () => {
+    if ((!name.trim() && !intro.trim()) || confirm("Throw away this lens?")) setOpen(false);
+  };
+  return (
+    <form
+      className="max-w-2xl space-y-2 rounded border border-amber-300 bg-amber-50 p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (name.trim()) create.mutate();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") cancel();
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && name.trim()) create.mutate();
+      }}
+    >
+      <input
+        autoFocus
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder="Its name, like “a11y weak spots”"
+        className="w-full rounded border border-stone-300 bg-white px-2 py-1"
+      />
+      <textarea
+        value={intro}
+        onChange={(e) => setIntro(e.target.value)}
+        rows={4}
+        placeholder="What it's for, in a sentence or two: the question, and what would count. Whoever fills it starts here."
+        className="w-full rounded border border-stone-300 bg-white p-2 font-mono text-sm"
+      />
+      {create.error && <p className="text-xs text-rose-700">{create.error.message}</p>}
+      <div className="flex gap-2">
+        <button type="submit" className={primary} disabled={create.isPending || !name.trim()}>Create</button>
+        <button type="button" className={button} onClick={cancel}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+/** A full list. The lenses list also offers a new lens, on the local site. */
+function ListPage({ item }: RendererProps) {
+  const isLenses = all(item, "firstCommit").length > 0;
+  return (
+    <div className="space-y-3">
+      {isLenses && <NewLens firstCommit={text(item, "firstCommit")} />}
+      <GenericItem item={item} />
+    </div>
+  );
+}
+
+register("page:list", { id: "list", label: "list", component: ListPage });

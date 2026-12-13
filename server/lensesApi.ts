@@ -15,6 +15,7 @@ export type LensRequest =
     entry?: { kind: string; title: string };
     firstCommit?: string;
   }
+  | { action: "create"; name: string; intro: string; firstCommit?: string }
   | { action: "read"; file: string }
   | { action: "save"; file: string; text: string; sha256: string };
 
@@ -78,6 +79,21 @@ export async function handleLenses(req: Request): Promise<Response> {
       const settings = await readSettings();
       await writeSettings({ ...settings, lastLens: file });
       return reply({ file, added: next !== undefined, reference: ref });
+    }
+
+    if (body.action === "create") {
+      const slug = lensSlug(body.name);
+      if (!slug) throw new Refused("A lens needs a name with a letter or a number in it.", 400);
+      const file = `drafts/lenses/${slug}.md`;
+      if ((await readIfThere(`${root}/${file}`)) !== undefined) {
+        throw new Refused(`There's already a lens at ${file}.`, 409, { file });
+      }
+      const intro = body.intro.trim();
+      await Deno.mkdir(`${root}/drafts/lenses`, { recursive: true });
+      await Deno.writeTextFile(`${root}/${file}`, newLens(body.name, body.firstCommit) + (intro ? intro + "\n" : ""));
+      const settings = await readSettings();
+      await writeSettings({ ...settings, lastLens: file });
+      return reply({ file, slug });
     }
 
     checkLensFile(body.file);
