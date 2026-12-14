@@ -51,10 +51,33 @@ const typing = (el: Element | null) =>
   !!el && (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement || el instanceof HTMLSelectElement ||
     (el as HTMLElement).isContentEditable);
 
-/** The entry at the top of the screen, below the tab bar: what a key acts on. */
+const blocks = () => Array.from(document.querySelectorAll<HTMLElement>("[data-entry-block]"));
+
+/** The entry `j`/`k` chose (shantung), kept until a new page. */
+let cursor: HTMLElement | undefined;
+
+function setCursor(el: HTMLElement | undefined) {
+  cursor?.classList.remove("key-cursor");
+  cursor = el;
+  if (!el) return;
+  el.classList.add("key-cursor");
+  scrollTo({ top: el.getBoundingClientRect().top + scrollY - 56, behavior: "smooth" });
+}
+
+/** What a key acts on: the cursor, or with none, the entry at the top of the screen. */
 function currentBlock(): HTMLElement | undefined {
-  const blocks = Array.from(document.querySelectorAll<HTMLElement>("[data-entry-block]"));
-  return blocks.find((b) => b.getBoundingClientRect().bottom > 72);
+  if (cursor?.isConnected) return cursor;
+  return blocks().find((b) => b.getBoundingClientRect().bottom > 72);
+}
+
+/** `j`/`k`: the next or the previous entry. */
+function step(d: 1 | -1) {
+  const all = blocks();
+  if (!all.length) return;
+  const from = cursor?.isConnected ? all.indexOf(cursor) : -1;
+  const top = all.indexOf(currentBlock()!);
+  const next = from < 0 ? Math.max(0, d > 0 ? top : top - 1) : from + d;
+  setCursor(all[Math.max(0, Math.min(all.length - 1, next))]);
 }
 
 /** A key's target: the current entry's action, or the page's own when there's no entry. */
@@ -146,6 +169,11 @@ export function KeysProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (explorerOpen) return; // the explorer has its own keys
+      if (!inBox && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "j" || e.key === "k")) {
+        e.preventDefault();
+        step(e.key === "j" ? 1 : -1);
+        return;
+      }
       const leader = inBox
         ? e.key === " " && e.ctrlKey && !e.metaKey && !e.altKey
         : e.key === " " && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
@@ -160,8 +188,11 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     return () => removeEventListener("keydown", onKey, true);
   }, [pending, explorerOpen, clear]);
 
-  // A click elsewhere, or a new page, drops a half-typed leader.
-  useEffect(() => clear(), [pathname, clear]);
+  // A new page drops a half-typed leader, and the cursor.
+  useEffect(() => {
+    clear();
+    setCursor(undefined);
+  }, [pathname, clear]);
 
   const offered = bindings.filter((b) => (!pending?.insert || b.insert) && (!b.when || b.when()));
 
@@ -181,7 +212,9 @@ export function KeysProvider({ children }: { children: ReactNode }) {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-stone-400">esc closes</p>
+          <p className="mt-2 text-xs text-stone-400">
+            {pending.insert ? "esc closes" : "j/k move between entries · esc closes"}
+          </p>
         </div>
       )}
       {explorerOpen && <Explorer site={site} onClose={() => setExplorerOpen(false)} />}

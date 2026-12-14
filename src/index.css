@@ -22,7 +22,8 @@
   .rich mark { @apply bg-amber-100; }
 }
 
-/* The entry a key will act on, while which-key is open (brocade). */
+/* The entry j/k chose (shantung), and the entry a key will act on while which-key is open (brocade). */
+.key-cursor { outline: 2px solid var(--color-sky-400); outline-offset: 4px; border-radius: 0.5rem; }
 .key-target { outline: 2px solid var(--color-amber-400); outline-offset: 4px; border-radius: 0.5rem; }
 
 /* A renderer's menu shows on the innermost item under the pointer, not on every item
