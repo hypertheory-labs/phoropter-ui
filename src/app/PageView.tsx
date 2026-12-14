@@ -30,7 +30,12 @@ export function PageView({ site, path }: { site: string; path: string }) {
 
   const { page, status } = data;
   // The page's own ways out, minus the ones the shell already offers.
-  const ways = page.links.filter((l) => !l.rel.includes("profile") || l.rel.length > 1);
+  // One link to each place: the same place is the same way out, whatever its rel and
+  // however often the page says it (the header's lenses and a lens page's up, say).
+  const where = (href: string) => new URL(href, `http://site.invalid/${path}`).href;
+  const ways = page.links
+    .filter((l) => !l.rel.includes("profile") || l.rel.length > 1)
+    .filter((l, i, all) => all.findIndex((m) => where(m.href) === where(l.href)) === i);
 
   return (
     <PageContext.Provider
