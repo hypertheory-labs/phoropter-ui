@@ -2,6 +2,8 @@
 // filter to the list, where `j`/`k` move, `enter` opens, `i` inserts the reference into
 // the note you came from, `a` adds it to the open lens, `y` copies it for Claude; `/`
 // filters again, and `esc` closes. Everything in it is from phoropter's pages.
+// It opens on the list, as nvim-tree does; `↓`, `tab` or `ctrl+j` from the filter go
+// back to the list (Jeff: with nothing typed there was no way down).
 
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -49,7 +51,7 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
   const router = useRouter();
   const client = useQueryClient();
   const [filter, setFilter] = useState("");
-  const [mode, setMode] = useState<"filter" | "list">("filter");
+  const [mode, setMode] = useState<"filter" | "list">("list");
   const [at, setAt] = useState(0);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [said, setSaid] = useState<string | undefined>();
@@ -132,7 +134,7 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
   const canInsert = !!keys.editor && !!row && (!!row.plan || !!row.fixed);
   const canAdd = !!keys.openLens && !!row?.plan;
 
-  useEffect(() => input.current?.focus(), []);
+  useEffect(() => panel.current?.focus(), []);
   useEffect(() => setAt(0), [filter]);
   useEffect(() => {
     panel.current?.querySelector(`[data-row="${at}"]`)?.scrollIntoView({ block: "nearest" });
@@ -171,18 +173,26 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
     }
   };
 
+  const toList = () => {
+    setMode("list");
+    input.current?.blur();
+    panel.current?.focus();
+  };
+
   const onKey = (e: React.KeyboardEvent) => {
     const move = (d: number) => setAt((n) => Math.max(0, Math.min(rows.length - 1, n + d)));
+    // From the filter, down goes into the list.
+    if (mode === "filter" && (e.key === "ArrowDown" || e.key === "Tab" || (e.ctrlKey && e.key === "j"))) {
+      e.preventDefault();
+      return toList();
+    }
     if (e.key === "ArrowDown" || (e.ctrlKey && e.key === "j")) return (e.preventDefault(), move(1));
     if (e.key === "ArrowUp" || (e.ctrlKey && e.key === "k")) return (e.preventDefault(), move(-1));
     if (e.key === "Enter") return (e.preventDefault(), act("open"));
     if (e.key === "Escape") {
       e.preventDefault();
-      if (mode === "filter") {
-        setMode("list");
-        input.current?.blur();
-        panel.current?.focus();
-      } else onClose();
+      if (mode === "filter") toList();
+      else onClose();
       return;
     }
     if (mode === "list") {
@@ -210,7 +220,7 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
     ...(canInsert ? ["i insert in the note"] : []),
     ...(canAdd ? ["a add to the lens"] : []),
     "y copy for Claude",
-    mode === "list" ? "/ filter" : "esc to the list",
+    mode === "list" ? "j/k move · / filter" : "↓ or esc to the list",
     "esc close",
   ];
 
