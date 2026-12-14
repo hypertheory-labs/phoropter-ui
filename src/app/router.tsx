@@ -14,6 +14,7 @@ import { pageQuery, sitesQuery } from "./api.ts";
 import { has, items } from "../microdata/microdata.ts";
 import { PageView } from "./PageView.tsx";
 import { ThemeToggle } from "./theme.tsx";
+import { RefreshButton } from "./refresh.tsx";
 import { KeysProvider } from "./keys.tsx";
 
 /** A site tab remembers where it was, so switching tabs doesn't lose your place. */
@@ -68,6 +69,7 @@ function Shell() {
           </span>
         )}
         <span className="ml-auto">
+          <RefreshButton />
           <ThemeToggle />
         </span>
       </header>

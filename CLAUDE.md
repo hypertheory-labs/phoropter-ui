@@ -32,7 +32,9 @@ work. Read both before other work.
 
 - **Running:** `deno task serve` (Vite with the back end inside, 127.0.0.1:4280 or the
   next free port: tell Jeff which to forward), `deno task test`, `deno task check`.
-  `deno task build` then `deno task start` serves the built app the same way.
+  `deno task build` then `deno task start` serves the built app the same way, but
+  first checks for a git repository and a running site, and exits if either is missing
+  (boucle). `deno task desktop` builds `phoropter-ui.app` on a Mac.
 - **Layout:** `server/` is the one Deno back end (`app.ts` is the handler Vite and
   `main.ts` both mount; pages pass through untouched; settings in
   `~/.config/phoropter-ui/settings.json`). `src/microdata` knows only WHATWG,

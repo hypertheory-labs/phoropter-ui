@@ -24,7 +24,6 @@ export function ThemeToggle() {
   useEffect(() => {
     if (!settings) return;
     document.documentElement.classList.toggle("dark", theme === "dark" || (theme === "system" && systemDark));
-    localStorage.setItem("phoropter-ui:theme", theme);
   }, [settings, theme, systemDark]);
 
   if (!settings) return null;

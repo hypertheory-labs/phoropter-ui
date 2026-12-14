@@ -19,8 +19,32 @@ export interface LocalState {
   problem?: string;
 }
 
+let repo: string | undefined;
+
+/** The repository at hand: `PHOROPTER_UI_REPO`, else the top of the git work tree the
+ * app was started in, so a subdirectory never gets a `drafts/` of its own (boucle). */
 export function repoDir(): string {
-  return Deno.env.get("PHOROPTER_UI_REPO") ?? Deno.cwd();
+  repo ??= Deno.env.get("PHOROPTER_UI_REPO") ?? gitTop(Deno.cwd()) ?? Deno.cwd();
+  return repo;
+}
+
+/** The top of the git work tree `dir` is in, or undefined outside one. */
+export function gitTop(dir: string): string | undefined {
+  try {
+    const out = new Deno.Command("git", { args: ["rev-parse", "--show-toplevel"], cwd: dir, stdout: "piped", stderr: "null" })
+      .outputSync();
+    return out.success ? new TextDecoder().decode(out.stdout).trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+let address: string | undefined;
+
+/** Phoropter's site, given on the command line: used instead of `phoropter url` (boucle). */
+export function useAddress(url: string) {
+  address = url.endsWith("/") ? url : `${url}/`;
+  cached = undefined;
 }
 
 async function phoropterUrl(dir: string): Promise<{ url?: string; problem?: string }> {
@@ -43,7 +67,7 @@ let cached: LocalState | undefined;
 export async function localState(refresh = false): Promise<LocalState> {
   if (cached && !refresh) return cached;
   const repo = repoDir();
-  const { url, problem } = await phoropterUrl(repo);
+  const { url, problem } = address ? { url: address, problem: undefined } : await phoropterUrl(repo);
   const name = repo.slice(repo.lastIndexOf("/") + 1);
   cached = url ? { repo, site: { id: "local", title: name, url, local: true } } : { repo, problem };
   return cached;

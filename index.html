@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>phoropter-ui</title>
     <script>
-      // The first paint, before settings arrive: the last theme, kept only as a hint (velveteen).
+      // The first paint, before settings arrive: the server writes the saved theme on <html> (boucle).
       (function () {
-        var t = localStorage.getItem("phoropter-ui:theme") || "system";
+        var t = document.documentElement.dataset.theme || "system";
         var dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.classList.toggle("dark", dark);
       })();

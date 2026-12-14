@@ -28,7 +28,7 @@ deno install
 PHOROPTER_UI_REPO=~/projects/some-repo deno task serve
 ```
 
-Open the address it prints. That's `http://127.0.0.1:4280/`, or the next free port if
+Open the address it prints. In a subdirectory, the app still uses the repository's top. That's `http://127.0.0.1:4280/`, or the next free port if
 4280 is taken. Without `PHOROPTER_UI_REPO` the app reads the repository it's run from,
 which is phoropter-ui itself.
 
@@ -41,6 +41,10 @@ To serve the built app instead of Vite's dev server:
 deno task build
 PHOROPTER_UI_REPO=~/projects/some-repo deno task start
 ```
+
+The built app checks before it serves. If there's no git repository, or no phoropter
+site running for it, it says why and exits. If phoropter is running but `phoropter url`
+can't find it, give its address as an argument: `deno task start http://localhost:4175/`.
 
 The other tasks are `deno task test` and `deno task check`.
 
@@ -60,34 +64,35 @@ ssh -L 4280:127.0.0.1:4280 you@host
 
 Press `space` for the leader key; `ctrl+space` does the same inside a text box. A
 which-key popup lists what follows if you pause. `j`/`k` move between entries, and the
-leader's keys act on the outlined one. `space e` opens the explorer: `/` filters,
+leader's keys act on the outlined one. `space r` or `cmd+R` refreshes the page, as does
+the ↻ button. `space e` opens the explorer: `/` filters,
 `enter` opens, `i` inserts a reference into the note you're writing, `a` adds it to the
 open lens, and `y` copies it. `esc` in a text box leaves it and keeps what you typed.
 
 ## As a desktop app
 
-Deno can package the built app as a desktop app with a webview window:
+On a Mac, with Deno 2.9 or later:
 
 ```sh
-deno task build
-deno desktop -A --include dist -o phoropter-ui server/main.ts
+deno task desktop
 ```
 
-That builds today with no changes to the app (about 83 MB on Linux). `deno compile` with
-the same flags builds a single binary that serves the app in your browser. On Linux the
-window needs WebKitGTK (`libwebkit2gtk-4.1`).
+That builds `phoropter-ui.app`, with `dist/` inside. Start it from a terminal, in the
+repository you're working in, with phoropter already running there:
 
-It isn't yet a double-clickable app. These are the known gaps, and they're a plan's work:
+```sh
+cd ~/projects/some-repo
+~/projects/phoropter-ui/phoropter-ui.app/Contents/MacOS/*   # the one binary in the bundle
+```
 
-- **Which repository.** A double-clicked app starts in `/`, not in a repository, so it
-  needs `PHOROPTER_UI_REPO` or a way to choose one.
-- **Finding `phoropter`.** Apps opened from Finder or a desktop launcher don't get your
-  shell's PATH, so `phoropter` may not be found.
-- **Starting phoropter's site.** With no terminal, nothing starts `phoropter` if it
-  isn't already running.
-- **Unsigned.** On macOS, open it the first time with right-click → Open.
-- **The theme flickers.** The packaged app serves on a random port, and the saved
-  light/dark hint is kept per address, so it's lost between launches.
+Run the binary inside the bundle rather than using `open`: that way it gets your
+directory, your PATH and any argument. As with `deno task start`, it exits with the reason
+if there's no repository or no site, and it takes phoropter's address as an argument.
+It's unsigned, so macOS may ask the first time. On Linux the window needs WebKitGTK
+(`libwebkit2gtk-4.1`).
+
+It doesn't yet start from a double-click. Choosing a repository and starting phoropter
+from the app were declined for now (`plans/2026-12-14-boucle.md`).
 
 ## How it's built
 

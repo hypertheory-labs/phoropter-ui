@@ -3,11 +3,14 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { handle } from "./server/app.ts";
+import { themed } from "./server/settings.ts";
 
 // The app's back end inside Vite's dev server: one port, one ssh forward (cambric).
 function backEnd(): Plugin {
   return {
     name: "phoropter-ui-back-end",
+    apply: "serve", // built, server/main.ts does both
+    transformIndexHtml: (html) => themed(html),
     configureServer(server) {
       server.middlewares.use(async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
         if (!req.url || !/^\/(api|site)\//.test(req.url)) return next();

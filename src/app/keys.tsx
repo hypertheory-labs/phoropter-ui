@@ -8,6 +8,7 @@ import { useLocation, useRouter } from "@tanstack/react-router";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { post } from "../renderers/lenses.tsx";
 import { Explorer } from "./Explorer.tsx";
+import { useRefresh } from "./api.ts";
 
 /** Jeff's preference: after a short pause, as nvim's which-key (brocade). */
 const whichKeyDelay = 400;
@@ -103,6 +104,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     queryFn: async () => (await post({ action: "focus" })).file as string | null,
   });
 
+  const refresh = useRefresh();
   const go = useCallback((path: string) => router.navigate({ href: `/s/${site}/${path}` }), [router, site]);
 
   const bindings: Binding[] = [
@@ -127,6 +129,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     },
     { key: "c", label: "cancel the open editor", insert: true, when: () => !!editor, run: () => editor?.cancel() },
     { key: "h", label: "home", run: () => go("") },
+    { key: "r", label: "refresh", insert: true, run: refresh },
     {
       key: "d",
       label: "the draft",
@@ -142,6 +145,8 @@ export function KeysProvider({ children }: { children: ReactNode }) {
   ];
   const latest = useRef(bindings);
   latest.current = bindings;
+  const latestRefresh = useRef(refresh);
+  latestRefresh.current = refresh;
 
   const clear = useCallback(() => {
     setPending(undefined);
@@ -159,6 +164,13 @@ export function KeysProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const inBox = typing(document.activeElement);
+      // cmd+R (ctrl+R off the Mac) refreshes the page, not the app (boucle).
+      if (e.key === "r" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        clear();
+        latestRefresh.current();
+        return;
+      }
       if (pending) {
         e.preventDefault();
         const binding = latest.current.find((b) =>

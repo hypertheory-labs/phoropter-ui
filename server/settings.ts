@@ -53,3 +53,11 @@ export async function writeSettings(settings: Settings, path = settingsPath()): 
   await Deno.writeTextFile(tmp, JSON.stringify(settings, null, 2) + "\n");
   await Deno.rename(tmp, path);
 }
+
+/** The page with the saved theme on `<html>`, so the first paint is right on any port
+ * (boucle): the browser's storage is per origin, and the packaged app's port moves. */
+export async function themed(html: string): Promise<string> {
+  const theme = (await readSettings()).theme ?? "system";
+  return html.replace(/<html\b([^>]*)>/, (_, attrs: string) =>
+    `<html${attrs.replace(/\s*data-theme="[^"]*"/, "")} data-theme="${theme}">`);
+}

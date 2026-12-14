@@ -4,13 +4,21 @@
     "build": "deno run -A npm:vite build",
     "start": "deno run -A server/main.ts",
     "test": "deno test -A src/ server/",
-    "check": "deno check server/main.ts src/main.tsx"
+    "check": "deno check server/main.ts src/main.tsx",
+    "desktop": "deno run -A npm:vite build && deno desktop -A --include dist -o phoropter-ui.app server/main.ts"
   },
   "nodeModulesDir": "auto",
   "compilerOptions": {
-    "lib": ["dom", "dom.iterable", "esnext", "deno.ns"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext",
+      "deno.ns"
+    ],
     "jsx": "react-jsx",
     "jsxImportSource": "react",
-    "types": ["vite/client"]
+    "types": [
+      "vite/client"
+    ]
   }
 }
