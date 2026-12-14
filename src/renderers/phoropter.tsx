@@ -265,7 +265,7 @@ function PlanPage({ item }: RendererProps) {
           )}
         </dl>
         <Rich item={item} name="intro" className="max-w-3xl text-stone-700" />
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" data-page-actions>
           <NoteAction />
           <LensAction />
           <CopyAction label="copy for Claude (whole plan)" />
@@ -274,7 +274,7 @@ function PlanPage({ item }: RendererProps) {
       {/* In document order: a prompt follows its entry, a note the entry it quotes. */}
       <div className="max-w-4xl space-y-3">
         {body.map((v, i) => (
-          <div key={i} className="space-y-1">
+          <div key={i} className="space-y-1" {...(v.name === "entry" ? { "data-entry-block": "" } : {})}>
             <ItemView name={v.name} item={v.item} />
             {v.name === "entry" && (
               <div className="flex flex-wrap items-start gap-2">

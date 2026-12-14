@@ -45,6 +45,10 @@ work. Read both before other work.
   refused on a stale hash). Both check `sameOrigin` and read markdown only for exact
   titles; the client reads results back from phoropter's page. The page context says
   what a page takes: `annotate` (draft, or a plan's notes) and `collect` (+ lens).
+- **Keys** (brocade): `src/app/keys.tsx` (leader `space`, `ctrl+space` in a text box,
+  which-key; a key acts on the `[data-entry-block]` at the top of the screen by clicking its
+  `[data-key-action]` button) and `src/app/Explorer.tsx`. A new action gets a
+  `data-key-action` and a binding. `esc` in a text box leaves it; it never cancels.
 - **Prose goes through `SafeHtml`**, an allowlist, never `innerHTML`: a public site's
   markup would otherwise run beside the endpoints that write `drafts/`.
 - **Fixtures** in `testdata/` are served pages saved with curl (software-center from

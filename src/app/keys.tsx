@@ -1,0 +1,216 @@
+// Keys (brocade): normal mode on the page, insert mode in a text box. `space` is the
+// leader in normal mode, `ctrl+space` in a text box; which-key shows what follows after a
+// short pause. A key acts on the current entry, the one at the top of the screen,
+// outlined while which-key is open.
+
+import { useQuery } from "@tanstack/react-query";
+import { useLocation, useRouter } from "@tanstack/react-router";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { post } from "../renderers/lenses.tsx";
+import { Explorer } from "./Explorer.tsx";
+
+/** Jeff's preference: after a short pause, as nvim's which-key (brocade). */
+const whichKeyDelay = 400;
+
+export interface Binding {
+  key: string;
+  label: string;
+  /** Offered after `ctrl+space` in a text box too. */
+  insert?: boolean;
+  /** Whether it applies right now; absent means always. */
+  when?: () => boolean;
+  run: () => void;
+}
+
+/** A text box that can take a reference: the note or lens being written. */
+export interface Editor {
+  insert(text: string): void;
+  cancel(): void;
+}
+
+interface Keys {
+  explorerOpen: boolean;
+  setExplorerOpen(open: boolean): void;
+  /** The editor last typed in, for the explorer's `i` and for `space c`. */
+  editor: Editor | undefined;
+  setEditor(editor: Editor | undefined): void;
+  /** The lens whose page is open, for the explorer's `a`. */
+  openLens: string | undefined;
+  setOpenLens(file: string | undefined): void;
+}
+
+const KeysContext = createContext<Keys | undefined>(undefined);
+
+export function useKeys(): Keys {
+  const keys = useContext(KeysContext);
+  if (!keys) throw new Error("useKeys outside KeysProvider");
+  return keys;
+}
+
+const typing = (el: Element | null) =>
+  !!el && (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement || el instanceof HTMLSelectElement ||
+    (el as HTMLElement).isContentEditable);
+
+/** The entry at the top of the screen, below the tab bar: what a key acts on. */
+function currentBlock(): HTMLElement | undefined {
+  const blocks = Array.from(document.querySelectorAll<HTMLElement>("[data-entry-block]"));
+  return blocks.find((b) => b.getBoundingClientRect().bottom > 72);
+}
+
+/** A key's target: the current entry's action, or the page's own when there's no entry. */
+function press(action: string): boolean {
+  const button = currentBlock()?.querySelector<HTMLElement>(`[data-key-action="${action}"]`) ??
+    document.querySelector<HTMLElement>(`[data-page-actions] [data-key-action="${action}"]`);
+  button?.click();
+  return !!button;
+}
+
+export function KeysProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const site = pathname.match(/^\/s\/([^/]+)\//)?.[1] ?? "local";
+  const [explorerOpen, setExplorerOpen] = useState(false);
+  const [editor, setEditor] = useState<Editor | undefined>();
+  const [openLens, setOpenLens] = useState<string | undefined>();
+  const [pending, setPending] = useState<{ insert: boolean } | undefined>();
+  const [showWhichKey, setShowWhichKey] = useState(false);
+  const outlined = useRef<HTMLElement | undefined>(undefined);
+  const focus = useQuery({
+    queryKey: ["focus"],
+    queryFn: async () => (await post({ action: "focus" })).file as string | null,
+  });
+
+  const go = useCallback((path: string) => router.navigate({ href: `/s/${site}/${path}` }), [router, site]);
+
+  const bindings: Binding[] = [
+    { key: "e", label: "explorer", insert: true, run: () => setExplorerOpen(!explorerOpen) },
+    {
+      key: "n",
+      label: "note on the current entry",
+      when: () => !!document.querySelector('[data-key-action="note"]'),
+      run: () => press("note"),
+    },
+    {
+      key: "l",
+      label: "add the current entry to a lens",
+      when: () => !!document.querySelector('[data-key-action="lens"]'),
+      run: () => press("lens"),
+    },
+    {
+      key: "y",
+      label: "copy for Claude",
+      when: () => !!document.querySelector('[data-key-action="copy"]'),
+      run: () => press("copy"),
+    },
+    { key: "c", label: "cancel the open editor", insert: true, when: () => !!editor, run: () => editor?.cancel() },
+    { key: "h", label: "home", run: () => go("") },
+    {
+      key: "d",
+      label: "the draft",
+      when: () => !!document.querySelector('a[title^="The draft"]'),
+      run: () => go("draft/"),
+    },
+    {
+      key: "f",
+      label: "the focus lens",
+      when: () => !!focus.data,
+      run: () => focus.data && go(`lenses/${focus.data.replace(/^drafts\/lenses\//, "").replace(/\.md$/, "")}/`),
+    },
+  ];
+  const latest = useRef(bindings);
+  latest.current = bindings;
+
+  const clear = useCallback(() => {
+    setPending(undefined);
+    setShowWhichKey(false);
+    outlined.current?.classList.remove("key-target");
+    outlined.current = undefined;
+  }, []);
+
+  useEffect(() => {
+    if (!pending) return;
+    const t = setTimeout(() => setShowWhichKey(true), whichKeyDelay);
+    return () => clearTimeout(t);
+  }, [pending]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const inBox = typing(document.activeElement);
+      if (pending) {
+        e.preventDefault();
+        const binding = latest.current.find((b) =>
+          b.key === e.key && (!pending.insert || b.insert) && (!b.when || b.when())
+        );
+        clear();
+        binding?.run();
+        return;
+      }
+      if (explorerOpen) return; // the explorer has its own keys
+      const leader = inBox
+        ? e.key === " " && e.ctrlKey && !e.metaKey && !e.altKey
+        : e.key === " " && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+      if (!leader) return;
+      e.preventDefault();
+      setPending({ insert: inBox });
+      const block = inBox ? undefined : currentBlock();
+      block?.classList.add("key-target");
+      outlined.current = block;
+    };
+    addEventListener("keydown", onKey, true);
+    return () => removeEventListener("keydown", onKey, true);
+  }, [pending, explorerOpen, clear]);
+
+  // A click elsewhere, or a new page, drops a half-typed leader.
+  useEffect(() => clear(), [pathname, clear]);
+
+  const offered = bindings.filter((b) => (!pending?.insert || b.insert) && (!b.when || b.when()));
+
+  return (
+    <KeysContext.Provider value={{ explorerOpen, setExplorerOpen, editor, setEditor, openLens, setOpenLens }}>
+      {children}
+      {pending && showWhichKey && (
+        <div className="fixed bottom-4 right-4 z-50 w-72 rounded-lg border border-stone-300 bg-white p-3 shadow-xl">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-500">
+            {pending.insert ? "ctrl+space" : "space"} …
+          </p>
+          <ul className="space-y-1 text-sm">
+            {offered.map((b) => (
+              <li key={b.key} className="flex gap-3">
+                <kbd className="w-5 rounded bg-stone-200 text-center font-mono text-xs leading-5">{b.key}</kbd>
+                <span>{b.label}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-stone-400">esc closes</p>
+        </div>
+      )}
+      {explorerOpen && <Explorer site={site} onClose={() => setExplorerOpen(false)} />}
+    </KeysContext.Provider>
+  );
+}
+
+/** For an editor: while mounted, it's the one `space c` cancels and the explorer's `i` inserts into. */
+export function useEditor(editor: Editor | undefined) {
+  const keys = useContext(KeysContext);
+  const ref = useRef(editor);
+  ref.current = editor;
+  useEffect(() => {
+    if (!keys || !editor) return;
+    const stable: Editor = { insert: (t) => ref.current?.insert(t), cancel: () => ref.current?.cancel() };
+    keys.setEditor(stable);
+    return () => keys.setEditor(undefined);
+    // Registered once per mount; the ref keeps it current.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!editor]);
+}
+
+/** Inserts text at a textarea's cursor, through its React state. */
+export function insertAt(el: HTMLTextAreaElement | null, value: string, set: (v: string) => void, text: string) {
+  const at = el?.selectionStart ?? value.length;
+  const end = el?.selectionEnd ?? at;
+  set(value.slice(0, at) + text + value.slice(end));
+  requestAnimationFrame(() => {
+    el?.focus();
+    el?.setSelectionRange(at + text.length, at + text.length);
+  });
+}

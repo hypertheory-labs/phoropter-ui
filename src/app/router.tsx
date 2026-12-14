@@ -14,6 +14,7 @@ import { pageQuery, sitesQuery } from "./api.ts";
 import { has, items } from "../microdata/microdata.ts";
 import { PageView } from "./PageView.tsx";
 import { ThemeToggle } from "./theme.tsx";
+import { KeysProvider } from "./keys.tsx";
 
 /** A site tab remembers where it was, so switching tabs doesn't lose your place. */
 const lastPath = new Map<string, string>();
@@ -32,6 +33,7 @@ function Shell() {
   }, [current, pathname]);
 
   return (
+    <KeysProvider>
     <div className="min-h-screen bg-stone-50 text-stone-900">
       <header className="sticky top-0 z-20 flex items-end gap-1 border-b border-stone-300 bg-stone-100 px-2 pt-2">
         <Link
@@ -71,6 +73,7 @@ function Shell() {
       </header>
       <Outlet />
     </div>
+    </KeysProvider>
   );
 }
 

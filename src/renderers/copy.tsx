@@ -47,7 +47,13 @@ export function CopyAction({ entry, fixed, label = "copy for Claude" }: { entry?
   };
   return (
     <span className="inline-flex max-w-full flex-wrap items-baseline gap-2">
-      <button type="button" className={button} onClick={copy} title="A reference Claude can resolve, with no host or port">
+      <button
+        type="button"
+        className={button}
+        onClick={copy}
+        data-key-action="copy"
+        title="A reference Claude can resolve, with no host or port"
+      >
         {label}
       </button>
       {shown && (

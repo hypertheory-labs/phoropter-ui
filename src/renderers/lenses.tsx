@@ -11,6 +11,7 @@ import { SafeHtml } from "../app/SafeHtml.tsx";
 import { all, type Item, items, text } from "../microdata/microdata.ts";
 import { GenericItem } from "./generic.tsx";
 import { CopyAction } from "./copy.tsx";
+import { insertAt, useEditor, useKeys } from "../app/keys.tsx";
 import { ItemView, register, type RendererProps } from "./registry.tsx";
 
 const button = "rounded border border-stone-300 bg-white px-2 py-0.5 text-xs text-stone-600 hover:bg-stone-100";
@@ -48,7 +49,7 @@ function LensItem({ item }: RendererProps) {
   const entry = all(item, "entry")[0];
   const kind = text(item, "kind");
   return (
-    <div className="space-y-1 border-b border-stone-100 py-2">
+    <div className="space-y-1 border-b border-stone-100 py-2" data-entry-block>
       <div className="flex flex-wrap items-baseline gap-2">
         {kind && <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${kindStyle[kind] ?? "bg-stone-100"}`}>{kind}</span>}
         {entry && entry.kind === "value"
@@ -91,10 +92,17 @@ function LensPage({ item }: RendererProps) {
   const keep = filters.find((f) => f.id === filter)!.keep;
   const shown = lensItems.filter(keep);
   const file = text(item, "file");
+  const keys = useKeys();
+  useEffect(() => {
+    if (!ctx.local || !file) return;
+    keys.setOpenLens(file);
+    return () => keys.setOpenLens(undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ctx.local, file]);
   return (
     <article className="max-w-4xl space-y-3">
       <h1 className="text-2xl font-semibold">{text(item, "title")}</h1>
-      <div className="flex flex-wrap items-baseline gap-x-4 text-sm text-stone-500">
+      <div className="flex flex-wrap items-baseline gap-x-4 text-sm text-stone-500" data-page-actions>
         <code className="font-mono">{file}</code>
         {text(item, "repository") && <span>repository <code>{text(item, "repository")}</code></span>}
         {text(item, "repositoryNote") && <span className="text-amber-700">{text(item, "repositoryNote")}</span>}
@@ -151,6 +159,15 @@ function LensEditor({ file, onDone }: { file: string; onDone: () => void }) {
     },
     onError: (e: Error & { reply?: { current?: string } }) => setConflict(e.reply?.current),
   });
+  // While it's open, it's the editor `space c` cancels and the explorer's `i` inserts into (brocade).
+  useEditor(
+    state && {
+      insert: (t) => insertAt(ref.current, state.text, (text) => setState({ ...state, text }), t),
+      cancel: () => {
+        if (state.text === state.original || confirm("Throw away your changes to the lens?")) onDone();
+      },
+    },
+  );
   if (!state) return <p className="text-sm text-stone-500">Reading {file}…</p>;
   const cancel = () => {
     if (state.text === state.original || confirm("Throw away your changes to the lens?")) onDone();
@@ -158,7 +175,8 @@ function LensEditor({ file, onDone }: { file: string; onDone: () => void }) {
   return (
     <div className="space-y-2 rounded border border-amber-300 bg-amber-50 p-2">
       <p className="text-xs text-amber-900">
-        Notes go indented under their item; prose after the list is the lens's closing. ctrl+enter saves, esc cancels.
+        Notes go indented under their item; prose after the list is the lens's closing. ctrl+enter saves; esc leaves the
+        box; ctrl+space e finds a reference.
       </p>
       <textarea
         ref={ref}
@@ -171,7 +189,7 @@ function LensEditor({ file, onDone }: { file: string; onDone: () => void }) {
             save.mutate();
           } else if (e.key === "Escape") {
             e.preventDefault();
-            cancel();
+            ref.current?.blur();
           }
         }}
         className="w-full rounded border border-stone-300 bg-white p-2 font-mono text-sm"
@@ -196,7 +214,7 @@ function LensEditor({ file, onDone }: { file: string; onDone: () => void }) {
       )}
       <div className="flex gap-2">
         <button type="button" className={primary} disabled={save.isPending} onClick={() => save.mutate()}>Save</button>
-        <button type="button" className={button} onClick={cancel}>Cancel</button>
+        <button type="button" className={button} onClick={cancel} data-key-action="cancel">Cancel</button>
       </div>
     </div>
   );
@@ -273,6 +291,7 @@ export function LensAction({ entry }: { entry?: Item }) {
           setOpen(!open);
           setDone(undefined);
         }}
+        data-key-action="lens"
         title={entry ? "Add this entry to a lens" : "Add the whole plan to a lens"}
       >
         + lens{entry ? "" : " (whole plan)"}

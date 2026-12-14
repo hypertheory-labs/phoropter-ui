@@ -10,6 +10,7 @@ import { usePageContext } from "../app/links.tsx";
 import { SafeHtml } from "../app/SafeHtml.tsx";
 import { all, type Item, text } from "../microdata/microdata.ts";
 import { register, type RendererProps } from "./registry.tsx";
+import { insertAt, useEditor } from "../app/keys.tsx";
 
 type Body = Omit<NotesRequest, "target"> & Record<string, unknown>;
 
@@ -37,7 +38,10 @@ function useNotes() {
 const button = "rounded border border-stone-300 bg-white px-2 py-0.5 text-xs text-stone-600 hover:bg-stone-100";
 const primary = "rounded bg-stone-800 px-2 py-0.5 text-xs text-white hover:bg-stone-700 disabled:opacity-50";
 
-/** A text box: ctrl+enter saves, esc asks before throwing away what's typed. */
+/**
+ * A text box: ctrl+enter saves; esc leaves the box and keeps what's typed (brocade, after
+ * dimity's esc-to-cancel). Cancel is the button or `space c`, asking when something's typed.
+ */
 function NoteEditor(
   { initial = "", label, onSave, onDone, busy, error, children }: {
     initial?: string;
@@ -55,6 +59,7 @@ function NoteEditor(
   const cancel = () => {
     if (value.trim() === initial.trim() || confirm("Throw away what you've typed?")) onDone();
   };
+  useEditor({ insert: (t) => insertAt(ref.current, value, setValue, t), cancel });
   return (
     <div className="w-full space-y-1 rounded border border-amber-300 bg-amber-50 p-2">
       <div className="text-xs font-medium text-amber-900">{label}</div>
@@ -70,16 +75,16 @@ function NoteEditor(
             onSave(value);
           } else if (e.key === "Escape") {
             e.preventDefault();
-            cancel();
+            ref.current?.blur();
           }
         }}
         className="w-full rounded border border-stone-300 bg-white p-2 font-mono text-sm"
-        placeholder="Markdown. ctrl+enter saves, esc cancels."
+        placeholder="Markdown. ctrl+enter saves; esc leaves the box; ctrl+space e finds a reference."
       />
       {error && <p className="text-xs text-rose-700">{error}</p>}
       <div className="flex gap-2">
         <button type="button" className={primary} disabled={busy} onClick={() => onSave(value)}>Save</button>
-        <button type="button" className={button} onClick={cancel}>Cancel</button>
+        <button type="button" className={button} onClick={cancel} data-key-action="cancel">Cancel</button>
       </div>
     </div>
   );
@@ -103,6 +108,7 @@ export function NoteAction({ entry }: { entry?: Item }) {
         type="button"
         className={landed ? "rounded border border-sky-300 bg-sky-50 px-2 py-0.5 text-xs text-sky-800 hover:bg-sky-100" : button}
         onClick={() => setOpen(true)}
+        data-key-action="note"
         title={landed ? `Say ${what} matters to something now` : `A note on ${what}`}
       >
         {landed ? `+ matters now${entry ? "" : " (whole plan)"}` : `+ note${entry ? "" : ` on ${what}`}`}
