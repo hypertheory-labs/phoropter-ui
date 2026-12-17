@@ -15,14 +15,21 @@ import {
   type NotesFile,
   parseNotes,
   parseSource,
+  quoted,
+  quoteOf,
   setAnnotates,
   sha256Hex,
   type Source,
 } from "./notes.ts";
+import { type Place, placeOf, quoteFor } from "./lenses.ts";
 import { readSettings, writeSettings } from "./settings.ts";
 import { repoDir } from "./sites.ts";
 
-export type Target = { kind: "draft"; sha256: string } | { kind: "plan"; file: string };
+export type Target =
+  | { kind: "draft"; sha256: string }
+  | { kind: "plan"; file: string }
+  // A lens's notes, beside it (cheesecloth); the hash is the lens as the page read it.
+  | { kind: "lens"; file: string; sha256: string };
 
 export type NotesRequest =
   & { target: Target }
@@ -31,7 +38,21 @@ export type NotesRequest =
     | { action: "answer"; prompt: { kind: string; text: string }; answer: Answer }
     | { action: "read" | "delete"; note: { heading: string; quote: string } }
     | { action: "edit"; note: { heading: string; quote: string }; text: string }
+    // On a lens (cheesecloth): a note on an item or a paragraph, one added with a label, and
+    // every note with where it belongs.
+    | { action: "lens-note"; place: Place; text: string }
+    | { action: "lens-add"; label: string; text: string }
+    | { action: "lens-list" }
   );
+
+export interface LensNote {
+  heading: string;
+  quote: string;
+  comment: string;
+  author: string;
+  /** Where it shows: its place, "whole" with no quote, "loose" when its quote is gone. */
+  place: Place | "whole" | "loose";
+}
 
 class Refused extends Error {
   constructor(message: string, readonly status = 409) {
@@ -70,8 +91,10 @@ interface Opened {
   notesPath: string;
   title: string;
   name: string;
-  /** For a draft, its text, for the annotates: line. */
+  /** For a draft or a lens, its text, for the annotates: line. */
   draftText?: string;
+  /** For a lens: whether it's the version the page read. */
+  fresh?: boolean;
 }
 
 async function readIfThere(path: string): Promise<string | undefined> {
@@ -99,6 +122,24 @@ async function open(target: Target): Promise<Opened> {
       title: "plan.draft.md",
       name: "plan.draft.md",
       draftText: text,
+    };
+  }
+  if (target.kind === "lens") {
+    if (!/^drafts\/lenses\/[^/]+\.md$/.test(target.file) || target.file.endsWith(".notes.md")) {
+      throw new Refused(`Notes go on a lens in drafts/lenses/, not ${target.file}.`, 400);
+    }
+    const text = await readIfThere(`${root}/${target.file}`);
+    if (text === undefined) throw new Refused(`${target.file} isn't there anymore.`, 404);
+    const name = target.file.slice("drafts/lenses/".length);
+    const notesPath = `${root}/${target.file.replace(/\.md$/, ".notes.md")}`;
+    return {
+      source: parseSource(text),
+      notes: parseNotes((await readIfThere(notesPath)) ?? ""),
+      notesPath,
+      title: name,
+      name,
+      draftText: text,
+      fresh: (await sha256Hex(text)) === target.sha256,
     };
   }
   if (!/^plans\/[^/]+\.md$/.test(target.file) || target.file.endsWith(".as-built.md")) {
@@ -145,7 +186,40 @@ export async function handleNotes(req: Request): Promise<Response> {
   try {
     const body = (await req.json()) as NotesRequest;
     const o = await open(body.target);
+    const stale = () => {
+      if (o.fresh === false) throw new Refused("The lens changed since you read it. Read it again, then write the note.");
+    };
     switch (body.action) {
+      case "lens-list": {
+        const text = o.draftText ?? "";
+        const notes: LensNote[] = o.notes.notes.map((n) => {
+          const quote = quoteOf(n);
+          const m = /^(?:L(\d+)(?:-\d+)?\s*)?—\s*(.*)$/.exec(n.heading);
+          return {
+            heading: n.heading,
+            quote,
+            comment: commentOf(n),
+            author: m?.[2] ?? n.heading,
+            place: !quote ? "whole" : placeOf(text, quote, m?.[1] ? Number(m[1]) : undefined) ?? "loose",
+          };
+        });
+        return reply({ notes, sha256: await sha256Hex(text) });
+      }
+      case "lens-note": {
+        stale();
+        if (!body.text.trim()) throw new Refused("The note is empty.", 400);
+        const at = quoteFor(o.draftText ?? "", body.place);
+        if (!at) throw new Refused("That isn't in the lens where the page showed it. Read the page again.");
+        quoted(o.notes, o.source, at, await author(), body.text.trim());
+        break;
+      }
+      case "lens-add": {
+        stale();
+        if (!body.text.trim()) throw new Refused("The note is empty.", 400);
+        const label = body.label.trim();
+        comment(o.notes, o.source, undefined, await author(), label ? `${label}: ${body.text.trim()}` : body.text.trim());
+        break;
+      }
       case "comment": {
         let entry;
         if (body.entry) {

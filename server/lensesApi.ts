@@ -1,21 +1,8 @@
 // POST /api/lenses (chiffon): append to a lens, or read and save one whole. Only from
 // the app's own page, only into drafts/lenses/.
 
-import { author, sameOrigin } from "./annotate.ts";
-import {
-  appendTo,
-  dropItem,
-  dropParagraph,
-  lensSlug,
-  newLens,
-  noteOn,
-  reference,
-  replyAfter,
-  replyTo,
-  restoreItem,
-  type Section,
-  sha256Hex,
-} from "./lenses.ts";
+import { sameOrigin } from "./annotate.ts";
+import { appendTo, lensSlug, newLens, reference, sha256Hex } from "./lenses.ts";
 import { readSettings, writeSettings } from "./settings.ts";
 import { repoDir } from "./sites.ts";
 
@@ -34,14 +21,8 @@ export type LensRequest =
   | { action: "focus"; file?: string | null }
   | { action: "read"; file: string }
   | { action: "save"; file: string; text: string; sha256: string }
-  // One item, by its reference as written and which one it is (shalloon).
-  | { action: "note"; file: string; sha256: string; reference: string; nth: number; note: string }
-  | { action: "drop"; file: string; sha256: string; reference: string; nth: number }
-  | { action: "restore"; file: string; sha256: string; removed: string; at: number }
-  | { action: "reply"; file: string; sha256: string; reply: string }
-  // One paragraph of the prose, by its section, its place in it and how it starts (tattersall).
-  | { action: "paragraph-reply"; file: string; sha256: string; section: Section; index: number; starts: string; reply: string }
-  | { action: "paragraph-drop"; file: string; sha256: string; section: Section; index: number; starts: string };
+  // Which lenses have notes waiting beside them (cheesecloth).
+  | { action: "waiting" };
 
 const lensFile = /^drafts\/lenses\/[^/]+\.md$/;
 export const focusFile = "drafts/lenses/focus.md";
@@ -120,6 +101,17 @@ export async function handleLenses(req: Request): Promise<Response> {
   try {
     const body = (await req.json()) as LensRequest;
     if (body.action === "focus") return reply(await focus(root, body.file));
+    if (body.action === "waiting") {
+      const files: string[] = [];
+      try {
+        for await (const e of Deno.readDir(`${root}/drafts/lenses`)) {
+          if (e.name.endsWith(".notes.md")) files.push(`drafts/lenses/${e.name.replace(/\.notes\.md$/, ".md")}`);
+        }
+      } catch (e) {
+        if (!(e instanceof Deno.errors.NotFound)) throw e;
+      }
+      return reply({ files });
+    }
 
     if (body.action === "append") {
       const plan = body.plan ?? (body.planName ? await planByName(root, body.planName) : undefined);
@@ -178,43 +170,9 @@ export async function handleLenses(req: Request): Promise<Response> {
     if ((await sha256Hex(current)) !== body.sha256) {
       throw new Refused("The lens changed since you opened it. Here's how it reads now.", 409, { current });
     }
-    const write = async (text: string, extra: Record<string, unknown> = {}) => {
-      const next = text.endsWith("\n") ? text : text + "\n";
-      await Deno.writeTextFile(`${root}/${body.file}`, next);
-      return reply({ ok: true, sha256: await sha256Hex(next), ...extra });
-    };
-    const gone = () => new Refused("That item isn't in the lens anymore. Here's how it reads now.", 409, { current });
-    if (body.action === "save") return await write(body.text);
-    if (body.action === "note") {
-      const next = noteOn(current, body.reference, body.nth, body.note, await author());
-      if (next === undefined) throw gone();
-      return await write(next);
-    }
-    if (body.action === "drop") {
-      const dropped = dropItem(current, body.reference, body.nth);
-      if (!dropped) throw gone();
-      return await write(dropped.text, { removed: dropped.removed, at: dropped.at });
-    }
-    if (body.action === "restore") return await write(restoreItem(current, body.removed, body.at));
-    if (body.action === "reply") {
-      if (!body.reply.trim()) throw new Refused("An empty reply says nothing.", 400);
-      return await write(replyTo(current, body.reply, await author(), new Date().toLocaleDateString("en-CA")));
-    }
-    const moved = () =>
-      new Refused("That paragraph isn't where the page showed it. Here's how the lens reads now.", 409, { current });
-    if (body.action === "paragraph-reply") {
-      if (!body.reply.trim()) throw new Refused("An empty reply says nothing.", 400);
-      const date = new Date().toLocaleDateString("en-CA");
-      const next = replyAfter(current, body.section, body.index, body.starts, body.reply, await author(), date);
-      if (next === undefined) throw moved();
-      return await write(next);
-    }
-    if (body.action === "paragraph-drop") {
-      const dropped = dropParagraph(current, body.section, body.index, body.starts);
-      if (!dropped) throw moved();
-      return await write(dropped.text, { removed: dropped.removed, at: dropped.at });
-    }
-    throw new Refused("No such action.", 400);
+    await Deno.writeTextFile(`${root}/${body.file}`, body.text.endsWith("\n") ? body.text : body.text + "\n");
+    return reply({ ok: true });
+
   } catch (e) {
     if (e instanceof Refused) return reply({ error: e.message, ...e.extra }, e.status);
     throw e;

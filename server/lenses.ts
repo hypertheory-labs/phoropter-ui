@@ -72,7 +72,7 @@ export function appendTo(text: string, ref: string): string | undefined {
 }
 
 /** An item line's reference as written: its code span's text, or else the line's text. */
-function itemReference(line: string): string | undefined {
+export function itemReference(line: string): string | undefined {
   const m = /^[-*] (.*)$/.exec(line);
   if (!m) return undefined;
   const span = /^(`+) ?(.*?) ?\1(?!`)/.exec(m[1]);
@@ -99,45 +99,6 @@ export function itemLines(text: string, reference: string, nth = 0): [number, nu
     return [i, end];
   }
   return undefined;
-}
-
-/** A note under an item, indented so it's that item's, signed at its end. */
-export function noteOn(text: string, reference: string, nth: number, note: string, author: string): string | undefined {
-  const at = itemLines(text, reference, nth);
-  if (!at) return undefined;
-  const body = note.trim().split("\n").map((l) => l.trimEnd()).filter((l) => l !== "");
-  if (!body.length) return text;
-  body[body.length - 1] += ` (${author})`;
-  const lines = text.split("\n");
-  // A note already there (under the line, or after the reference on it) gets a blank
-  // line between, so the two stay two paragraphs and don't run together.
-  const after = /^[-*] (`+) ?.*? ?\1(?!`)(.*)$/.exec(lines[at[0]])?.[2] ?? "";
-  const spoken = at[1] - at[0] > 1 || after.trim() !== "" ? [""] : [];
-  lines.splice(at[1], 0, ...spoken, ...body.map((l) => "  " + l.trimStart()));
-  return lines.join("\n");
-}
-
-/** Removes an item and the lines under it; what was removed, and where, for an undo. */
-export function dropItem(text: string, reference: string, nth: number):
-  | { text: string; removed: string; at: number }
-  | undefined {
-  const at = itemLines(text, reference, nth);
-  if (!at) return undefined;
-  const lines = text.split("\n");
-  const removed = lines.splice(at[0], at[1] - at[0]);
-  return { text: lines.join("\n"), removed: removed.join("\n"), at: at[0] };
-}
-
-/** Puts dropped lines back where they were. */
-export function restoreItem(text: string, removed: string, at: number): string {
-  const lines = text.split("\n");
-  lines.splice(Math.min(at, lines.length), 0, ...removed.split("\n"));
-  return lines.join("\n");
-}
-
-/** A reply at the lens's end, in its closing prose. */
-export function replyTo(text: string, reply: string, author: string, date: string): string {
-  return `${text.replace(/\n+$/, "")}\n\nReply (${author}, ${date}): ${reply.trim()}\n`;
 }
 
 // tattersall: the paragraphs of a lens's prose, found by counting.
@@ -201,45 +162,62 @@ export function firstWords(s: string): string {
   return s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").slice(0, 24);
 }
 
-function findBlock(text: string, section: Section, index: number, starts: string) {
-  const blocks = proseBlocks(text).filter((b) => b.section === section);
-  // A lens with no items has no closing: phoropter calls all of its prose the intro.
-  const b = blocks[index];
-  if (!b) return undefined;
+// cheesecloth: where a note on a lens belongs, and what it quotes.
+
+/** An item, by its reference and which one it is, or a paragraph, by its place. */
+export type Place =
+  | { kind: "item"; reference: string; nth: number }
+  | { kind: "paragraph"; section: Section; index: number; starts?: string };
+
+/** Every item and paragraph of a lens, with its lines as [start, end), 0-based. */
+export function lensPlaces(text: string): { place: Place; start: number; end: number }[] {
+  const out: { place: Place; start: number; end: number }[] = [];
+  const seen = new Map<string, number>();
+  text.split("\n").forEach((line, i) => {
+    const ref = /^[-*] /.test(line) ? itemReference(line) : undefined;
+    if (ref === undefined) return;
+    const nth = seen.get(ref) ?? 0;
+    seen.set(ref, nth + 1);
+    const at = itemLines(text, ref, nth);
+    if (at && at[0] === i) out.push({ place: { kind: "item", reference: ref, nth }, start: at[0], end: at[1] });
+  });
+  const counts: Record<Section, number> = { intro: 0, closing: 0 };
+  for (const b of proseBlocks(text)) {
+    out.push({ place: { kind: "paragraph", section: b.section, index: counts[b.section]++ }, start: b.start, end: b.end });
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
+/**
+ * What a note on a place quotes, and its first line (1-based): an item's own line, or a
+ * paragraph whole, its first and last lines with … between when it's longer than three.
+ * Undefined when the place isn't there, or a paragraph doesn't start as the page said.
+ */
+export function quoteFor(text: string, place: Place): { line: number; endLine: number; quote: string[] } | undefined {
   const lines = text.split("\n");
-  const said = firstWords(starts);
-  return said && firstWords(lines.slice(b.start, b.end).join(" ")).startsWith(said) ? { b, lines } : undefined;
+  if (place.kind === "item") {
+    const at = itemLines(text, place.reference, place.nth);
+    return at && { line: at[0] + 1, endLine: at[0] + 1, quote: [lines[at[0]]] };
+  }
+  const b = proseBlocks(text).filter((b) => b.section === place.section)[place.index];
+  if (!b) return undefined;
+  const body = lines.slice(b.start, b.end);
+  if (place.starts !== undefined) {
+    const said = firstWords(place.starts);
+    if (!said || !firstWords(body.join(" ")).startsWith(said)) return undefined;
+  }
+  return { line: b.start + 1, endLine: b.end, quote: body.length > 3 ? [body[0], "…", body[body.length - 1]] : body };
 }
 
-/** A reply right after one paragraph, in the shape of the reply at the end. */
-export function replyAfter(
-  text: string,
-  section: Section,
-  index: number,
-  starts: string,
-  reply: string,
-  author: string,
-  date: string,
-): string | undefined {
-  const found = findBlock(text, section, index, starts);
-  if (!found) return undefined;
-  const { b, lines } = found;
-  lines.splice(b.end, 0, "", `Reply (${author}, ${date}): ${reply.trim()}`);
-  return lines.join("\n");
-}
-
-/** Removes one paragraph and the blank line after it (or before it, at the end). */
-export function dropParagraph(text: string, section: Section, index: number, starts: string):
-  | { text: string; removed: string; at: number }
-  | undefined {
-  const found = findBlock(text, section, index, starts);
-  if (!found) return undefined;
-  const { b, lines } = found;
-  let start = b.start, end = b.end;
-  if (lines[end] === "" && end + 1 < lines.length && lines[end + 1] !== "") end++;
-  else if (start > 0 && lines[start - 1] === "") start--;
-  const removed = lines.splice(start, end - start);
-  return { text: lines.join("\n"), removed: removed.join("\n"), at: start };
+/** Which place a note's quote is at: by its heading's line when that still holds it, else by its first line. */
+export function placeOf(text: string, quote: string, headingLine?: number): Place | undefined {
+  const first = quote.split("\n", 1)[0];
+  if (!first) return undefined;
+  const lines = text.split("\n");
+  let i = headingLine && lines[headingLine - 1] === first ? headingLine - 1 : lines.indexOf(first);
+  if (i < 0) i = lines.findIndex((l) => l.includes(first));
+  if (i < 0) return undefined;
+  return lensPlaces(text).find((p) => p.start <= i && i < p.end)?.place;
 }
 
 export { sha256Hex };

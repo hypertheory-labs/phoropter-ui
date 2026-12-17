@@ -1,20 +1,18 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@^1";
 import {
   appendTo,
-  dropItem,
-  dropParagraph,
   insertItem,
   itemLines,
+  lensPlaces,
   lensSlug,
   newLens,
-  noteOn,
+  placeOf,
   proseBlocks,
+  quoteFor,
   reference,
-  replyAfter,
-  replyTo,
-  restoreItem,
   span,
 } from "./lenses.ts";
+import { formatNotes, parseNotes, parseSource, quoted } from "./notes.ts";
 
 Deno.test("an item goes after the last item and its notes, never below the closing", () => {
   const cases: [string, string][] = [
@@ -70,35 +68,6 @@ Deno.test("an item is found by its reference, and which one it is", () => {
   assertEquals(itemLines(handed, "plans/a.md › One", 2), undefined);
 });
 
-Deno.test("a note goes under the item's lines, signed", () => {
-  const next = noteOn(handed, "plans/a.md › One", 0, "not this one\nit's old", "Jeff")!;
-  assertEquals(next.split("\n").slice(4, 8), [
-    "- `plans/a.md › One`",
-    "  the agent's note",
-    "",
-    "  not this one",
-  ]);
-  assertEquals(next.split("\n")[8], "  it's old (Jeff)");
-  // An item with nothing under it gets its note right below.
-  assertEquals(noteOn(handed, "plans/b.md › Two `x`", 0, "yes", "Jeff")!.split("\n").slice(6, 8), [
-    "- `` plans/b.md › Two `x` ``",
-    "  yes (Jeff)",
-  ]);
-});
-
-Deno.test("a dropped item comes back where it was", () => {
-  const d = dropItem(handed, "plans/a.md › One", 0)!;
-  assertEquals(d.removed, "- `plans/a.md › One`\n  the agent's note");
-  assertEquals(d.text.includes("the agent's note"), false);
-  assertEquals(restoreItem(d.text, d.removed, d.at), handed);
-});
-
-Deno.test("a reply lands at the end, as closing prose", () => {
-  assertEquals(replyTo(handed, "mostly right\n", "Jeff", "2026-12-17").endsWith(
-    "Closing words.\n\nReply (Jeff, 2026-12-17): mostly right\n",
-  ), true);
-});
-
 // tattersall: paragraphs, by counting.
 const prose = `---
 repository: 52f3fb6
@@ -132,16 +101,33 @@ Deno.test("prose is counted in the intro and the closing, around the items", () 
   assertEquals(proseBlocks("# Notes only\n\nOne.\n\nTwo.\n").map((b) => b.section), ["intro", "intro"]);
 });
 
-Deno.test("a reply goes right after its paragraph, checked by how it starts", () => {
-  const next = replyAfter(prose, "intro", 1, "Noticed: code and more.", "yes", "Jeff", "2026-12-17")!;
-  assertEquals(next.split("\n").slice(8, 11), ["Noticed: `code` and *more*.", "", "Reply (Jeff, 2026-12-17): yes"]);
-  assertEquals(replyAfter(prose, "intro", 1, "Something else", "yes", "Jeff", "d"), undefined);
+
+// cheesecloth: notes on a lens, by place.
+Deno.test("a lens's places are its items and paragraphs, in order", () => {
+  assertEquals(lensPlaces(prose).map((p) => p.place.kind === "item" ? `item ${p.place.nth}` : `${p.place.section} ${p.place.index}`), [
+    "intro 0",
+    "intro 1",
+    "item 0",
+    "item 0",
+    "closing 0",
+    "closing 1",
+  ]);
 });
 
-Deno.test("a dropped paragraph comes back where it was", () => {
-  for (const [section, index, starts] of [["closing", 0, "Turned: one."], ["closing", 1, "Tried: two"], ["intro", 0, "Why"]] as const) {
-    const d = dropParagraph(prose, section, index, starts)!;
-    assertEquals(d.text.includes(starts.slice(0, 6)), false, starts);
-    assertEquals(restoreItem(d.text, d.removed, d.at), prose, starts);
-  }
+Deno.test("a note quotes an item's line, or a paragraph, and is placed back by its quote", () => {
+  const item = quoteFor(prose, { kind: "item", reference: "plans/a.md › One", nth: 0 })!;
+  assertEquals(item, { line: 11, endLine: 11, quote: ["- `plans/a.md › One`"] });
+  const para = quoteFor(prose, { kind: "paragraph", section: "closing", index: 1, starts: "Tried: two" })!;
+  assertEquals(para, { line: 19, endLine: 20, quote: ["Tried: two", "on two lines."] });
+  assertEquals(quoteFor(prose, { kind: "paragraph", section: "closing", index: 1, starts: "Turned" }), undefined);
+
+  const f = parseNotes("");
+  quoted(f, parseSource(prose), para, "Jeff", "drop this");
+  quoted(f, parseSource(prose), item, "Jeff", "why this one?");
+  const text = formatNotes(f);
+  assertEquals(text.includes("## L11 — Jeff\n> - `plans/a.md › One`\n\nwhy this one?"), true, text);
+  assertEquals(text.indexOf("L11") < text.indexOf("L19-20"), true, "in the lens's order");
+  assertEquals(placeOf(prose, "Tried: two\non two lines.", 19), { kind: "paragraph", section: "closing", index: 1 });
+  assertEquals(placeOf(prose, "- `plans/a.md › One`", 11), { kind: "item", reference: "plans/a.md › One", nth: 0 });
+  assertEquals(placeOf(prose, "gone", 3), undefined);
 });

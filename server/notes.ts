@@ -183,6 +183,18 @@ export function comment(f: NotesFile, src: Source, entry: Heading | undefined, a
   put(f, { heading: `L${entry.line} — ${author}`, body: ["> " + entry.raw, "", text] }, entry.line, src);
 }
 
+/** A note quoting lines of the source, headed with where they are (cheesecloth, for lenses). */
+export function quoted(
+  f: NotesFile,
+  src: Source,
+  at: { line: number; endLine: number; quote: string[] },
+  author: string,
+  text: string,
+) {
+  const where = at.endLine > at.line ? `L${at.line}-${at.endLine}` : `L${at.line}`;
+  put(f, { heading: `${where} — ${author}`, body: [...at.quote.map((l) => "> " + l), "", text] }, at.line, src);
+}
+
 /** The note with this heading and quote, as the page shows them. Undefined when none or several. */
 export function findNote(f: NotesFile, heading: string, quote: string): number | undefined {
   const found = f.notes.flatMap((n, i) => (n.heading === heading.trim() && quoteOf(n) === quote.trim() ? [i] : []));

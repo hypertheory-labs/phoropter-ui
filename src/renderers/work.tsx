@@ -9,10 +9,9 @@ import { pageQuery } from "../app/api.ts";
 import { HyperLink, usePageContext } from "../app/links.tsx";
 import { all, has, type Item, items, text } from "../microdata/microdata.ts";
 import { GenericItem } from "./generic.tsx";
-import { NewLens, post } from "./lenses.tsx";
+import { isLensFile, NewLens, NotesWaiting, post } from "./lenses.tsx";
 import { register, type RendererProps } from "./registry.tsx";
 
-const focusFile = "drafts/lenses/focus.md";
 const button = "rounded border border-stone-300 bg-white px-2 py-0.5 text-xs text-stone-600 hover:bg-stone-100";
 const primary = "rounded bg-stone-800 px-2 py-0.5 text-xs text-white hover:bg-stone-700 disabled:opacity-50";
 const section = "space-y-2 rounded-lg border border-stone-200 bg-white p-4";
@@ -104,6 +103,7 @@ function Lenses({ lenses, firstCommit, lead }: { lenses: Lens[]; firstCommit?: s
               <div className="flex flex-wrap items-baseline gap-2">
                 <HyperLink href={lens.url} className="font-medium text-sky-800 hover:underline">{lens.title}</HyperLink>
                 <span className="text-xs text-stone-500">{lens.count}</span>
+                <NotesWaiting file={lens.file} />
                 {isFocus && <span className="rounded bg-amber-200 px-1.5 text-xs font-semibold text-amber-900">focus</span>}
                 {/* The focus holds while a draft is up (damask). */}
                 {lead && isFocus && <button type="button" className={button} onClick={() => set.mutate(null)}>clear</button>}
@@ -283,7 +283,7 @@ function Work({ item }: RendererProps) {
       url: `lenses/${text(l, "url") ?? ""}`,
       count: countOf(l),
     }))
-    .filter((l) => l.file && l.file !== focusFile);
+    .filter((l) => isLensFile(l.file));
   const focusTitle = lenses.find((l) => l.file === focus)?.title;
 
   if (!ctx.local) return <GenericItem item={item} />;

@@ -9,7 +9,7 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { has, items, text } from "../microdata/microdata.ts";
-import { post } from "../renderers/lenses.tsx";
+import { isLensFile, post } from "../renderers/lenses.tsx";
 import { pageQuery } from "./api.ts";
 import { useKeys } from "./keys.tsx";
 
@@ -99,7 +99,7 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
     entry: { kind: "Guess", title: text(g, "title") ?? "" },
   }));
   const lensRows: Row[] = (lenses.data?.page.main ? items(lenses.data.page.main, "lens") : [])
-    .filter((l) => text(l, "file") !== "drafts/lenses/focus.md")
+    .filter((l) => isLensFile(text(l, "file")))
     .map((l) => ({
       kind: "lens",
       label: text(l, "title") ?? "",

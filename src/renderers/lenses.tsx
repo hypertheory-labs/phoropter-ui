@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import type { LensRequest } from "../../server/lensesApi.ts";
+import type { LensNote, NotesRequest } from "../../server/annotate.ts";
+import type { Place } from "../../server/lenses.ts";
 import { pageQuery, useSettings } from "../app/api.ts";
 import { HyperLink, usePageContext } from "../app/links.tsx";
 import { SafeHtml } from "../app/SafeHtml.tsx";
@@ -44,68 +46,109 @@ const kindStyle: Record<string, string> = {
   Plan: "bg-stone-200 text-stone-700",
 };
 
-// answering a lens someone handed you (shalloon): drop, note, reply, one item at a time
-
-type ItemAction =
-  | { action: "note"; reference: string; nth: number; note: string }
-  | { action: "drop"; reference: string; nth: number }
-  | { action: "restore"; removed: string; at: number }
-  | { action: "reply"; reply: string }
-  | { action: "paragraph-reply"; section: Section; index: number; starts: string; reply: string }
-  | { action: "paragraph-drop"; section: Section; index: number; starts: string };
+// answering a lens (shalloon, then cheesecloth): notes beside the lens, in the annotating
+// agreement's form, never written into it. One member leaves them; the other dissolves them.
 
 type Section = "intro" | "closing";
 
 interface Answering {
+  /** Notes on one item or paragraph. */
+  notesAt: (place: Place) => LensNote[];
+  /** Every note waiting beside the lens. */
+  count: number;
+  /** Notes with no quote (added), and ones whose quote is gone. */
+  whole: LensNote[];
+  loose: LensNote[];
+  write: (body: NoteAction) => Promise<void>;
   /** Which one of its reference an item is, counted down the whole lens. */
   nth: (item: Item) => number;
-  act: (body: ItemAction) => Promise<Record<string, unknown>>;
-  /** Where an undo shows: `item:<n>`, or `<section>:<n>` for a paragraph. */
-  dropped: (d: { removed: string; at: number; key: string; label: string }) => void;
-  undoAt: (key: string) => ReactNode;
-  position: (item: Item) => number;
+  adding: boolean;
+  setAdding: (open: boolean) => void;
 }
+
+type NoteAction =
+  | { action: "lens-note"; place: Place; text: string }
+  | { action: "lens-add"; label: string; text: string }
+  | { action: "edit"; note: { heading: string; quote: string }; text: string }
+  | { action: "delete"; note: { heading: string; quote: string } };
 
 const AnsweringContext = createContext<Answering | undefined>(undefined);
 
-/** "drop" and "note" beside an item's "copy", on the local lens's page. */
-function ItemActions({ item, onNote }: { item: Item; onNote: () => void }) {
-  const answering = useContext(AnsweringContext);
-  const [error, setError] = useState<string | undefined>();
-  const reference = text(item, "reference");
-  if (!answering || !reference) return null;
-  const drop = async () => {
-    setError(undefined);
-    try {
-      const r = await answering.act({ action: "drop", reference, nth: answering.nth(item) });
-      answering.dropped({ removed: r.removed as string, at: r.at as number, key: `item:${answering.position(item)}`, label: reference });
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
-  return (
-    <>
-      <button type="button" className={button} onClick={onNote} data-key-action="note">note</button>
-      <button type="button" className={button} onClick={drop} data-key-action="drop">drop</button>
-      {error && <span className="text-xs text-rose-700">{error}</span>}
-    </>
-  );
+/** What a drop asks: the other member does it, having read it (cheesecloth). */
+const dropAsk = "Drop this.";
+
+const samePlace = (a: Place, b: Place) =>
+  a.kind === "item" && b.kind === "item"
+    ? a.reference === b.reference && a.nth === b.nth
+    : a.kind === "paragraph" && b.kind === "paragraph" && a.section === b.section && a.index === b.index;
+
+async function postNote(body: NotesRequest) {
+  const res = await fetch("/api/notes", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const reply = await res.json();
+  if (!res.ok) throw new Error(reply.error ?? `The server answered ${res.status}.`);
+  return reply;
 }
 
-function ItemNote({ item, onDone }: { item: Item; onDone: () => void }) {
-  const answering = useContext(AnsweringContext)!;
+/** A lens's notes, read through the app's server: phoropter doesn't serve them (yet). */
+function useAnswering(file: string | undefined, lensItems: Item[]): Answering | undefined {
+  const client = useQueryClient();
+  const [adding, setAdding] = useState(false);
+  const list = useQuery({
+    queryKey: ["lens-notes", file],
+    queryFn: () =>
+      postNote({ target: { kind: "lens", file: file!, sha256: "" }, action: "lens-list" }) as Promise<
+        { notes: LensNote[]; sha256: string }
+      >,
+    enabled: !!file,
+  });
+  if (!file || !list.data) return undefined;
+  const { notes, sha256 } = list.data;
+  return {
+    count: notes.length,
+    notesAt: (place) => notes.filter((n) => typeof n.place === "object" && samePlace(n.place, place)),
+    whole: notes.filter((n) => n.place === "whole"),
+    loose: notes.filter((n) => n.place === "loose"),
+    write: async (body) => {
+      try {
+        await postNote({ target: { kind: "lens", file, sha256 }, ...body } as NotesRequest);
+      } finally {
+        client.invalidateQueries({ queryKey: ["lens-notes", file] });
+        client.invalidateQueries({ queryKey: ["lenses-waiting"] });
+      }
+    },
+    nth: (item) => {
+      const ref = text(item, "reference");
+      return lensItems.slice(0, lensItems.indexOf(item)).filter((i) => text(i, "reference") === ref).length;
+    },
+    adding,
+    setAdding,
+  };
+}
+
+/** A box that writes one note, then closes. */
+function Write({ label, onSave, onDone, children }: {
+  label: string;
+  onSave: (text: string) => Promise<void>;
+  onDone: () => void;
+  children?: ReactNode;
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   return (
     <NoteEditor
-      label="A note on this item. It goes under the item's line, signed."
+      label={label}
       busy={busy}
       error={error}
       onDone={onDone}
-      onSave={async (note) => {
+      onSave={async (t) => {
         setBusy(true);
+        setError(undefined);
         try {
-          await answering.act({ action: "note", reference: text(item, "reference")!, nth: answering.nth(item), note });
+          await onSave(t);
           onDone();
         } catch (e) {
           setError((e as Error).message);
@@ -113,42 +156,113 @@ function ItemNote({ item, onDone }: { item: Item; onDone: () => void }) {
           setBusy(false);
         }
       }}
-    />
+    >
+      {children}
+    </NoteEditor>
   );
 }
 
-/** The reply at the lens's end: `j` past the last item reaches it, `space n` opens it. */
-function Reply() {
+/** The notes on one place, each with edit and remove. */
+function PlacedNotes({ notes }: { notes: LensNote[] }) {
+  const answering = useContext(AnsweringContext)!;
+  const [editing, setEditing] = useState<number | undefined>();
+  if (!notes.length) return null;
+  return (
+    <div className="my-1 space-y-1">
+      {notes.map((n, i) => {
+        const note = { heading: n.heading, quote: n.quote };
+        return editing === i
+          ? (
+            <Write
+              key={i}
+              label={`Editing ${n.author}'s note`}
+              onDone={() => setEditing(undefined)}
+              onSave={(t) => answering.write({ action: "edit", note, text: t })}
+            />
+          )
+          : (
+            <div key={i} className="ml-4 rounded border-l-2 border-amber-400 bg-amber-50 px-2 py-1 text-sm">
+              <div className="flex items-baseline gap-2 text-xs text-amber-900">
+                <span className="font-medium">{n.author}</span>
+                {n.comment === dropAsk && <span className="rounded bg-rose-100 px-1 text-rose-800">asks to drop</span>}
+                <span className="ml-auto flex gap-1">
+                  <button type="button" className={button} onClick={() => setEditing(i)}>edit</button>
+                  <button type="button" className={button} onClick={() => answering.write({ action: "delete", note })}>
+                    remove
+                  </button>
+                </span>
+              </div>
+              {n.comment !== dropAsk && <p className="whitespace-pre-wrap">{n.comment}</p>}
+            </div>
+          );
+      })}
+    </div>
+  );
+}
+
+/** "note" (or "reply") and "drop" for one place; both leave a note. */
+function PlaceActions({ place, noteLabel, onNote, className }: {
+  place: Place;
+  noteLabel: string;
+  onNote: () => void;
+  className?: string;
+}) {
   const answering = useContext(AnsweringContext);
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   if (!answering) return null;
+  const asked = answering.notesAt(place).some((n) => n.comment === dropAsk);
   return (
-    <div className="py-2" data-entry-block>
-      {open
+    <span className={`flex items-baseline gap-1 ${className ?? ""}`}>
+      <button type="button" className={button} onClick={onNote} data-key-action="note">{noteLabel}</button>
+      <button
+        type="button"
+        className={button}
+        disabled={asked}
+        title="Leaves a note asking for it to be dropped"
+        onClick={() => answering.write({ action: "lens-note", place, text: dropAsk }).catch((e) => setError(e.message))}
+        data-key-action="drop"
+      >
+        drop
+      </button>
+      {error && <span className="text-xs text-rose-700">{error}</span>}
+    </span>
+  );
+}
+
+/** At the lens's end: the added notes, and the box that adds one, with a label. */
+function Add() {
+  const answering = useContext(AnsweringContext);
+  const [label, setLabel] = useState("Reply");
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (answering?.adding) ref.current?.scrollIntoView({ block: "center" });
+  }, [answering?.adding]);
+  if (!answering) return null;
+  return (
+    <div ref={ref} className="space-y-1 py-2" data-entry-block>
+      <PlacedNotes notes={answering.whole} />
+      {answering.adding
         ? (
-          <NoteEditor
-            label="Your reply. It goes at the end of the lens, as Reply (you, today): …"
-            busy={busy}
-            error={error}
-            onDone={() => setOpen(false)}
-            onSave={async (reply) => {
-              setBusy(true);
-              try {
-                await answering.act({ action: "reply", reply });
-                setOpen(false);
-              } catch (e) {
-                setError((e as Error).message);
-              } finally {
-                setBusy(false);
-              }
-            }}
+          <Write
+            label="A note for the lens as a whole. It starts with its label."
+            onDone={() => answering.setAdding(false)}
+            onSave={(t) => answering.write({ action: "lens-add", label, text: t })}
           >
-            <p className="text-xs text-amber-900">A line starting with "- " becomes an item of the lens.</p>
-          </NoteEditor>
+            <label className="flex items-baseline gap-2 text-xs text-amber-900">
+              label
+              <input
+                list="lens-labels"
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                className="w-32 rounded border border-stone-300 bg-white px-1 py-0.5"
+              />
+              <datalist id="lens-labels">
+                {["Reply", "Watch", "Noticed", "Turned", "Tried"].map((l) => <option key={l} value={l} />)}
+              </datalist>
+            </label>
+          </Write>
         )
-        : <button type="button" className={button} onClick={() => setOpen(true)} data-key-action="note">reply</button>}
+        : <button type="button" className={button} onClick={() => answering.setAdding(true)} data-key-action="note">add</button>}
     </div>
   );
 }
@@ -164,13 +278,7 @@ function Prose({ item, name }: { item: Item; name: Section }) {
   if (!answering) return <SafeHtml element={v.element} className="text-stone-700" />;
   return (
     <div className="text-stone-700">
-      {Array.from(v.element.children).map((el, i) => (
-        <div key={i}>
-          {answering.undoAt(`${name}:${i}`)}
-          <Paragraph element={el} section={name} index={i} />
-        </div>
-      ))}
-      {answering.undoAt(`${name}:${v.element.children.length}`)}
+      {Array.from(v.element.children).map((el, i) => <Paragraph key={i} element={el} section={name} index={i} />)}
     </div>
   );
 }
@@ -178,9 +286,8 @@ function Prose({ item, name }: { item: Item; name: Section }) {
 function Paragraph({ element, section, index }: { element: Element; section: Section; index: number }) {
   const answering = useContext(AnsweringContext)!;
   const [replying, setReplying] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | undefined>();
   const starts = (element.textContent ?? "").replace(/\s+/g, " ").trim();
+  const place: Place = { kind: "paragraph", section, index, starts };
   // The label leaves the text for a chip, when it's in the paragraph's first words.
   let shown = element;
   let label: { word: string; source?: string } | undefined;
@@ -191,17 +298,8 @@ function Paragraph({ element, section, index }: { element: Element; section: Sec
     shown = element.cloneNode(true) as Element;
     shown.firstChild!.textContent = (first!.textContent ?? "").slice(m[0].length);
   }
-  const drop = async () => {
-    setError(undefined);
-    try {
-      const r = await answering.act({ action: "paragraph-drop", section, index, starts });
-      answering.dropped({ removed: r.removed as string, at: r.at as number, key: `${section}:${index}`, label: starts.slice(0, 60) + "…" });
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
   return (
-    <div className="group/para my-2 rounded py-0.5" data-entry-block>
+    <div className="my-2 rounded py-0.5" data-entry-block>
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           {label && (
@@ -212,29 +310,14 @@ function Paragraph({ element, section, index }: { element: Element; section: Sec
           <SafeHtml element={shown} as="span" />
           {label?.source && <span className="ml-1 text-xs text-stone-400">{label.source}</span>}
         </div>
-        <div className="prose-actions flex shrink-0 gap-1">
-          <button type="button" className={button} onClick={() => setReplying(true)} data-key-action="note">reply</button>
-          <button type="button" className={button} onClick={drop} data-key-action="drop">drop</button>
-        </div>
+        <PlaceActions place={place} noteLabel="reply" onNote={() => setReplying(true)} className="prose-actions shrink-0" />
       </div>
-      {error && <p className="text-xs text-rose-700">{error}</p>}
+      <PlacedNotes notes={answering.notesAt(place)} />
       {replying && (
-        <NoteEditor
-          label="A reply to this paragraph. It goes right after it, as Reply (you, today): …"
-          busy={busy}
-          error={error}
+        <Write
+          label="A note on this paragraph. It goes in the lens's notes, quoting it."
           onDone={() => setReplying(false)}
-          onSave={async (reply) => {
-            setBusy(true);
-            try {
-              await answering.act({ action: "paragraph-reply", section, index, starts, reply });
-              setReplying(false);
-            } catch (e) {
-              setError((e as Error).message);
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onSave={(t) => answering.write({ action: "lens-note", place, text: t })}
         />
       )}
     </div>
@@ -247,6 +330,11 @@ function LensItem({ item }: RendererProps) {
   const entry = all(item, "entry")[0];
   const kind = text(item, "kind");
   const [noting, setNoting] = useState(false);
+  const answering = useContext(AnsweringContext);
+  const reference = text(item, "reference");
+  const place: Place | undefined = answering && reference
+    ? { kind: "item", reference, nth: answering.nth(item) }
+    : undefined;
   return (
     <div className="space-y-1 border-b border-stone-100 py-2" data-entry-block>
       <div className="flex flex-wrap items-baseline gap-2">
@@ -265,9 +353,16 @@ function LensItem({ item }: RendererProps) {
       <div className="flex flex-wrap items-baseline gap-2">
         <code className="font-mono text-[11px] text-stone-400">{text(item, "reference")}</code>
         {text(item, "reference") && <CopyAction fixed={text(item, "reference")} label="copy" />}
-        <ItemActions item={item} onNote={() => setNoting(true)} />
+        {place && <PlaceActions place={place} noteLabel="note" onNote={() => setNoting(true)} />}
       </div>
-      {noting && <ItemNote item={item} onDone={() => setNoting(false)} />}
+      {place && answering && <PlacedNotes notes={answering.notesAt(place)} />}
+      {place && answering && noting && (
+        <Write
+          label="A note on this item. It goes in the lens's notes, quoting the item's line."
+          onDone={() => setNoting(false)}
+          onSave={(t) => answering.write({ action: "lens-note", place, text: t })}
+        />
+      )}
     </div>
   );
 }
@@ -294,6 +389,7 @@ function LensPage({ item }: RendererProps) {
   const file = text(item, "file");
   const keys = useKeys();
   const answering = useAnswering(ctx.local ? file : undefined, lensItems);
+
   useEffect(() => {
     if (!ctx.local || !file) return;
     keys.setOpenLens(file);
@@ -309,13 +405,27 @@ function LensPage({ item }: RendererProps) {
         {text(item, "repositoryNote") && <span className="text-amber-700">{text(item, "repositoryNote")}</span>}
         <span>{text(item, "itemCount")} items</span>
         {ctx.local && file && !editing && <button type="button" className={button} onClick={() => setEditing(true)}>edit</button>}
+        {answering && !editing && (
+          <button type="button" className={button} onClick={() => answering.setAdding(true)}>add a note</button>
+        )}
+        {answering && answering.count > 0 && (
+          <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-900" title={`${file?.replace(/\.md$/, ".notes.md")}`}>
+            {answering.count} {answering.count === 1 ? "note" : "notes"} waiting
+          </span>
+        )}
         {file && <CopyAction fixed={file} />}
       </div>
       {editing && file
         ? <LensEditor file={file} onDone={() => setEditing(false)} />
         : (
           <>
-            <AnsweringContext.Provider value={answering.context}>
+            <AnsweringContext.Provider value={answering}>
+              {answering && answering.loose.length > 0 && (
+                <div className="space-y-1">
+                  <p className="text-xs text-stone-500">Notes whose quote isn't in the lens anymore:</p>
+                  <PlacedNotes notes={answering.loose} />
+                </div>
+              )}
               <Prose item={item} name="intro" />
             </AnsweringContext.Provider>
             {lensItems.length > 0 && (
@@ -332,18 +442,10 @@ function LensPage({ item }: RendererProps) {
                 ))}
               </div>
             )}
-            <AnsweringContext.Provider value={answering.context}>
-              <div>
-                {lensItems.map((li, i) => (
-                  <div key={i}>
-                    {answering.undoAt(`item:${i}`)}
-                    {keep(li) && <ItemView name="lensItem" item={li} />}
-                  </div>
-                ))}
-                {answering.undoAt(`item:${lensItems.length}`)}
-              </div>
+            <AnsweringContext.Provider value={answering}>
+              <div>{lensItems.map((li, i) => keep(li) && <ItemView key={i} name="lensItem" item={li} />)}</div>
               <Prose item={item} name="closing" />
-              <Reply />
+              <Add />
             </AnsweringContext.Provider>
           </>
         )}
@@ -353,70 +455,6 @@ function LensPage({ item }: RendererProps) {
 }
 
 register("page:lens", { id: "lens", label: "lens", component: LensPage });
-
-/**
- * The lens as it was read, its hash guarding every change to one item (shalloon), and
- * the last drop, undoable until the page is left or something else is written.
- */
-function useAnswering(file: string | undefined, lensItems: Item[]) {
-  const ctx = usePageContext();
-  const client = useQueryClient();
-  const read = useQuery({
-    queryKey: ["lens-text", file],
-    queryFn: () => post({ action: "read", file: file! }) as Promise<{ sha256: string }>,
-    enabled: !!file,
-  });
-  const sha = useRef<string | undefined>(undefined);
-  if (read.data) sha.current ??= read.data.sha256;
-  useEffect(() => {
-    if (read.data) sha.current = read.data.sha256;
-  }, [read.data]);
-  const [lastDrop, setLastDrop] = useState<{ removed: string; at: number; key: string; label: string } | undefined>();
-
-  const act = async (body: ItemAction) => {
-    if (body.action !== "restore") setLastDrop(undefined);
-    try {
-      const r = await post({ ...body, file: file!, sha256: sha.current ?? "" } as LensRequest);
-      sha.current = r.sha256;
-      return r;
-    } finally {
-      client.invalidateQueries({ queryKey: ["page", ctx.site] });
-      client.invalidateQueries({ queryKey: ["lens-text", file] });
-    }
-  };
-
-  const undoAt = (key: string) =>
-    lastDrop && lastDrop.key === key && (
-      <div className="flex items-baseline gap-2 border-b border-stone-100 py-2 text-sm text-stone-500">
-        <span>Dropped <code className="font-mono text-xs">{lastDrop.label}</code></span>
-        <button
-          type="button"
-          className={button}
-          onClick={async () => {
-            await act({ action: "restore", removed: lastDrop.removed, at: lastDrop.at });
-            setLastDrop(undefined);
-          }}
-        >
-          undo
-        </button>
-      </div>
-    );
-
-  const context: Answering | undefined = file && read.data
-    ? {
-      nth: (item) => {
-        const ref = text(item, "reference");
-        return lensItems.slice(0, lensItems.indexOf(item)).filter((i) => text(i, "reference") === ref).length;
-      },
-      position: (item) => lensItems.indexOf(item),
-      act,
-      dropped: setLastDrop,
-      undoAt,
-    }
-    : undefined;
-
-  return { context, undoAt: (key: string) => context?.undoAt(key) };
-}
 
 /** The whole lens as markdown. Saving is refused when it changed since it was read. */
 function LensEditor({ file, onDone }: { file: string; onDone: () => void }) {
@@ -500,8 +538,33 @@ function LensEditor({ file, onDone }: { file: string; onDone: () => void }) {
 
 // one lens, in a list
 
+/**
+ * A lens of its own: not the focus, which links to another (corduroy), and not a lens's
+ * notes, which phoropter lists as a lens until it skips them (cheesecloth, phoropter #16).
+ */
+export function isLensFile(file: string | undefined): boolean {
+  return !!file && file !== "drafts/lenses/focus.md" && !file.endsWith(".notes.md");
+}
+
+/** The lenses with notes waiting beside them. */
+export function useWaiting(): Set<string> {
+  const q = useQuery({
+    queryKey: ["lenses-waiting"],
+    queryFn: async () => new Set((await post({ action: "waiting" })).files as string[]),
+  });
+  return q.data ?? new Set();
+}
+
+export function NotesWaiting({ file }: { file?: string }) {
+  const waiting = useWaiting();
+  return file && waiting.has(file)
+    ? <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-900">notes waiting</span>
+    : null;
+}
+
 function LensRow({ item }: RendererProps) {
   const url = all(item, "url")[0];
+  if (text(item, "file") && !isLensFile(text(item, "file"))) return null;
   return (
     <div className="flex flex-wrap items-baseline gap-x-3 py-1">
       {url && url.kind === "value"
@@ -510,6 +573,7 @@ function LensRow({ item }: RendererProps) {
       <span className="text-xs text-stone-500">
         {text(item, "file") && <code>{text(item, "file")}</code>} · <ItemCount item={item} />
       </span>
+      <NotesWaiting file={text(item, "file")} />
     </div>
   );
 }
@@ -558,7 +622,7 @@ export function LensAction({ entry }: { entry?: Item }) {
   const lenses = (lensesPage.data?.page.main ? items(lensesPage.data.page.main, "lens") : [])
     .map((l) => ({ title: text(l, "title") ?? "", file: text(l, "file") ?? "" }))
     // The focus is a link to another lens, not a lens of its own (corduroy).
-    .filter((l) => l.file && l.file !== "drafts/lenses/focus.md")
+    .filter((l) => isLensFile(l.file))
     .sort((a, b) => (a.file === settings?.lastLens ? -1 : b.file === settings?.lastLens ? 1 : 0));
   return (
     <span className="relative inline-block">

@@ -27,6 +27,10 @@ work. Read both before other work.
   references. What this app needs from phoropter goes to phoropter as an issue.
 - **Lenses over landed-plan notes** (phoropter, 2026-12-17): don't build further on notes
   on landed plans; they may go. A lens someone hands you, read and pruned, is the core use.
+- **Notes on a lens** (cheesecloth): `drafts/lenses/<name>.notes.md`, the annotating
+  agreement's form. One member leaves them, the other dissolves them into the lens (a
+  "Drop this." is carried out) and deletes the file. At a session's start, look for any.
+  It's a courtesy, not a lock: dissolve a lens's notes before editing it.
 - **Only notes and lenses are written,** in `drafts/`, by the annotating agreement
   (`../phoropter/tui/docs/annotating.md`). Never the draft, never a plan.
 
@@ -46,8 +50,7 @@ work. Read both before other work.
   draw to the generic one, so nothing is hidden.
 - **Writes** (dimity, chiffon): `server/annotate.ts` (notes, by the agreement, ported
   from the TUI in `server/notes.ts`) and `server/lensesApi.ts` (append, read, save
-  whole, and one item's note, drop, restore or reply (shalloon), all refused on a stale
-  hash). Both check `sameOrigin` and read markdown only for exact titles; the client reads results back from phoropter's page. The page context says
+  whole, refused on a stale hash; a lens's notes go through `annotate.ts`, cheesecloth). Both check `sameOrigin` and read markdown only for exact titles; the client reads results back from phoropter's page. The page context says
   what a page takes: `annotate` (draft, or a plan's notes) and `collect` (+ lens).
 - **Keys** (brocade): `src/app/keys.tsx` (leader `space`, `ctrl+space` in a text box,
   which-key; a key acts on the `[data-entry-block]` at the top of the screen by clicking its
