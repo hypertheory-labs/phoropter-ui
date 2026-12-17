@@ -6,7 +6,7 @@ import { useState } from "react";
 import { usePageContext } from "../app/links.tsx";
 import { type Item, text } from "../microdata/microdata.ts";
 import { GenericItem } from "./generic.tsx";
-import { register, type RendererProps } from "./registry.tsx";
+import type { RendererProps } from "./registry.tsx";
 
 const button = "rounded border border-stone-300 bg-white px-2 py-0.5 text-xs text-stone-600 hover:bg-stone-100";
 
@@ -76,7 +76,7 @@ export function CopyAction({ entry, fixed, label = "copy for Claude" }: { entry?
 
 // a snapshot: its file, as of the commit that last wrote it, since its page is always the latest
 
-function SnapshotPage({ item }: RendererProps) {
+export function SnapshotPage({ item }: RendererProps) {
   const file = text(item, "file");
   const taken = text(item, "taken");
   return (
@@ -87,4 +87,4 @@ function SnapshotPage({ item }: RendererProps) {
   );
 }
 
-register("page:snapshot", { id: "snapshot", label: "every property, with copy", component: SnapshotPage });
+// Registered in views.tsx, after the view's own renderer, which leads (bombazine).

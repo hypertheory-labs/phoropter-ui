@@ -271,7 +271,7 @@ function Add() {
 }
 
 /** A label at a paragraph's start: a few words, an optional (source), a colon (tattersall). */
-const labelled = /^([A-Z][\w'’ ]{0,30}?)(\s*\([^)]*\))?:\s+/;
+export const labelled = /^([A-Z][\w'’ ]{0,30}?)(\s*\([^)]*\))?:\s+/;
 
 /** A lens's intro or closing; on the local lens's page, each paragraph a stop (tattersall). */
 function Prose({ item, name }: { item: Item; name: Section }) {
