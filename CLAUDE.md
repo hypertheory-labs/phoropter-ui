@@ -20,6 +20,8 @@ work. Read both before other work.
   guess that needs use is answered `not tested`, saying how much use it has had. Once
   there's been use, the next plan here restates those guesses and answers them, in its
   own as-built.
+- **An anchor quotes what the decision adds,** not a stable line near it: a quote on code
+  that outlives the decision hides its drift (corduroy, shalloon; views-we-could-take lens).
 - **`phoropter check` gates a commit by its exit code,** never piped through `tail` or
   `grep` (that hid an unresolved anchor twice: brocade's and lampas's as-builts). A quote
   holding a backtick uses the double-backtick form, with a space inside each end.
