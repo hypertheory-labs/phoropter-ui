@@ -20,6 +20,9 @@ work. Read both before other work.
   guess that needs use is answered `not tested`, saying how much use it has had. Once
   there's been use, the next plan here restates those guesses and answers them, in its
   own as-built.
+- **`phoropter check` gates a commit by its exit code,** never piped through `tail` or
+  `grep` (that hid an unresolved anchor twice: brocade's and lampas's as-builts). A quote
+  holding a backtick uses the double-backtick form, with a space inside each end.
 - **Claude commits; Jeff pushes.** Commit when work lands, staged by explicit path.
   A commit doing a plan's work ends with `Plan: plans/<file>.md` above the co-author line.
 - **Phoropter is a sibling at `../phoropter`.** Its `guide.md`, the site's `profile/`,
