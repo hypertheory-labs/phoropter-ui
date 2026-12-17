@@ -114,7 +114,8 @@ function Evidence({ item }: { item: Item }) {
               )}
             </p>
           )
-          : <p className="mt-1 text-xs text-amber-800">No plan explains this code yet.</p>
+          // A fact, not a fault: "unexplained isn't lesser" (phoropter, 2026-12-17).
+          : <p className="mt-1 text-xs text-stone-500">No plan explains this code yet.</p>
       )}
       {reaches.length > 0 && (
         <ul className="mt-1 space-y-0.5 border-l border-stone-200 pl-3 text-sm">
@@ -166,7 +167,7 @@ function ViewPage({ item }: RendererProps) {
           <span>at <code>{text(item, "at")?.slice(0, 7)}</code>, taken {text(item, "takenDate")}</span>
           <span>{evidence.length} pieces of evidence</span>
           <span>{text(item, "codeCount") ?? 0} code</span>
-          {Number(text(item, "unexplained") ?? 0) > 0 && <span className="text-amber-800">{text(item, "unexplained")} no plan explains</span>}
+          {Number(text(item, "unexplained") ?? 0) > 0 && <span>{text(item, "unexplained")} no plan explains</span>}
           <span className={against ? "text-rose-800" : ""}>{against} against</span>
           {file && <CopyAction fixed={taken ? `${file}, as of ${taken.slice(0, 7)}` : file} />}
         </p>
