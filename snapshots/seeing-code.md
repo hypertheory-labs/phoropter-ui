@@ -1,14 +1,15 @@
 ---
-at: b98519d
+at: 35a6527
 ---
 
 # Seeing where code stands
 
-**View (Jeff and Claude, from the plans, the lens "where does code fit" and the conversation that shaped them; retaken after Jeff read it):**
-code and the decisions on it are reached from each other, never through a file tree. From
-a decision, a lens or a view, you reach its code as it is now; from code, by selecting
-lines, you reach every decision standing on them, with its reason and when its work
-began and landed. Everything phoropter says is shared ground, read by both of the pair.
+**View (Jeff and Claude, from the plans, the lens "where does code fit" and the conversation that shaped them; retaken after Jeff read it, and after sendal):**
+code and the decisions on it are reached from each other, never through a file tree:
+decisions first, by name when you know where you're going. From a decision, a lens or a
+view, you reach its code as it is now; from code, by selecting lines, you reach every
+decision standing on them, with its reason and when its work began and landed. A file
+you can name is a `#` away, with no folders to browse. Everything phoropter says is shared ground, read by both of the pair.
 The file itself is the app's own reading of git, an overlay you visit, the whole of it at
 a glance; nothing there is written, and what comes back is plain references.
 
@@ -33,10 +34,9 @@ reaching for his editor, a file tree or `git log` to understand code this view s
 app should have shown him.
 
 What it's for: how this app thinks about code, so the next thing built on it starts from
-it. Waiting in the lens: a search by name (`#` in the explorer), which moves this view a
-little, since it's a way in that isn't a decision: "decisions first, by name when you
-know where you're going" would be its retake. It may graduate into a guide; it gets
-retaken if phoropter takes on a file's text or its timeline.
+it. It may graduate into a guide; it gets retaken if phoropter takes on a file's text or
+its timeline, or if search reaches into what files say (Jeff, on a code index: "let's
+not. haha").
 
 - `plans/2026-12-17-lampas.md › It stays home: no code, no git`
     The line, drawn: "the line between home and exploring is the code itself".
@@ -71,6 +71,11 @@ retaken if phoropter takes on a file's text or its timeline.
 - `plans/2026-12-17-ninon.md › The selection that takes lines also lights the entries standing on them`
     The other direction: from lines to the decisions on them. "What impacted them", in
     reasons and, with the timeline's dots, in time.
+- `plans/2026-12-17-sendal.md › This moves the view of seeing code, and its retake says so`
+    The way in by name, `#` in the explorer: paths, not contents, this repository only.
+    Against the view's first claim, and taken into it: not through a decision, though not
+    a tree either, a name you already know. Another project's code stays on its forge:
+    "it's still *there*, so we don't need everything here" (Jeff).
 - `plans/2026-12-17-cendal.md › The gaps are the lines no entry stands on, and nothing marks them`
     The whole file at a glance, and the ungrounded stretches seen without being tinted:
     "unexplained isn't lesser", so the overlay never becomes a coverage map.
