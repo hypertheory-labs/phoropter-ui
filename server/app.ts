@@ -7,6 +7,7 @@ import { passThrough } from "./proxy.ts";
 import { handleReference } from "./reference.ts";
 import { handleCode } from "./code.ts";
 import { handleCommits } from "./commits.ts";
+import { handleFiles } from "./files.ts";
 import { readSettings, type Settings, writeSettings } from "./settings.ts";
 import { bookmarkSite, localState, type Site } from "./sites.ts";
 
@@ -51,6 +52,7 @@ export async function handle(req: Request): Promise<Response | undefined> {
   if (path === "/api/reference" && req.method === "POST") return handleReference(req);
   if (path === "/api/code" && req.method === "POST") return handleCode(req);
   if (path === "/api/commits" && req.method === "POST") return handleCommits(req);
+  if (path === "/api/files" && req.method === "POST") return handleFiles(req);
 
   if (path === "/api/settings") {
     if (req.method === "GET") return json(await readSettings());

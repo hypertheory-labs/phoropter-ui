@@ -23,6 +23,7 @@ const endpoints: [string, unknown, string?][] = [
   ["/api/reference", { kind: "plan", file: "plans/2026-12-13-chiffon.md" }],
   ["/api/code", { path: "README.md", commit: "8b389e3" }],
   ["/api/commits", { shas: ["8b389e3"] }],
+  ["/api/files", {}],
   ["/api/settings", { theme: "dark" }, "PUT"],
 ];
 

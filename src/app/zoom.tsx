@@ -33,7 +33,7 @@ function readZoom(search: string): ZoomTarget | undefined {
   return { file, commit, start: start || undefined, end: end || start || undefined, entry: q.get("ze") ?? undefined };
 }
 
-function withZoom(search: string, t: ZoomTarget | undefined): string {
+export function withZoom(search: string, t: ZoomTarget | undefined): string {
   const q = new URLSearchParams(search);
   for (const k of ["zf", "zc", "zl", "ze"]) q.delete(k);
   if (t) {

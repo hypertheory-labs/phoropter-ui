@@ -12,9 +12,10 @@ import { has, items, text } from "../microdata/microdata.ts";
 import { isLensFile, post } from "../renderers/lenses.tsx";
 import { pageQuery } from "./api.ts";
 import { useKeys } from "./keys.tsx";
+import { withZoom } from "./zoom.tsx";
 
 interface Row {
-  kind: "plan" | "entry" | "guess" | "lens" | "file";
+  kind: "plan" | "entry" | "guess" | "lens" | "file" | "code";
   label: string;
   sub: string;
   /** The page, as a path on the site. */
@@ -62,6 +63,19 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
   const home = useQuery(pageQuery(site, ""));
   const lenses = useQuery(pageQuery(site, "lenses/"));
   const files = useQuery(pageQuery(site, "files/"));
+  // `#`: the working tree's files by path, for the repository here only (sendal).
+  const isCode = filter.trimStart().startsWith("#");
+  const codeTerms = filter.trim().slice(1).trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const local = site === "local";
+  const tracked = useQuery({
+    queryKey: ["tracked-files"],
+    queryFn: async (): Promise<{ files: string[] }> => {
+      const res = await fetch("/api/files", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+      if (!res.ok) throw new Error((await res.json()).error);
+      return res.json();
+    },
+    enabled: isCode && local,
+  });
   const planPaths = (plansList.data?.page.main ? items(plansList.data.page.main, "plan") : [])
     .map((p) => resolve("plans/", text(p, "url") ?? ""))
     .reverse(); // newest first
@@ -115,7 +129,22 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
     fixed: text(f, "file") ?? text(f, "name"),
   }));
 
+  const stories = new Map(fileRows.map((f) => [f.fixed ?? "", f.sub]));
+  const codeRows: Row[] = isCode && local
+    ? (tracked.data?.files ?? [])
+      .filter((f) => codeTerms.every((t) => f.toLowerCase().includes(t)))
+      .slice(0, 80)
+      .map((f) => ({
+        kind: "code" as const,
+        label: f,
+        sub: stories.get(f)?.replace(/^file · /, "") ?? "",
+        path: f,
+        fixed: f,
+      }))
+    : [];
+
   const rows: Row[] = useMemo(() => {
+    if (isCode) return codeRows;
     const q = filter.trim().toLowerCase();
     if (!q) {
       return [
@@ -128,7 +157,7 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
     return all.filter((r) => `${r.label} ${r.sub}`.toLowerCase().includes(q)).slice(0, 80);
     // Rebuilt from the pages on every render; cheap at this size.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter, open, plans.length, guesses.length, lensRows.length, fileRows.length, planPages.filter((p) => p.data).length]);
+  }, [filter, open, plans.length, guesses.length, lensRows.length, fileRows.length, planPages.filter((p) => p.data).length, tracked.data]);
 
   const row = rows[Math.min(at, rows.length - 1)];
   const canInsert = !!keys.editor && !!row && (!!row.plan || !!row.fixed);
@@ -156,6 +185,14 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
           return;
         }
         onClose();
+        if (row.kind === "code") {
+          // The code at the commit the site was built at, in the overlay over this page.
+          const commit = home.data?.page.header ? text(home.data.page.header, "commit") : undefined;
+          if (!commit) throw new Error("No commit to open it at yet.");
+          const loc = router.state.location;
+          router.navigate({ href: `${loc.pathname}${withZoom(loc.searchStr, { file: row.path, commit })}` });
+          return;
+        }
         router.navigate({ href: `/s/${site}/${row.path}` });
       } else if (what === "insert" && canInsert) {
         const ref = await referenceFor(row);
@@ -220,7 +257,7 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
 
   const loading = plansList.isPending || planPages.some((p) => p.isPending);
   const hints = [
-    "enter open",
+    isCode ? "enter open its code" : "enter open",
     ...(canInsert ? ["i insert in the note"] : []),
     ...(canAdd ? ["a add to the lens"] : []),
     "y copy for Claude",
@@ -241,7 +278,7 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           onFocus={() => setMode("filter")}
-          placeholder="Plans, entries, guesses, lenses, files…"
+          placeholder="Plans, entries, guesses, lenses, files… or # and a path, for code"
           className="w-full rounded border border-stone-300 px-2 py-1"
         />
         <p className="mt-1 text-[11px] text-stone-500">
@@ -263,14 +300,19 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
               i === at ? (mode === "list" ? "bg-amber-100" : "bg-stone-100") : ""
             }`}
           >
-            <div className="truncate">
+            <div className={`truncate ${r.kind === "code" ? "font-mono text-xs" : ""}`}>
               {r.kind === "plan" && !filter && <span className="mr-1 text-stone-400">{open.has(r.path) ? "▾" : "▸"}</span>}
               {r.label}
             </div>
-            <div className="truncate text-xs text-stone-500">{r.sub}</div>
+            {r.sub && <div className="truncate text-xs text-stone-500">{r.sub}</div>}
           </li>
         ))}
-        {!loading && rows.length === 0 && <li className="px-3 py-2 text-stone-500">Nothing matches.</li>}
+        {isCode && !local && (
+          <li className="px-3 py-2 text-stone-500">
+            # finds code in the repository here. Another project's code is a forge link away, from enhance on its views.
+          </li>
+        )}
+        {!loading && rows.length === 0 && !(isCode && !local) && <li className="px-3 py-2 text-stone-500">Nothing matches.</li>}
       </ul>
       {said && <p className="border-t border-stone-200 p-2 font-mono text-xs text-emerald-700">{said}</p>}
     </div>
