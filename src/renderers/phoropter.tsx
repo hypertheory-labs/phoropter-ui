@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { all, type Item, items, text, type Value } from "../microdata/microdata.ts";
-import { HyperLink } from "../app/links.tsx";
+import { HyperLink, usePageContext, withFrom } from "../app/links.tsx";
 import { SafeHtml } from "../app/SafeHtml.tsx";
 import { GenericItem, ValueView } from "./generic.tsx";
 import { ItemView, register, type RendererProps } from "./registry.tsx";
@@ -35,6 +35,23 @@ function Links({ item, names }: { item: Item; names: string[] }) {
         </span>
       ))}
     </div>
+  );
+}
+
+/** An anchor's "file page", carrying the entry it sits in as `?from=` (lampas). */
+function PlaceLink({ anchor }: { anchor: Item }) {
+  const ctx = usePageContext();
+  const place = anchor.values.find((v) => v.name === "place" && v.kind === "value");
+  if (!place || place.kind !== "value") return null;
+  const entryId = anchor.element.closest('[itemprop~="entry"]')?.getAttribute("id");
+  const from = entryId ? `${ctx.path}#${entryId}` : undefined;
+  return (
+    <span>
+      <span className="mr-1 font-mono text-xs text-stone-400">place</span>
+      <HyperLink href={withFrom(place.value, from)} rel="anchored-at" className="text-sky-800 hover:underline">
+        {place.element.textContent}
+      </HyperLink>
+    </span>
   );
 }
 
@@ -116,7 +133,8 @@ function Anchor({ item }: RendererProps) {
       <div className="flex flex-wrap items-baseline gap-2">
         <span className="font-mono text-xs text-stone-400">{isNew ? "where (new)" : "where"}</span>
         <code className="font-mono">{text(item, "where")}</code>
-        <Links item={item} names={["place", "target"]} />
+        <PlaceLink anchor={item} />
+        <Links item={item} names={["target"]} />
       </div>
       {first(item, "quote") && (
         <div className="flex items-baseline gap-2">

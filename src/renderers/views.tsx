@@ -4,7 +4,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { pageQuery } from "../app/api.ts";
-import { HyperLink, usePageContext } from "../app/links.tsx";
+import { HyperLink, sitePath, usePageContext, withFrom } from "../app/links.tsx";
 import { SafeHtml } from "../app/SafeHtml.tsx";
 import { all, type Item, items, text } from "../microdata/microdata.ts";
 import { CopyAction, SnapshotPage } from "./copy.tsx";
@@ -49,6 +49,7 @@ function Prose({ item, name }: { item: Item; name: string }) {
 const isAgainst = (ev: Item) => /^\s*Against:/.test(all(ev, "note")[0]?.element.textContent ?? "");
 
 function Evidence({ item }: { item: Item }) {
+  const ctx = usePageContext();
   const anchor = items(item, "anchor")[0];
   const where = anchor ? text(anchor, "where") : undefined;
   const target = anchor ? all(anchor, "target")[0] : undefined;
@@ -125,7 +126,12 @@ function Evidence({ item }: { item: Item }) {
             return (
               <li key={i} className="flex flex-wrap items-baseline gap-2">
                 <span className="text-stone-400">↳</span>
-                <HyperLink href={r.value} className="font-mono text-xs text-stone-700 hover:underline">{r.element.textContent}</HyperLink>
+                <HyperLink
+                  href={target?.kind === "value" ? withFrom(r.value, sitePath(ctx, target.value)) : r.value}
+                  className="font-mono text-xs text-stone-700 hover:underline"
+                >
+                  {r.element.textContent}
+                </HyperLink>
                 {now && (
                   <span className={`text-xs ${drifted(now) ? "rounded bg-amber-100 px-1 text-amber-900" : "text-stone-500"}`}>{now}</span>
                 )}

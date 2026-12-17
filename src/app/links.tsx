@@ -29,9 +29,23 @@ const virtualOrigin = "http://site.invalid";
 export function resolveHref(ctx: PageContextValue, href: string): { internal: boolean; href: string } {
   const url = new URL(href, `${virtualOrigin}/${ctx.path}`);
   if (url.origin === virtualOrigin) {
-    return { internal: true, href: `/s/${ctx.site}${url.pathname}${url.hash}` };
+    // The query rides along: `?from=` says which entry a file's page was reached from (lampas).
+    return { internal: true, href: `/s/${ctx.site}${url.pathname}${url.search}${url.hash}` };
   }
   return { internal: false, href: url.href };
+}
+
+/** A page's address on its site, from an href on the page being drawn: `plans/chiffon/#an-entry`. */
+export function sitePath(ctx: PageContextValue, href: string): string {
+  const url = new URL(href, `${virtualOrigin}/${ctx.path}`);
+  return url.origin === virtualOrigin ? `${url.pathname.slice(1)}${url.hash}` : url.href;
+}
+
+/** A link to a file's page that says which entry it was followed from (lampas). */
+export function withFrom(href: string, from: string | undefined): string {
+  if (!from) return href;
+  const [path, hash = ""] = href.split("#");
+  return `${path}${path.includes("?") ? "&" : "?"}from=${encodeURIComponent(from)}${hash ? `#${hash}` : ""}`;
 }
 
 export function HyperLink(
