@@ -45,8 +45,8 @@ work. Read both before other work.
   a page's own item, `(header)` for provenance); every renderer hands what it doesn't
   draw to the generic one, so nothing is hidden.
 - **Writes** (dimity, chiffon): `server/annotate.ts` (notes, by the agreement, ported
-  from the TUI in `server/notes.ts`) and `server/lensesApi.ts` (append, read, save whole,
-  refused on a stale hash). Both check `sameOrigin` and read markdown only for exact
+  from the TUI in `server/notes.ts`) and `server/lensesApi.ts` (append, read, save whole, and
+  one item's note, drop, restore and reply (shalloon), all refused on a stale hash). Both check `sameOrigin` and read markdown only for exact
   titles; the client reads results back from phoropter's page. The page context says
   what a page takes: `annotate` (draft, or a plan's notes) and `collect` (+ lens).
 - **Keys** (brocade): `src/app/keys.tsx` (leader `space`, `ctrl+space` in a text box,

@@ -3,7 +3,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { LensRequest } from "../../server/lensesApi.ts";
 import { pageQuery, useSettings } from "../app/api.ts";
 import { HyperLink, usePageContext } from "../app/links.tsx";
@@ -13,6 +13,7 @@ import { GenericItem } from "./generic.tsx";
 import { CopyAction } from "./copy.tsx";
 import { insertAt, useEditor, useKeys } from "../app/keys.tsx";
 import { ItemView, register, type RendererProps } from "./registry.tsx";
+import { NoteEditor } from "./annotating.tsx";
 
 const button = "rounded border border-stone-300 bg-white px-2 py-0.5 text-xs text-stone-600 hover:bg-stone-100";
 const primary = "rounded bg-stone-800 px-2 py-0.5 text-xs text-white hover:bg-stone-700 disabled:opacity-50";
@@ -43,11 +44,115 @@ const kindStyle: Record<string, string> = {
   Plan: "bg-stone-200 text-stone-700",
 };
 
+// answering a lens someone handed you (shalloon): drop, note, reply, one item at a time
+
+type ItemAction =
+  | { action: "note"; reference: string; nth: number; note: string }
+  | { action: "drop"; reference: string; nth: number }
+  | { action: "restore"; removed: string; at: number }
+  | { action: "reply"; reply: string };
+
+interface Answering {
+  /** Which one of its reference an item is, counted down the whole lens. */
+  nth: (item: Item) => number;
+  act: (body: ItemAction) => Promise<Record<string, unknown>>;
+  dropped: (d: { removed: string; at: number; pos: number }) => void;
+  position: (item: Item) => number;
+}
+
+const AnsweringContext = createContext<Answering | undefined>(undefined);
+
+/** "drop" and "note" beside an item's "copy", on the local lens's page. */
+function ItemActions({ item, onNote }: { item: Item; onNote: () => void }) {
+  const answering = useContext(AnsweringContext);
+  const [error, setError] = useState<string | undefined>();
+  const reference = text(item, "reference");
+  if (!answering || !reference) return null;
+  const drop = async () => {
+    setError(undefined);
+    try {
+      const r = await answering.act({ action: "drop", reference, nth: answering.nth(item) });
+      answering.dropped({ removed: r.removed as string, at: r.at as number, pos: answering.position(item) });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  return (
+    <>
+      <button type="button" className={button} onClick={onNote} data-key-action="note">note</button>
+      <button type="button" className={button} onClick={drop} data-key-action="drop">drop</button>
+      {error && <span className="text-xs text-rose-700">{error}</span>}
+    </>
+  );
+}
+
+function ItemNote({ item, onDone }: { item: Item; onDone: () => void }) {
+  const answering = useContext(AnsweringContext)!;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  return (
+    <NoteEditor
+      label="A note on this item. It goes under the item's line, signed."
+      busy={busy}
+      error={error}
+      onDone={onDone}
+      onSave={async (note) => {
+        setBusy(true);
+        try {
+          await answering.act({ action: "note", reference: text(item, "reference")!, nth: answering.nth(item), note });
+          onDone();
+        } catch (e) {
+          setError((e as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      }}
+    />
+  );
+}
+
+/** The reply at the lens's end: `j` past the last item reaches it, `space n` opens it. */
+function Reply() {
+  const answering = useContext(AnsweringContext);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  if (!answering) return null;
+  return (
+    <div className="py-2" data-entry-block>
+      {open
+        ? (
+          <NoteEditor
+            label="Your reply. It goes at the end of the lens, as Reply (you, today): …"
+            busy={busy}
+            error={error}
+            onDone={() => setOpen(false)}
+            onSave={async (reply) => {
+              setBusy(true);
+              try {
+                await answering.act({ action: "reply", reply });
+                setOpen(false);
+              } catch (e) {
+                setError((e as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <p className="text-xs text-amber-900">A line starting with "- " becomes an item of the lens.</p>
+          </NoteEditor>
+        )
+        : <button type="button" className={button} onClick={() => setOpen(true)} data-key-action="note">reply</button>}
+    </div>
+  );
+}
+
 // one item of a lens
 
 function LensItem({ item }: RendererProps) {
   const entry = all(item, "entry")[0];
   const kind = text(item, "kind");
+  const [noting, setNoting] = useState(false);
   return (
     <div className="space-y-1 border-b border-stone-100 py-2" data-entry-block>
       <div className="flex flex-wrap items-baseline gap-2">
@@ -66,7 +171,9 @@ function LensItem({ item }: RendererProps) {
       <div className="flex flex-wrap items-baseline gap-2">
         <code className="font-mono text-[11px] text-stone-400">{text(item, "reference")}</code>
         {text(item, "reference") && <CopyAction fixed={text(item, "reference")} label="copy" />}
+        <ItemActions item={item} onNote={() => setNoting(true)} />
       </div>
+      {noting && <ItemNote item={item} onDone={() => setNoting(false)} />}
     </div>
   );
 }
@@ -90,9 +197,9 @@ function LensPage({ item }: RendererProps) {
   const [editing, setEditing] = useState(false);
   const lensItems = items(item, "lensItem");
   const keep = filters.find((f) => f.id === filter)!.keep;
-  const shown = lensItems.filter(keep);
   const file = text(item, "file");
   const keys = useKeys();
+  const answering = useAnswering(ctx.local ? file : undefined, lensItems);
   useEffect(() => {
     if (!ctx.local || !file) return;
     keys.setOpenLens(file);
@@ -129,8 +236,19 @@ function LensPage({ item }: RendererProps) {
                 ))}
               </div>
             )}
-            <div>{shown.map((li, i) => <ItemView key={i} name="lensItem" item={li} />)}</div>
-            <Rich item={item} name="closing" className="text-stone-700" />
+            <AnsweringContext.Provider value={answering.context}>
+              <div>
+                {lensItems.map((li, i) => (
+                  <div key={i}>
+                    {answering.undoAt(i)}
+                    {keep(li) && <ItemView name="lensItem" item={li} />}
+                  </div>
+                ))}
+                {answering.undoAt(lensItems.length)}
+              </div>
+              <Rich item={item} name="closing" className="text-stone-700" />
+              <Reply />
+            </AnsweringContext.Provider>
           </>
         )}
       {item.values.some((v) => !lensShown.includes(v.name)) && <GenericItem item={item} skip={lensShown} />}
@@ -139,6 +257,69 @@ function LensPage({ item }: RendererProps) {
 }
 
 register("page:lens", { id: "lens", label: "lens", component: LensPage });
+
+/**
+ * The lens as it was read, its hash guarding every change to one item (shalloon), and
+ * the last drop, undoable until the page is left or something else is written.
+ */
+function useAnswering(file: string | undefined, lensItems: Item[]) {
+  const ctx = usePageContext();
+  const client = useQueryClient();
+  const read = useQuery({
+    queryKey: ["lens-text", file],
+    queryFn: () => post({ action: "read", file: file! }) as Promise<{ sha256: string }>,
+    enabled: !!file,
+  });
+  const sha = useRef<string | undefined>(undefined);
+  if (read.data) sha.current ??= read.data.sha256;
+  useEffect(() => {
+    if (read.data) sha.current = read.data.sha256;
+  }, [read.data]);
+  const [lastDrop, setLastDrop] = useState<{ removed: string; at: number; pos: number } | undefined>();
+
+  const act = async (body: ItemAction) => {
+    if (body.action !== "restore") setLastDrop(undefined);
+    try {
+      const r = await post({ ...body, file: file!, sha256: sha.current ?? "" } as LensRequest);
+      sha.current = r.sha256;
+      return r;
+    } finally {
+      client.invalidateQueries({ queryKey: ["page", ctx.site] });
+      client.invalidateQueries({ queryKey: ["lens-text", file] });
+    }
+  };
+
+  const context: Answering | undefined = file && read.data
+    ? {
+      nth: (item) => {
+        const ref = text(item, "reference");
+        return lensItems.slice(0, lensItems.indexOf(item)).filter((i) => text(i, "reference") === ref).length;
+      },
+      position: (item) => lensItems.indexOf(item),
+      act,
+      dropped: setLastDrop,
+    }
+    : undefined;
+
+  const undoAt = (pos: number) =>
+    lastDrop && lastDrop.pos === pos && (
+      <div className="flex items-baseline gap-2 border-b border-stone-100 py-2 text-sm text-stone-500">
+        <span>Dropped <code className="font-mono text-xs">{lastDrop.removed.split("\n")[0].slice(2)}</code></span>
+        <button
+          type="button"
+          className={button}
+          onClick={async () => {
+            await act({ action: "restore", removed: lastDrop.removed, at: lastDrop.at });
+            setLastDrop(undefined);
+          }}
+        >
+          undo
+        </button>
+      </div>
+    );
+
+  return { context, undoAt };
+}
 
 /** The whole lens as markdown. Saving is refused when it changed since it was read. */
 function LensEditor({ file, onDone }: { file: string; onDone: () => void }) {

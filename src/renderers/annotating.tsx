@@ -42,7 +42,7 @@ const primary = "rounded bg-stone-800 px-2 py-0.5 text-xs text-white hover:bg-st
  * A text box: ctrl+enter saves; esc leaves the box and keeps what's typed (brocade, after
  * dimity's esc-to-cancel). Cancel is the button or `space c`, asking when something's typed.
  */
-function NoteEditor(
+export function NoteEditor(
   { initial = "", label, onSave, onDone, busy, error, children }: {
     initial?: string;
     label: string;

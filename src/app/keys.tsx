@@ -122,6 +122,12 @@ export function KeysProvider({ children }: { children: ReactNode }) {
       run: () => press("lens"),
     },
     {
+      key: "x",
+      label: "drop the current item from the lens",
+      when: () => !!document.querySelector('[data-key-action="drop"]'),
+      run: () => press("drop"),
+    },
+    {
       key: "y",
       label: "copy for Claude",
       when: () => !!document.querySelector('[data-key-action="copy"]'),

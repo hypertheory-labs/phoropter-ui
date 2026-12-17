@@ -1,8 +1,8 @@
 // POST /api/lenses (chiffon): append to a lens, or read and save one whole. Only from
 // the app's own page, only into drafts/lenses/.
 
-import { sameOrigin } from "./annotate.ts";
-import { appendTo, lensSlug, newLens, reference, sha256Hex } from "./lenses.ts";
+import { author, sameOrigin } from "./annotate.ts";
+import { appendTo, dropItem, lensSlug, newLens, noteOn, reference, replyTo, restoreItem, sha256Hex } from "./lenses.ts";
 import { readSettings, writeSettings } from "./settings.ts";
 import { repoDir } from "./sites.ts";
 
@@ -20,7 +20,12 @@ export type LensRequest =
   | { action: "create"; name: string; intro: string; firstCommit?: string }
   | { action: "focus"; file?: string | null }
   | { action: "read"; file: string }
-  | { action: "save"; file: string; text: string; sha256: string };
+  | { action: "save"; file: string; text: string; sha256: string }
+  // One item, by its reference as written and which one it is (shalloon).
+  | { action: "note"; file: string; sha256: string; reference: string; nth: number; note: string }
+  | { action: "drop"; file: string; sha256: string; reference: string; nth: number }
+  | { action: "restore"; file: string; sha256: string; removed: string; at: number }
+  | { action: "reply"; file: string; sha256: string; reply: string };
 
 const lensFile = /^drafts\/lenses\/[^/]+\.md$/;
 export const focusFile = "drafts/lenses/focus.md";
@@ -157,8 +162,29 @@ export async function handleLenses(req: Request): Promise<Response> {
     if ((await sha256Hex(current)) !== body.sha256) {
       throw new Refused("The lens changed since you opened it. Here's how it reads now.", 409, { current });
     }
-    await Deno.writeTextFile(`${root}/${body.file}`, body.text.endsWith("\n") ? body.text : body.text + "\n");
-    return reply({ ok: true });
+    const write = async (text: string, extra: Record<string, unknown> = {}) => {
+      const next = text.endsWith("\n") ? text : text + "\n";
+      await Deno.writeTextFile(`${root}/${body.file}`, next);
+      return reply({ ok: true, sha256: await sha256Hex(next), ...extra });
+    };
+    const gone = () => new Refused("That item isn't in the lens anymore. Here's how it reads now.", 409, { current });
+    if (body.action === "save") return await write(body.text);
+    if (body.action === "note") {
+      const next = noteOn(current, body.reference, body.nth, body.note, await author());
+      if (next === undefined) throw gone();
+      return await write(next);
+    }
+    if (body.action === "drop") {
+      const dropped = dropItem(current, body.reference, body.nth);
+      if (!dropped) throw gone();
+      return await write(dropped.text, { removed: dropped.removed, at: dropped.at });
+    }
+    if (body.action === "restore") return await write(restoreItem(current, body.removed, body.at));
+    if (body.action === "reply") {
+      if (!body.reply.trim()) throw new Refused("An empty reply says nothing.", 400);
+      return await write(replyTo(current, body.reply, await author(), new Date().toLocaleDateString("en-CA")));
+    }
+    throw new Refused("No such action.", 400);
   } catch (e) {
     if (e instanceof Refused) return reply({ error: e.message, ...e.extra }, e.status);
     throw e;

@@ -50,7 +50,7 @@ export function sameOrigin(req: Request): boolean {
   return loopback.has(hostname) && origin === `http://${host}`;
 }
 
-async function author(): Promise<string> {
+export async function author(): Promise<string> {
   const settings = await readSettings();
   if (settings.author) return settings.author;
   let name = "";
