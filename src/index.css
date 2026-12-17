@@ -124,3 +124,10 @@
   color: oklch(97% 0.001 106.424);
 }
 .code-view .line-number { color: oklch(55.3% 0.013 58.071); }
+
+/* A lens paragraph's reply and drop show on hover, on the cursor, or while focused (tattersall). */
+.prose-actions { opacity: 0; }
+[data-entry-block]:hover > div > .prose-actions,
+.key-cursor > div > .prose-actions,
+.key-target > div > .prose-actions,
+.prose-actions:focus-within { opacity: 1; }

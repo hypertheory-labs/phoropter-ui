@@ -140,4 +140,106 @@ export function replyTo(text: string, reply: string, author: string, date: strin
   return `${text.replace(/\n+$/, "")}\n\nReply (${author}, ${date}): ${reply.trim()}\n`;
 }
 
+// tattersall: the paragraphs of a lens's prose, found by counting.
+
+export type Section = "intro" | "closing";
+
+/**
+ * The prose blocks of a lens, in order: runs of lines between blank lines, a fenced block
+ * kept whole, in the intro (after the title, before the first item) or the closing
+ * (after the items). With no items, all the prose is the intro, as phoropter has it.
+ */
+export function proseBlocks(text: string): { section: Section; start: number; end: number }[] {
+  const lines = text.split("\n");
+  let i = 0;
+  if (lines[0] === "---") {
+    i = lines.indexOf("---", 1) + 1;
+    if (i === 0) i = lines.length;
+  }
+  const out: { section: Section; start: number; end: number }[] = [];
+  let section: Section = "intro";
+  while (i < lines.length) {
+    const l = lines[i];
+    if (l.trim() === "") {
+      i++;
+      continue;
+    }
+    if (/^#\s/.test(l) && section === "intro" && !out.length) {
+      i++;
+      continue;
+    }
+    if (/^[-*] /.test(l)) {
+      section = "closing";
+      i++;
+      while (i < lines.length && (lines[i] === "" || /^[ \t]/.test(lines[i]) || /^[-*] /.test(lines[i]))) {
+        // A blank line ends the list only when prose (not an item or its notes) follows.
+        if (lines[i] === "") {
+          let j = i;
+          while (j < lines.length && lines[j] === "") j++;
+          if (j >= lines.length || !(/^[ \t]/.test(lines[j]) || /^[-*] /.test(lines[j]))) break;
+        }
+        i++;
+      }
+      continue;
+    }
+    const start = i;
+    if (/^(```|~~~)/.test(l)) {
+      const fence = l.slice(0, 3);
+      i++;
+      while (i < lines.length && !lines[i].startsWith(fence)) i++;
+      i++;
+    } else {
+      while (i < lines.length && lines[i].trim() !== "" && !/^[-*] /.test(lines[i])) i++;
+    }
+    out.push({ section, start, end: Math.min(i, lines.length) });
+  }
+  return out;
+}
+
+/** Letters and digits only, for checking a paragraph starts as the page showed it. */
+export function firstWords(s: string): string {
+  return s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").slice(0, 24);
+}
+
+function findBlock(text: string, section: Section, index: number, starts: string) {
+  const blocks = proseBlocks(text).filter((b) => b.section === section);
+  // A lens with no items has no closing: phoropter calls all of its prose the intro.
+  const b = blocks[index];
+  if (!b) return undefined;
+  const lines = text.split("\n");
+  const said = firstWords(starts);
+  return said && firstWords(lines.slice(b.start, b.end).join(" ")).startsWith(said) ? { b, lines } : undefined;
+}
+
+/** A reply right after one paragraph, in the shape of the reply at the end. */
+export function replyAfter(
+  text: string,
+  section: Section,
+  index: number,
+  starts: string,
+  reply: string,
+  author: string,
+  date: string,
+): string | undefined {
+  const found = findBlock(text, section, index, starts);
+  if (!found) return undefined;
+  const { b, lines } = found;
+  lines.splice(b.end, 0, "", `Reply (${author}, ${date}): ${reply.trim()}`);
+  return lines.join("\n");
+}
+
+/** Removes one paragraph and the blank line after it (or before it, at the end). */
+export function dropParagraph(text: string, section: Section, index: number, starts: string):
+  | { text: string; removed: string; at: number }
+  | undefined {
+  const found = findBlock(text, section, index, starts);
+  if (!found) return undefined;
+  const { b, lines } = found;
+  let start = b.start, end = b.end;
+  if (lines[end] === "" && end + 1 < lines.length && lines[end + 1] !== "") end++;
+  else if (start > 0 && lines[start - 1] === "") start--;
+  const removed = lines.splice(start, end - start);
+  return { text: lines.join("\n"), removed: removed.join("\n"), at: start };
+}
+
 export { sha256Hex };

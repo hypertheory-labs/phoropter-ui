@@ -1,5 +1,20 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@^1";
-import { appendTo, dropItem, insertItem, itemLines, lensSlug, newLens, noteOn, reference, replyTo, restoreItem, span } from "./lenses.ts";
+import {
+  appendTo,
+  dropItem,
+  dropParagraph,
+  insertItem,
+  itemLines,
+  lensSlug,
+  newLens,
+  noteOn,
+  proseBlocks,
+  reference,
+  replyAfter,
+  replyTo,
+  restoreItem,
+  span,
+} from "./lenses.ts";
 
 Deno.test("an item goes after the last item and its notes, never below the closing", () => {
   const cases: [string, string][] = [
@@ -82,4 +97,51 @@ Deno.test("a reply lands at the end, as closing prose", () => {
   assertEquals(replyTo(handed, "mostly right\n", "Jeff", "2026-12-17").endsWith(
     "Closing words.\n\nReply (Jeff, 2026-12-17): mostly right\n",
   ), true);
+});
+
+// tattersall: paragraphs, by counting.
+const prose = `---
+repository: 52f3fb6
+---
+
+# A lens
+
+Why these.
+
+Noticed: \`code\` and *more*.
+
+- \`plans/a.md › One\`
+  a note
+
+  more note
+- \`plans/b.md\`
+
+Turned: one.
+
+Tried: two
+on two lines.
+`;
+
+Deno.test("prose is counted in the intro and the closing, around the items", () => {
+  assertEquals(proseBlocks(prose).map((b) => [b.section, b.start, b.end]), [
+    ["intro", 6, 7],
+    ["intro", 8, 9],
+    ["closing", 16, 17],
+    ["closing", 18, 20],
+  ]);
+  assertEquals(proseBlocks("# Notes only\n\nOne.\n\nTwo.\n").map((b) => b.section), ["intro", "intro"]);
+});
+
+Deno.test("a reply goes right after its paragraph, checked by how it starts", () => {
+  const next = replyAfter(prose, "intro", 1, "Noticed: code and more.", "yes", "Jeff", "2026-12-17")!;
+  assertEquals(next.split("\n").slice(8, 11), ["Noticed: `code` and *more*.", "", "Reply (Jeff, 2026-12-17): yes"]);
+  assertEquals(replyAfter(prose, "intro", 1, "Something else", "yes", "Jeff", "d"), undefined);
+});
+
+Deno.test("a dropped paragraph comes back where it was", () => {
+  for (const [section, index, starts] of [["closing", 0, "Turned: one."], ["closing", 1, "Tried: two"], ["intro", 0, "Why"]] as const) {
+    const d = dropParagraph(prose, section, index, starts)!;
+    assertEquals(d.text.includes(starts.slice(0, 6)), false, starts);
+    assertEquals(restoreItem(d.text, d.removed, d.at), prose, starts);
+  }
 });

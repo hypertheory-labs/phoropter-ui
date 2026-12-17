@@ -2,7 +2,20 @@
 // the app's own page, only into drafts/lenses/.
 
 import { author, sameOrigin } from "./annotate.ts";
-import { appendTo, dropItem, lensSlug, newLens, noteOn, reference, replyTo, restoreItem, sha256Hex } from "./lenses.ts";
+import {
+  appendTo,
+  dropItem,
+  dropParagraph,
+  lensSlug,
+  newLens,
+  noteOn,
+  reference,
+  replyAfter,
+  replyTo,
+  restoreItem,
+  type Section,
+  sha256Hex,
+} from "./lenses.ts";
 import { readSettings, writeSettings } from "./settings.ts";
 import { repoDir } from "./sites.ts";
 
@@ -25,7 +38,10 @@ export type LensRequest =
   | { action: "note"; file: string; sha256: string; reference: string; nth: number; note: string }
   | { action: "drop"; file: string; sha256: string; reference: string; nth: number }
   | { action: "restore"; file: string; sha256: string; removed: string; at: number }
-  | { action: "reply"; file: string; sha256: string; reply: string };
+  | { action: "reply"; file: string; sha256: string; reply: string }
+  // One paragraph of the prose, by its section, its place in it and how it starts (tattersall).
+  | { action: "paragraph-reply"; file: string; sha256: string; section: Section; index: number; starts: string; reply: string }
+  | { action: "paragraph-drop"; file: string; sha256: string; section: Section; index: number; starts: string };
 
 const lensFile = /^drafts\/lenses\/[^/]+\.md$/;
 export const focusFile = "drafts/lenses/focus.md";
@@ -183,6 +199,20 @@ export async function handleLenses(req: Request): Promise<Response> {
     if (body.action === "reply") {
       if (!body.reply.trim()) throw new Refused("An empty reply says nothing.", 400);
       return await write(replyTo(current, body.reply, await author(), new Date().toLocaleDateString("en-CA")));
+    }
+    const moved = () =>
+      new Refused("That paragraph isn't where the page showed it. Here's how the lens reads now.", 409, { current });
+    if (body.action === "paragraph-reply") {
+      if (!body.reply.trim()) throw new Refused("An empty reply says nothing.", 400);
+      const date = new Date().toLocaleDateString("en-CA");
+      const next = replyAfter(current, body.section, body.index, body.starts, body.reply, await author(), date);
+      if (next === undefined) throw moved();
+      return await write(next);
+    }
+    if (body.action === "paragraph-drop") {
+      const dropped = dropParagraph(current, body.section, body.index, body.starts);
+      if (!dropped) throw moved();
+      return await write(dropped.text, { removed: dropped.removed, at: dropped.at });
     }
     throw new Refused("No such action.", 400);
   } catch (e) {
