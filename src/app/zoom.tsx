@@ -138,7 +138,12 @@ export function targetOf(view: Item, entry?: string): ZoomTarget | undefined {
 
 /** The file's timeline (bourette): every commit phoropter viewed its entries at, oldest first,
  * each saying whose work began or landed there, dated, the marked entry's stops ringed. */
-function Timeline({ t, standing, marked }: { t: ZoomTarget; standing: Standing[]; marked?: string }) {
+function Timeline({ t, standing, marked, touching }: {
+  t: ZoomTarget;
+  standing: Standing[];
+  marked?: string;
+  touching?: Set<string>;
+}) {
   const open = useZoomNav();
   type Event = { key: string; role: string; title: string; plan: string };
   const at = new Map<string, Event[]>();
@@ -173,6 +178,8 @@ function Timeline({ t, standing, marked }: { t: ZoomTarget; standing: Standing[]
         const c = meta.get(sha);
         const on = sha === t.commit;
         const isMarked = markedStops.has(sha);
+        // The stops where an entry on the selected lines began or landed (ninon).
+        const touches = !!touching && events.some((e) => touching.has(e.key) && e.role !== "generated");
         const began = events.filter((e) => e.role === "base").length;
         const landed = events.filter((e) => e.role === "as-built head").length;
         const isNow = events.some((e) => e.role === "generated");
@@ -192,7 +199,10 @@ function Timeline({ t, standing, marked }: { t: ZoomTarget; standing: Standing[]
               isMarked ? "ring-2 ring-amber-400" : ""
             }`}
           >
-            <span className="block font-mono">{isNow ? "now" : fmt(c?.date)}</span>
+            <span className="block font-mono">
+              {touches && <span className="mr-1 inline-block size-2 rounded-full bg-sky-400" title="An entry on the selected lines began or landed here" />}
+              {isNow ? "now" : fmt(c?.date)}
+            </span>
             <span className="block text-[10px] opacity-70">
               {sha.slice(0, 7)}
               {began > 0 && ` · ${began} began`}
@@ -287,11 +297,13 @@ function useStanding(t: ZoomTarget): Standing[] {
   });
 }
 
-function Card({ s, pinned, active, onActive }: {
+function Card({ s, pinned, active, onActive, touched }: {
   s: Standing;
   pinned: boolean;
   active: boolean;
   onActive: (key: string | undefined, scroll?: boolean) => void;
+  /** With lines selected: whether this entry's lines touch them; undefined with none selected. */
+  touched?: boolean;
 }) {
   const [open, setOpen] = useState(pinned);
   const [error, setError] = useState<string | undefined>();
@@ -314,7 +326,9 @@ function Card({ s, pinned, active, onActive }: {
   return (
     <li
       data-card={s.key}
-      className={`rounded border-l-4 p-1.5 ${c.bar.replace("bg-", "border-")} ${active ? "bg-stone-700/70" : pinned ? "bg-sky-900/40" : ""}`}
+      className={`rounded border-l-4 p-1.5 transition-opacity ${c.bar.replace("bg-", "border-")} ${
+        active ? "bg-stone-700/70" : pinned ? "bg-sky-900/40" : ""
+      } ${touched === true ? "ring-2 ring-sky-400" : touched === false ? "opacity-35" : ""}`}
       onMouseEnter={() => onActive(s.key)}
       onMouseLeave={() => onActive(undefined)}
     >
@@ -351,11 +365,13 @@ function Card({ s, pinned, active, onActive }: {
   );
 }
 
-function Margin({ t, standing, active, onActive }: {
+function Margin({ t, standing, active, onActive, sel, touching }: {
   t: ZoomTarget;
   standing: Standing[];
   active?: string;
   onActive: (key: string | undefined, scroll?: boolean) => void;
+  sel?: { a: number; b: number };
+  touching?: Set<string>;
 }) {
   const pinned = standing.find((s) => s.url === t.entry);
   const rest = standing.filter((s) => s !== pinned);
@@ -365,27 +381,40 @@ function Margin({ t, standing, active, onActive }: {
       <p className="text-xs font-semibold uppercase tracking-wide text-stone-400">
         Standing on this file ({standing.length}), {banded} at lines here
       </p>
+      {sel && touching && (
+        <p className="rounded bg-sky-900/50 px-2 py-1 text-xs text-sky-100">
+          {Math.min(sel.a, sel.b) === Math.max(sel.a, sel.b) ? `Line ${sel.a}` : `Lines ${Math.min(sel.a, sel.b)}–${Math.max(sel.a, sel.b)}`}:{" "}
+          {touching.size === 0
+            ? "no entry stands on them here."
+            : `${touching.size} ${touching.size === 1 ? "entry stands" : "entries stand"} on them.`}
+        </p>
+      )}
       <ul className="space-y-1.5">
-        {pinned && <Card s={pinned} pinned active={active === pinned.key} onActive={onActive} />}
-        {rest.map((s) => <Card key={s.key} s={s} pinned={false} active={active === s.key} onActive={onActive} />)}
+        {pinned && <Card s={pinned} pinned active={active === pinned.key} onActive={onActive} touched={touching && touching.has(pinned.key)} />}
+        {rest.map((s) => (
+          <Card key={s.key} s={s} pinned={false} active={active === s.key} onActive={onActive} touched={touching && touching.has(s.key)} />
+        ))}
       </ul>
       <p className="text-[11px] text-stone-500">In the order they landed. Unmarked lines aren't lesser: no entry covers them.</p>
     </aside>
   );
 }
 
-function FileText({ t, standing, active, onActive, scrollTo }: {
+type Sel = { a: number; b: number } | undefined;
+
+function FileText({ t, standing, active, onActive, scrollTo, sel, setSel }: {
   t: ZoomTarget;
   standing: Standing[];
   active?: string;
   onActive: (key: string | undefined, scroll?: boolean) => void;
   scrollTo?: number;
+  sel: Sel;
+  setSel: (s: Sel) => void;
 }) {
   const code = useQuery({
     queryKey: ["code", t.file, t.commit],
     queryFn: () => post("/api/code", { path: t.file, commit: t.commit }) as Promise<{ text: string }>,
   });
-  const [sel, setSel] = useState<{ a: number; b: number } | undefined>();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const n = scrollTo ?? t.start;
@@ -473,6 +502,17 @@ function Inside({ t }: { t: ZoomTarget }) {
   const [chosen, setChosen] = useState<string | undefined>();
   const active = hovered ?? chosen;
   const [scrollTo, setScrollTo] = useState<number | undefined>();
+  // Lines selected (to take, or to ask who stands on them) and the entries they touch (ninon).
+  const [sel, setSel] = useState<{ a: number; b: number } | undefined>();
+  const touching = sel
+    ? new Set(standing.filter((s) => {
+      if (!s.here) return false;
+      if ("whole" in s.here) return true;
+      if (!("lines" in s.here)) return false;
+      const lo = Math.min(sel.a, sel.b), hi = Math.max(sel.a, sel.b);
+      return s.here.lines[0] <= hi && s.here.lines[1] >= lo;
+    }).map((s) => s.key))
+    : undefined;
   const onActive = (key: string | undefined, scroll?: boolean) => {
     if (scroll === undefined) setHovered(key);
     else {
@@ -485,13 +525,13 @@ function Inside({ t }: { t: ZoomTarget }) {
   };
   return (
     <>
-    <Timeline t={t} standing={standing} marked={chosen ?? t.entry} />
+    <Timeline t={t} standing={standing} marked={chosen ?? t.entry} touching={touching} />
     <div className="grid min-h-0 flex-1 grid-cols-[1fr_22rem]">
       <div className="min-h-0 overflow-auto">
-        <FileText t={t} standing={standing} active={active} onActive={onActive} scrollTo={scrollTo} />
+        <FileText t={t} standing={standing} active={active} onActive={onActive} scrollTo={scrollTo} sel={sel} setSel={setSel} />
       </div>
       <div className="min-h-0 border-l border-stone-700">
-        <Margin t={t} standing={standing} active={active} onActive={onActive} />
+        <Margin t={t} standing={standing} active={active} onActive={onActive} sel={sel} touching={touching} />
       </div>
     </div>
     </>
