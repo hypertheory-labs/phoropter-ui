@@ -376,8 +376,22 @@ function Margin({ t, standing, active, onActive, sel, touching }: {
   const pinned = standing.find((s) => s.url === t.entry);
   const rest = standing.filter((s) => s !== pinned);
   const banded = standing.filter((s) => s.here && "lines" in s.here).length;
+  const list = useRef<HTMLElement>(null);
+  // With lines selected, the margin goes to the first card they light, unless one shows (cendal).
+  const touchKey = touching ? [...touching].join("|") : "";
+  useEffect(() => {
+    const box = list.current;
+    if (!box || !touching?.size) return;
+    const cards = [...box.querySelectorAll<HTMLElement>("[data-card]")].filter((c) => touching.has(c.dataset.card ?? ""));
+    const r = box.getBoundingClientRect();
+    const shown = cards.some((c) => {
+      const cr = c.getBoundingClientRect();
+      return cr.bottom > r.top && cr.top < r.bottom;
+    });
+    if (!shown) cards[0]?.scrollIntoView({ block: "nearest" });
+  }, [touchKey]);
   return (
-    <aside className="h-full space-y-2 overflow-y-auto p-3">
+    <aside ref={list} className="h-full space-y-2 overflow-y-auto p-3">
       <p className="text-xs font-semibold uppercase tracking-wide text-stone-400">
         Standing on this file ({standing.length}), {banded} at lines here
       </p>
@@ -494,6 +508,65 @@ function FileText({ t, standing, active, onActive, scrollTo, sel, setSel }: {
   );
 }
 
+/**
+ * The whole file at a glance (cendal): a strip the pane's height, a tick wherever an entry's
+ * lines are, colored by kind, a box for what's on screen. No code drawn: not an editor's
+ * minimap. The gaps are lines no entry stands on, and nothing marks them.
+ */
+function Overview({ t, standing, active, touching, sel, view, onJump }: {
+  t: ZoomTarget;
+  standing: Standing[];
+  active?: string;
+  touching?: Set<string>;
+  sel?: { a: number; b: number };
+  view: { top: number; height: number };
+  onJump: (line: number) => void;
+}) {
+  const code = useQuery({
+    queryKey: ["code", t.file, t.commit],
+    queryFn: () => post("/api/code", { path: t.file, commit: t.commit }) as Promise<{ text: string }>,
+  });
+  const total = code.data ? code.data.text.replace(/\n$/, "").split("\n").length : 0;
+  const strip = useRef<HTMLDivElement>(null);
+  if (!total) return <div />;
+  const pct = (line: number) => `${((line - 1) / total) * 100}%`;
+  const span = (a: number, b: number) => `max(${((b - a + 1) / total) * 100}%, 3px)`;
+  const lit = (key: string) => (touching ? touching.has(key) : active ? active === key : true);
+  return (
+    <div
+      ref={strip}
+      className="relative h-full cursor-pointer border-l border-stone-700 bg-stone-950/60"
+      title="The whole file: where its entries stand. Click to go there."
+      onClick={(e) => {
+        const r = strip.current!.getBoundingClientRect();
+        onJump(Math.max(1, Math.round(((e.clientY - r.top) / r.height) * total)));
+      }}
+    >
+      <div
+        className="pointer-events-none absolute inset-x-0 rounded-sm border border-stone-400/40 bg-stone-100/10"
+        style={{ top: `${view.top * 100}%`, height: `${Math.max(view.height * 100, 1)}%` }}
+      />
+      {sel && (
+        <div
+          className="pointer-events-none absolute inset-x-0 bg-sky-400/40"
+          style={{ top: pct(Math.min(sel.a, sel.b)), height: span(Math.min(sel.a, sel.b), Math.max(sel.a, sel.b)) }}
+        />
+      )}
+      {standing.flatMap((s) =>
+        s.here && "lines" in s.here
+          ? [
+            <div
+              key={s.key}
+              className={`pointer-events-none absolute left-1 right-1 rounded-sm ${colorOf(s.kind).bar} ${lit(s.key) ? "" : "opacity-25"}`}
+              style={{ top: pct(s.here.lines[0]), height: span(s.here.lines[0], s.here.lines[1]) }}
+            />,
+          ]
+          : []
+      )}
+    </div>
+  );
+}
+
 /** The overlay's inside: the file and its margin share who's standing where, and which one is lit. */
 function Inside({ t }: { t: ZoomTarget }) {
   const standing = useStanding(t);
@@ -523,13 +596,31 @@ function Inside({ t }: { t: ZoomTarget }) {
     if (scroll === true && s?.here && "lines" in s.here) setScrollTo(s.here.lines[0]);
     if (scroll === false && key) document.querySelector(`[data-card="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "nearest" });
   };
+  const pane = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState({ top: 0, height: 1 });
+  const measure = () => {
+    const el = pane.current;
+    if (el && el.scrollHeight) setView({ top: el.scrollTop / el.scrollHeight, height: el.clientHeight / el.scrollHeight });
+  };
+  useEffect(() => {
+    measure();
+    const el = pane.current;
+    if (!el) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const jump = (line: number) => {
+    pane.current?.querySelector(`[data-line="${line}"]`)?.scrollIntoView({ block: "center" });
+  };
   return (
     <>
     <Timeline t={t} standing={standing} marked={chosen ?? t.entry} touching={touching} />
-    <div className="grid min-h-0 flex-1 grid-cols-[1fr_22rem]">
-      <div className="min-h-0 overflow-auto">
+    <div className="grid min-h-0 flex-1 grid-cols-[1fr_0.875rem_22rem]">
+      <div ref={pane} className="min-h-0 overflow-auto" onScroll={measure}>
         <FileText t={t} standing={standing} active={active} onActive={onActive} scrollTo={scrollTo} sel={sel} setSel={setSel} />
       </div>
+      <Overview t={t} standing={standing} active={active} touching={touching} sel={sel} view={view} onJump={jump} />
       <div className="min-h-0 border-l border-stone-700">
         <Margin t={t} standing={standing} active={active} onActive={onActive} sel={sel} touching={touching} />
       </div>
