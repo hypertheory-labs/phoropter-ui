@@ -316,7 +316,7 @@ function Margin({ t, standing, active, onActive }: {
   const rest = standing.filter((s) => s !== pinned);
   const banded = standing.filter((s) => s.here && "lines" in s.here).length;
   return (
-    <aside className="space-y-2 overflow-y-auto p-3">
+    <aside className="h-full space-y-2 overflow-y-auto p-3">
       <p className="text-xs font-semibold uppercase tracking-wide text-stone-400">
         Standing on this file ({standing.length}), {banded} at lines here
       </p>
