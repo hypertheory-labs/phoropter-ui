@@ -25,6 +25,8 @@ work. Read both before other work.
 - **Phoropter is a sibling at `../phoropter`.** Its `guide.md`, the site's `profile/`,
   and `tui/` (the reader this replaces: `tui/CLAUDE.md`, `tui/docs/`) are the
   references. What this app needs from phoropter goes to phoropter as an issue.
+- **Lenses over landed-plan notes** (phoropter, 2026-12-17): don't build further on notes
+  on landed plans; they may go. A lens someone hands you, read and pruned, is the core use.
 - **Only notes and lenses are written,** in `drafts/`, by the annotating agreement
   (`../phoropter/tui/docs/annotating.md`). Never the draft, never a plan.
 
