@@ -74,8 +74,9 @@ type NoteAction =
 
 const AnsweringContext = createContext<Answering | undefined>(undefined);
 
-/** What a drop asks: the other member does it, having read it (cheesecloth). */
+/** What a drop asks: the other member does it, having read it (cheesecloth). A reason may follow. */
 const dropAsk = "Drop this.";
+const asksToDrop = (comment: string) => comment.startsWith(dropAsk);
 
 const samePlace = (a: Place, b: Place) =>
   a.kind === "item" && b.kind === "item"
@@ -184,7 +185,7 @@ function PlacedNotes({ notes }: { notes: LensNote[] }) {
             <div key={i} className="ml-4 rounded border-l-2 border-amber-400 bg-amber-50 px-2 py-1 text-sm">
               <div className="flex items-baseline gap-2 text-xs text-amber-900">
                 <span className="font-medium">{n.author}</span>
-                {n.comment === dropAsk && <span className="rounded bg-rose-100 px-1 text-rose-800">asks to drop</span>}
+                {asksToDrop(n.comment) && <span className="rounded bg-rose-100 px-1 text-rose-800">asks to drop</span>}
                 <span className="ml-auto flex gap-1">
                   <button type="button" className={button} onClick={() => setEditing(i)}>edit</button>
                   <button type="button" className={button} onClick={() => answering.write({ action: "delete", note })}>
@@ -192,7 +193,9 @@ function PlacedNotes({ notes }: { notes: LensNote[] }) {
                   </button>
                 </span>
               </div>
-              {n.comment !== dropAsk && <p className="whitespace-pre-wrap">{n.comment}</p>}
+              {n.comment !== dropAsk && (
+                <p className="whitespace-pre-wrap">{asksToDrop(n.comment) ? n.comment.slice(dropAsk.length).trim() : n.comment}</p>
+              )}
             </div>
           );
       })}
@@ -210,7 +213,7 @@ function PlaceActions({ place, noteLabel, onNote, className }: {
   const answering = useContext(AnsweringContext);
   const [error, setError] = useState<string | undefined>();
   if (!answering) return null;
-  const asked = answering.notesAt(place).some((n) => n.comment === dropAsk);
+  const asked = answering.notesAt(place).some((n) => asksToDrop(n.comment));
   return (
     <span className={`flex items-baseline gap-1 ${className ?? ""}`}>
       <button type="button" className={button} onClick={onNote} data-key-action="note">{noteLabel}</button>
