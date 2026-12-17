@@ -30,7 +30,9 @@ work. Read both before other work.
 - **Notes on a lens** (cheesecloth): `drafts/lenses/<name>.notes.md`, the annotating
   agreement's form. One member leaves them, the other dissolves them into the lens (a
   "Drop this." is carried out) and deletes the file. At a session's start, look for any.
-  It's a courtesy, not a lock: dissolve a lens's notes before editing it.
+  It's a courtesy, not a lock: dissolve a lens's notes before editing it. Dissolving is
+  where the reader pushes back, answers or lets a note go; a note let go is said, in the
+  lens or in chat, never just deleted. "Agreed, do it" lets the note's writer carry it out.
 - **Only notes and lenses are written,** in `drafts/`, by the annotating agreement
   (`../phoropter/tui/docs/annotating.md`). Never the draft, never a plan.
 
