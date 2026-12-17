@@ -2,7 +2,9 @@
 // agenda; the evidence is a tree from each decision to where it lives now. A view is held,
 // not written on: nothing here writes, and a view changes only by a retake, a commit.
 
-import { HyperLink } from "../app/links.tsx";
+import { useQuery } from "@tanstack/react-query";
+import { pageQuery } from "../app/api.ts";
+import { HyperLink, usePageContext } from "../app/links.tsx";
 import { SafeHtml } from "../app/SafeHtml.tsx";
 import { all, type Item, items, text } from "../microdata/microdata.ts";
 import { CopyAction, SnapshotPage } from "./copy.tsx";
@@ -212,4 +214,35 @@ function ViewPage({ item }: RendererProps) {
 }
 
 register("page:snapshot", { id: "view", label: "the view", component: ViewPage });
+
+/**
+ * One view in a list: its claim, its commit, and whether anything landed since. The views
+ * list doesn't carry that; the home does (sinceCount, chintz), so it's read from there.
+ */
+function ViewRow({ item }: RendererProps) {
+  const ctx = usePageContext();
+  const home = useQuery(pageQuery(ctx.site, ""));
+  const url = text(item, "url") ?? "";
+  const tail = url.replace(/^.*?(snapshots\/[^/]+\/?)$/, "$1");
+  const onHome = home.data?.page.main
+    ? items(home.data.page.main, "snapshot").find((s) => (text(s, "url") ?? "").endsWith(tail))
+    : undefined;
+  const since = onHome ? Number(text(onHome, "sinceCount") ?? 0) : undefined;
+  return (
+    <div className="space-y-0.5 border-l-2 border-sky-200 py-1.5 pl-3">
+      <div className="flex flex-wrap items-baseline gap-2">
+        <HyperLink href={url} className="font-medium text-sky-800 hover:underline">{text(item, "title")}</HyperLink>
+        <span className="text-xs text-stone-500">at <code>{text(item, "at")?.slice(0, 7)}</code></span>
+        {since !== undefined && (
+          since > 0
+            ? <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-900">{since} landed since: retake?</span>
+            : <span className="text-xs text-stone-400">nothing landed since</span>
+        )}
+      </div>
+      <p className="text-sm text-stone-600">{text(item, "snapshotView")}</p>
+    </div>
+  );
+}
+
+register("snapshot", { id: "row", label: "view, with staleness", component: ViewRow });
 register("page:snapshot", { id: "snapshot", label: "every property, with copy", component: SnapshotPage });
