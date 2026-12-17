@@ -201,6 +201,12 @@ function Timeline({ t, standing, marked }: { t: ZoomTarget; standing: Standing[]
           </button>
         );
       })}
+      {markedStops.size > 0 && (
+        <span className="self-center whitespace-nowrap pl-2 text-[11px] text-stone-400">
+          <span className="mr-1 inline-block size-2 rounded-sm ring-2 ring-amber-400" />
+          {text(standing.find((s) => s.key === marked)!.item, "title")}
+        </span>
+      )}
     </div>
   );
 }
