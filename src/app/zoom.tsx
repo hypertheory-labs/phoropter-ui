@@ -10,6 +10,7 @@ import { all, type Item, items, text } from "../microdata/microdata.ts";
 import { pageQuery, useSettings } from "./api.ts";
 import { HyperLink, sitePath, usePageContext } from "./links.tsx";
 import { useKeys } from "./keys.tsx";
+import { isLensFile } from "../renderers/lenses.tsx";
 
 export interface ZoomTarget {
   file: string;
@@ -233,7 +234,9 @@ function FileText({ t }: { t: ZoomTarget }) {
   });
   const [sel, setSel] = useState<{ a: number; b: number } | undefined>();
   const marked = useRef<HTMLDivElement>(null);
-  useEffect(() => marked.current?.scrollIntoView({ block: "center" }), [code.data, t.start]);
+  useEffect(() => {
+    marked.current?.scrollIntoView({ block: "center" });
+  }, [code.data, t.start]);
   if (code.error) return <p className="p-4 text-sm text-rose-300">{(code.error as Error).message}</p>;
   if (!code.data) return <p className="p-4 text-sm text-stone-400">Reading {t.file} at {t.commit.slice(0, 7)}…</p>;
   const lines = code.data.text.replace(/\n$/, "").split("\n");
@@ -291,6 +294,13 @@ function Cart({ onLeave }: { onLeave: () => void }) {
   const { data: settings } = useSettings();
   const [name, setName] = useState("");
   const [status, setStatus] = useState<string | undefined>();
+  // Any of the lenses, the open one or the last one used first, as "+ lens" offers them (chiffon).
+  const lensesPage = useQuery(pageQuery(ctx.site, "lenses/"));
+  const lenses = (lensesPage.data?.page.main ? items(lensesPage.data.page.main, "lens") : [])
+    .map((l) => ({ title: text(l, "title") ?? "", file: text(l, "file") ?? "" }))
+    .filter((l) => isLensFile(l.file));
+  const [picked, setPicked] = useState<string | undefined>();
+  const chosen = picked ?? keys.openLens ?? settings?.lastLens ?? lenses[0]?.file ?? "";
   if (!items_.length) {
     return (
       <p className="text-xs text-stone-400">
@@ -355,10 +365,23 @@ function Cart({ onLeave }: { onLeave: () => void }) {
         >
           make a lens
         </button>
-        {keys.openLens && (
-          <button type="button" className="rounded bg-stone-700 px-2 py-0.5 text-stone-100 hover:bg-stone-600" onClick={() => into(keys.openLens!).catch((e) => setStatus(e.message))}>
-            add to the open lens
-          </button>
+        {lenses.length > 0 && (
+          <span className="flex items-center gap-1">
+            <select
+              value={chosen}
+              onChange={(e) => setPicked(e.target.value)}
+              className="max-w-[16rem] rounded border border-stone-600 bg-stone-800 px-1 py-0.5 text-stone-100"
+            >
+              {lenses.map((l) => <option key={l.file} value={l.file}>{l.title}</option>)}
+            </select>
+            <button
+              type="button"
+              className="rounded bg-stone-700 px-2 py-0.5 text-stone-100 hover:bg-stone-600"
+              onClick={() => into(chosen).catch((e) => setStatus(e.message))}
+            >
+              add to this lens
+            </button>
+          </span>
         )}
         <button type="button" className="rounded bg-stone-700 px-2 py-0.5 text-stone-100 hover:bg-stone-600" onClick={copy}>
           copy for Claude

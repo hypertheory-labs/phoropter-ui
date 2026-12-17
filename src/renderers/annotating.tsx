@@ -55,7 +55,9 @@ export function NoteEditor(
 ) {
   const [value, setValue] = useState(initial);
   const ref = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => ref.current?.focus(), []);
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
   const cancel = () => {
     if (value.trim() === initial.trim() || confirm("Throw away what you've typed?")) onDone();
   };

@@ -134,8 +134,12 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
   const canInsert = !!keys.editor && !!row && (!!row.plan || !!row.fixed);
   const canAdd = !!keys.openLens && !!row?.plan;
 
-  useEffect(() => panel.current?.focus(), []);
-  useEffect(() => setAt(0), [filter]);
+  useEffect(() => {
+    panel.current?.focus();
+  }, []);
+  useEffect(() => {
+    setAt(0);
+  }, [filter]);
   useEffect(() => {
     panel.current?.querySelector(`[data-row="${at}"]`)?.scrollIntoView({ block: "nearest" });
   }, [at]);

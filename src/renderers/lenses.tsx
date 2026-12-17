@@ -483,7 +483,9 @@ function LensEditor({ file, onDone }: { file: string; onDone: () => void }) {
   useEffect(() => {
     post({ action: "read", file }).then((r) => setState({ text: r.text, sha256: r.sha256, original: r.text }));
   }, [file]);
-  useEffect(() => ref.current?.focus(), [state === undefined]);
+  useEffect(() => {
+    ref.current?.focus();
+  }, [state === undefined]);
   const save = useMutation({
     mutationFn: () => post({ action: "save", file, text: state!.text, sha256: state!.sha256 }),
     onSuccess: () => {
