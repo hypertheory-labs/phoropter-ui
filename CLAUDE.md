@@ -50,8 +50,10 @@ work. Read both before other work.
   draw to the generic one, so nothing is hidden.
 - **Writes** (dimity, chiffon): `server/annotate.ts` (notes, by the agreement, ported
   from the TUI in `server/notes.ts`) and `server/lensesApi.ts` (append, read, save
-  whole, refused on a stale hash; a lens's notes go through `annotate.ts`, cheesecloth). Both check `sameOrigin` and read markdown only for exact titles; the client reads results back from phoropter's page. The page context says
-  what a page takes: `annotate` (draft, or a plan's notes) and `collect` (+ lens).
+  whole, refused on a stale hash; a lens's notes go through `annotate.ts`, cheesecloth).
+  Both check `sameOrigin` and read markdown only for exact titles; the client reads
+  results back from phoropter's page, except a lens's notes, which phoropter doesn't
+  serve yet. The page context says what a page takes: `annotate` (draft, or a plan's notes) and `collect` (+ lens).
 - **Keys** (brocade): `src/app/keys.tsx` (leader `space`, `ctrl+space` in a text box,
   which-key; a key acts on the `[data-entry-block]` at the top of the screen by clicking its
   `[data-key-action]` button) and `src/app/Explorer.tsx`. A new action gets a
