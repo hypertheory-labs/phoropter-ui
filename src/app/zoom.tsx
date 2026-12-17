@@ -136,33 +136,68 @@ export function targetOf(view: Item, entry?: string): ZoomTarget | undefined {
   return file && sha ? { file, commit: sha, start: l.start, end: l.end, entry } : undefined;
 }
 
-function Stops({ t }: { t: ZoomTarget }) {
-  const ctx = usePageContext();
+/** The file's timeline (bourette): every commit phoropter viewed its entries at, oldest first,
+ * each saying whose work began or landed there, dated, the marked entry's stops ringed. */
+function Timeline({ t, standing, marked }: { t: ZoomTarget; standing: Standing[]; marked?: string }) {
   const open = useZoomNav();
-  const [path, id] = (t.entry ?? "").split("#");
-  const page = useQuery({ ...pageQuery(ctx.site, path), enabled: !!id });
-  const entry = page.data?.page.main ? items(page.data.page.main, "entry").find((e) => e.element.id === id) : undefined;
-  const anchor = entry && items(entry, "anchor").find((a) =>
-    text(a, "where")?.split(" ")[0] === t.file || items(a, "view").some((v) => text(v, "file") === t.file || linesOf(v).file === t.file)
-  );
-  const views = anchor ? items(anchor, "view") : [];
-  if (!views.length) return null;
+  type Event = { key: string; role: string; title: string; plan: string };
+  const at = new Map<string, Event[]>();
+  for (const s of standing) {
+    for (const v of s.views) {
+      if (!v.sha) continue;
+      at.set(v.sha, [...(at.get(v.sha) ?? []), { key: s.key, role: v.role, title: text(s.item, "title") ?? "", plan: text(s.item, "plan") ?? "" }]);
+    }
+  }
+  if (!at.has(t.commit)) at.set(t.commit, []);
+  const shas = [...at.keys()].sort();
+  const info = useQuery({
+    queryKey: ["commits", shas],
+    queryFn: async () => (await post("/api/commits", { shas })).commits as { sha: string; date: string; subject: string }[],
+    enabled: shas.length > 0,
+  });
+  const meta = new Map((info.data ?? []).map((c) => [c.sha, c]));
+  const ordered = shas.slice().sort((a, b) => (meta.get(a)?.date ?? "").localeCompare(meta.get(b)?.date ?? ""));
+  const markedStops = new Set(standing.find((s) => s.key === marked)?.views.map((v) => v.sha) ?? []);
+  const fmt = (iso?: string) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    const p = (n: number) => String(n).padStart(2, "0");
+    return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+  const roleWord: Record<string, string> = { base: "began", "as-built head": "landed", generated: "now" };
   return (
-    <div className="flex flex-wrap items-baseline gap-1 text-xs">
-      <span className="text-stone-400">stops</span>
-      {views.map((v, i) => {
-        const vt = targetOf(v, t.entry);
-        if (!vt) return null;
-        const on = vt.commit === t.commit;
+    <div className="flex items-stretch gap-1 overflow-x-auto border-b border-stone-800 px-4 py-1.5 text-xs">
+      <span className="self-center pr-1 text-stone-400">timeline</span>
+      {ordered.map((sha) => {
+        const events = at.get(sha) ?? [];
+        const c = meta.get(sha);
+        const on = sha === t.commit;
+        const isMarked = markedStops.has(sha);
+        const began = events.filter((e) => e.role === "base").length;
+        const landed = events.filter((e) => e.role === "as-built head").length;
+        const isNow = events.some((e) => e.role === "generated");
+        const lines = standing.find((s) => s.key === marked)?.views.find((v) => v.sha === sha)?.start;
+        const title = [
+          `${sha.slice(0, 7)} · ${c ? new Date(c.date).toLocaleString() : ""}`,
+          c?.subject ?? "",
+          ...events.filter((e) => e.role !== "generated").map((e) => `${roleWord[e.role] ?? e.role}: ${e.plan} › ${e.title}`),
+        ].filter(Boolean).join("\n");
         return (
           <button
-            key={i}
+            key={sha}
             type="button"
-            onClick={() => open(vt, true)}
-            className={`rounded px-2 py-0.5 ${on ? "bg-sky-700 text-white" : "bg-stone-700 text-stone-200 hover:bg-stone-600"}`}
+            title={title}
+            onClick={() => open({ file: t.file, commit: sha, start: lines, end: undefined, entry: t.entry }, true)}
+            className={`shrink-0 rounded px-2 py-0.5 text-left ${on ? "bg-sky-700 text-white" : "bg-stone-800 text-stone-300 hover:bg-stone-700"} ${
+              isMarked ? "ring-2 ring-amber-400" : ""
+            }`}
           >
-            {text(v, "role")} <code>{vt.commit.slice(0, 7)}</code>
-            {text(v, "status") !== "found" && text(v, "status") !== "no-quote" && <span className="ml-1 opacity-70">({text(v, "status")})</span>}
+            <span className="block font-mono">{isNow ? "now" : fmt(c?.date)}</span>
+            <span className="block text-[10px] opacity-70">
+              {sha.slice(0, 7)}
+              {began > 0 && ` · ${began} began`}
+              {landed > 0 && ` · ${landed} landed`}
+            </span>
           </button>
         );
       })}
@@ -191,6 +226,8 @@ interface Standing {
   kind?: string;
   /** The entry as its plan's page has it, with its anchors and reason, once read. */
   entry?: Item;
+  /** The commits phoropter viewed it at in this file, with each one's role and lines there. */
+  views: { role: string; sha: string; start?: number }[];
   /** Where it stands in this file at this commit: lines, the whole file, gone, or unknown here. */
   here: { lines: [number, number] } | { whole: true } | { made: true } | { gone: string } | { knownAt?: string } | undefined;
 }
@@ -214,6 +251,7 @@ function useStanding(t: ZoomTarget): Standing[] {
     const page = pages[paths.indexOf(path)]?.data?.page.main;
     const entry = page ? items(page, "entry").find((e) => e.element.id === id) : undefined;
     let here: Standing["here"];
+    let seen: Standing["views"] = [];
     if (entry) {
       const anchor = items(entry, "anchor").find((a) =>
         text(a, "where")?.split(" ")[0] === t.file ||
@@ -225,6 +263,7 @@ function useStanding(t: ZoomTarget): Standing[] {
         const c = all(v, "commit")[0];
         return c?.kind === "value" ? c.value : "";
       };
+      seen = views.map((x) => ({ role: text(x, "role") ?? "", sha: sha(x), start: linesOf(x).start }));
       const v = views.find((x) => sha(x) === t.commit);
       const trace = v && items(v, "trace")[0];
       if (isNew && !views.length) here = { made: true };
@@ -238,7 +277,7 @@ function useStanding(t: ZoomTarget): Standing[] {
         else here = { gone: status };
       }
     }
-    return { key: url, item, url, kind: text(item, "kind"), entry, here };
+    return { key: url, item, url, kind: text(item, "kind"), entry, views: seen, here };
   });
 }
 
@@ -346,7 +385,16 @@ function FileText({ t, standing, active, onActive, scrollTo }: {
     const n = scrollTo ?? t.start;
     if (n) box.current?.querySelector(`[data-line="${n}"]`)?.scrollIntoView({ block: "center" });
   }, [code.data, t.start, scrollTo]);
-  if (code.error) return <p className="p-4 text-sm text-rose-300">{(code.error as Error).message}</p>;
+  if (code.error) {
+    const m = (code.error as Error).message;
+    return (
+      <p className="p-4 text-sm text-stone-300">
+        {/exists on disk, but not in|does not exist in/.test(m)
+          ? `${t.file} isn't there at ${t.commit.slice(0, 7)}: the work that made it hadn't landed yet.`
+          : m}
+      </p>
+    );
+  }
   if (!code.data) return <p className="p-4 text-sm text-stone-400">Reading {t.file} at {t.commit.slice(0, 7)}…</p>;
   const lines = code.data.text.replace(/\n$/, "").split("\n");
   const lo = sel ? Math.min(sel.a, sel.b) : 0, hi = sel ? Math.max(sel.a, sel.b) : 0;
@@ -430,6 +478,8 @@ function Inside({ t }: { t: ZoomTarget }) {
     if (scroll === false && key) document.querySelector(`[data-card="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "nearest" });
   };
   return (
+    <>
+    <Timeline t={t} standing={standing} marked={chosen ?? t.entry} />
     <div className="grid min-h-0 flex-1 grid-cols-[1fr_22rem]">
       <div className="min-h-0 overflow-auto">
         <FileText t={t} standing={standing} active={active} onActive={onActive} scrollTo={scrollTo} />
@@ -438,6 +488,7 @@ function Inside({ t }: { t: ZoomTarget }) {
         <Margin t={t} standing={standing} active={active} onActive={onActive} />
       </div>
     </div>
+    </>
   );
 }
 
@@ -578,8 +629,7 @@ export function Zoom() {
           <span className="text-xs text-stone-500">the app's reading of git, nobody's claim</span>
           <button type="button" className="ml-auto text-xs text-stone-400 hover:text-white" onClick={leave}>leave (esc)</button>
         </header>
-        <div className="border-b border-stone-800 px-4 py-1.5"><Stops t={t} /></div>
-        <Inside key={`${t.file}@${t.commit}`} t={t} />
+        <Inside key={t.file} t={t} />
         <footer className="border-t border-stone-700 px-4 py-2">
           <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-400">Bringing back</p>
           <Cart onLeave={leave} />
