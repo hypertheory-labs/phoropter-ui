@@ -16,6 +16,10 @@ import { CopyAction } from "./copy.tsx";
 import { insertAt, useEditor, useKeys } from "../app/keys.tsx";
 import { ItemView, register, type RendererProps } from "./registry.tsx";
 import { NoteEditor } from "./annotating.tsx";
+import { EntryCode } from "./tour.tsx";
+
+/** Whether a lens shows its items' code (bengaline): on, with a switch to read it as a list. */
+const CodeShown = createContext(false);
 
 const button = "rounded border border-stone-300 bg-white px-2 py-0.5 text-xs text-stone-600 hover:bg-stone-100";
 const primary = "rounded bg-stone-800 px-2 py-0.5 text-xs text-white hover:bg-stone-700 disabled:opacity-50";
@@ -333,6 +337,7 @@ function LensItem({ item }: RendererProps) {
   const entry = all(item, "entry")[0];
   const kind = text(item, "kind");
   const [noting, setNoting] = useState(false);
+  const codeShown = useContext(CodeShown);
   const answering = useContext(AnsweringContext);
   const reference = text(item, "reference");
   const place: Place | undefined = answering && reference
@@ -353,6 +358,7 @@ function LensItem({ item }: RendererProps) {
         {text(item, "status") && <span className="rounded bg-stone-100 px-1 text-xs">{text(item, "status")}</span>}
       </div>
       {all(item, "note")[0] && <Rich item={item} name="note" className="ml-4 border-l-2 border-amber-300 pl-2 text-sm" />}
+      {codeShown && entry?.kind === "value" && <EntryCode href={entry.value} />}
       <div className="flex flex-wrap items-baseline gap-2">
         <code className="font-mono text-[11px] text-stone-400">{text(item, "reference")}</code>
         {text(item, "reference") && <CopyAction fixed={text(item, "reference")} label="copy" />}
@@ -387,6 +393,7 @@ function LensPage({ item }: RendererProps) {
   const ctx = usePageContext();
   const [filter, setFilter] = useState("all");
   const [editing, setEditing] = useState(false);
+  const [codeShown, setCodeShown] = useState(true);
   const lensItems = items(item, "lensItem");
   const keep = filters.find((f) => f.id === filter)!.keep;
   const file = text(item, "file");
@@ -410,6 +417,11 @@ function LensPage({ item }: RendererProps) {
         {ctx.local && file && !editing && <button type="button" className={button} onClick={() => setEditing(true)}>edit</button>}
         {answering && !editing && (
           <button type="button" className={button} onClick={() => answering.setAdding(true)}>add a note</button>
+        )}
+        {lensItems.some((li) => all(li, "entry").length > 0) && !editing && (
+          <button type="button" className={button} onClick={() => setCodeShown(!codeShown)}>
+            {codeShown ? "hide code" : "show code"}
+          </button>
         )}
         {answering && answering.count > 0 && (
           <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-900" title={`${file?.replace(/\.md$/, ".notes.md")}`}>
@@ -446,7 +458,9 @@ function LensPage({ item }: RendererProps) {
               </div>
             )}
             <AnsweringContext.Provider value={answering}>
-              <div>{lensItems.map((li, i) => keep(li) && <ItemView key={i} name="lensItem" item={li} />)}</div>
+              <CodeShown.Provider value={codeShown}>
+                <div>{lensItems.map((li, i) => keep(li) && <ItemView key={i} name="lensItem" item={li} />)}</div>
+              </CodeShown.Provider>
               <Prose item={item} name="closing" />
               <Add />
             </AnsweringContext.Provider>

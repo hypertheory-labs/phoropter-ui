@@ -232,6 +232,34 @@ function View({ item }: RendererProps) {
 
 register("view", { id: "code", label: "code", component: View });
 
+/**
+ * Where a quote's lines went (jersey): what phoropter says, then those lines as code, the
+ * one most like the quote marked. A guess phoropter labels as one, shown as it says it.
+ */
+function Trace({ item }: RendererProps) {
+  const start = Number(text(item, "codeStart") ?? text(item, "startLine") ?? 1);
+  const markedLine = Number(text(item, "markedLine") ?? 0);
+  const code = all(item, "code")[0];
+  const lines = code?.kind === "value" ? code.value.replace(/\n$/, "").split("\n") : [];
+  return (
+    <div className="space-y-1">
+      <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-900">{text(item, "note")}</p>
+      {lines.length > 0 && (
+        <pre className="code-view overflow-x-auto rounded py-2 text-xs leading-5">
+          {lines.map((line, j) => (
+            <div key={j} className={start + j === markedLine ? "bg-amber-500/25" : undefined}>
+              <span className="line-number inline-block w-12 select-none pr-3 text-right">{start + j}</span>
+              {line}
+            </div>
+          ))}
+        </pre>
+      )}
+    </div>
+  );
+}
+
+register("trace", { id: "code", label: "where it went, as code", component: Trace });
+
 // plan, in a list
 
 const planRowShown = ["url", "title", "name", "date", "added", "base", "entryCount", "asBuilt", "revisits", "noteCount"];
