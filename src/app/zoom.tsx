@@ -3,12 +3,13 @@
 // here is the app's own reading of git, nobody's claim. What leaves is plain references,
 // through a cart that lives only in memory until it becomes a lens or is copied.
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { all, type Item, items, text } from "../microdata/microdata.ts";
 import { pageQuery, useSettings } from "./api.ts";
 import { HyperLink, sitePath, usePageContext } from "./links.tsx";
+import { SafeHtml } from "./SafeHtml.tsx";
 import { useKeys } from "./keys.tsx";
 import { isLensFile } from "../renderers/lenses.tsx";
 
@@ -169,80 +170,190 @@ function Stops({ t }: { t: ZoomTarget }) {
   );
 }
 
-function Margin({ t }: { t: ZoomTarget }) {
+// the margin speaks (charmeuse): each entry's lines in the code, its reason beside them
+
+const kindColor: Record<string, { bar: string; band: string; text: string }> = {
+  Decision: { bar: "bg-sky-400", band: "bg-sky-400/15", text: "text-sky-300" },
+  Decline: { bar: "bg-rose-400", band: "bg-rose-400/15", text: "text-rose-300" },
+  Guess: { bar: "bg-amber-400", band: "bg-amber-400/20", text: "text-amber-300" },
+  Chose: { bar: "bg-teal-400", band: "bg-teal-400/15", text: "text-teal-300" },
+  Changed: { bar: "bg-violet-400", band: "bg-violet-400/15", text: "text-violet-300" },
+  Answered: { bar: "bg-emerald-400", band: "bg-emerald-400/15", text: "text-emerald-300" },
+};
+const colorOf = (kind?: string) => kindColor[kind ?? ""] ?? { bar: "bg-stone-400", band: "bg-stone-400/15", text: "text-stone-300" };
+
+interface Standing {
+  key: string;
+  /** The entry as the file's page lists it. */
+  item: Item;
+  /** Its address on the site, `plans/x/#id`. */
+  url: string;
+  kind?: string;
+  /** The entry as its plan's page has it, with its anchors and reason, once read. */
+  entry?: Item;
+  /** Where it stands in this file at this commit: lines, the whole file, gone, or unknown here. */
+  here: { lines: [number, number] } | { whole: true } | { made: true } | { gone: string } | { knownAt?: string } | undefined;
+}
+
+/** Every entry on the file, read from its plan's page, placed at this commit (charmeuse). */
+function useStanding(t: ZoomTarget): Standing[] {
   const ctx = usePageContext();
-  const page = useQuery(pageQuery(ctx.site, `files/${t.file}/`));
-  const [error, setError] = useState<string | undefined>();
-  const standing = page.data?.page.main ? items(page.data.page.main, "anchoredBy") : [];
+  const filePage = useQuery(pageQuery(ctx.site, `files/${t.file}/`));
+  const listed = filePage.data?.page.main ? items(filePage.data.page.main, "anchoredBy") : [];
   const urlOf = (e: Item) => {
     const u = all(e, "url")[0];
     return u?.kind === "value" ? sitePath(ctx, u.value) : "";
   };
   const when = (e: Item) => e.element.querySelector("time:not([itemprop])")?.getAttribute("datetime") ?? "";
-  const ordered = standing.slice().sort((a, b) => when(a).localeCompare(when(b)));
-  const pinned = ordered.find((e) => urlOf(e) === t.entry);
-  const rest = ordered.filter((e) => e !== pinned);
-  const row = (e: Item, isPinned: boolean) => (
-    <li key={urlOf(e)} className={`space-y-0.5 rounded p-1.5 ${isPinned ? "bg-sky-900/60 ring-1 ring-sky-400" : ""}`}>
+  const ordered = listed.slice().sort((a, b) => when(a).localeCompare(when(b)));
+  const paths = [...new Set(ordered.map((e) => urlOf(e).split("#")[0]))];
+  const pages = useQueries({ queries: paths.map((p) => pageQuery(ctx.site, p)) });
+  return ordered.map((item) => {
+    const url = urlOf(item);
+    const [path, id] = url.split("#");
+    const page = pages[paths.indexOf(path)]?.data?.page.main;
+    const entry = page ? items(page, "entry").find((e) => e.element.id === id) : undefined;
+    let here: Standing["here"];
+    if (entry) {
+      const anchor = items(entry, "anchor").find((a) =>
+        text(a, "where")?.split(" ")[0] === t.file ||
+        items(a, "view").some((v) => text(v, "file") === t.file || linesOf(v).file === t.file)
+      );
+      const views = anchor ? items(anchor, "view") : [];
+      const isNew = anchor && text(anchor, "new") === "true";
+      const sha = (v: Item) => {
+        const c = all(v, "commit")[0];
+        return c?.kind === "value" ? c.value : "";
+      };
+      const v = views.find((x) => sha(x) === t.commit);
+      const trace = v && items(v, "trace")[0];
+      if (isNew && !views.length) here = { made: true };
+      else if (!v) here = { knownAt: views.find((x) => text(x, "role") === "generated") ? "now" : undefined };
+      else if (trace && text(trace, "how") === "removed") here = { gone: `removed${text(trace, "removedIn") ? ` in ${text(trace, "removedIn")!.slice(0, 7)}` : ""}` };
+      else {
+        const l = linesOf(v);
+        const status = text(v, "status") ?? "";
+        if (l.start && (!l.file || l.file === t.file)) here = { lines: [l.start, Math.max(l.start, l.end ?? l.start)] };
+        else if (status === "no-quote" || status === "found") here = { whole: true };
+        else here = { gone: status };
+      }
+    }
+    return { key: url, item, url, kind: text(item, "kind"), entry, here };
+  });
+}
+
+function Card({ s, pinned, active, onActive }: {
+  s: Standing;
+  pinned: boolean;
+  active: boolean;
+  onActive: (key: string | undefined, scroll?: boolean) => void;
+}) {
+  const [open, setOpen] = useState(pinned);
+  const [error, setError] = useState<string | undefined>();
+  const reason = s.entry ? all(s.entry, "reason")[0] : undefined;
+  const c = colorOf(s.kind);
+  const here = s.here;
+  const where = !here
+    ? "reading…"
+    : "lines" in here
+    ? here.lines[0] === here.lines[1] ? `line ${here.lines[0]}` : `lines ${here.lines[0]}–${here.lines[1]}`
+    : "whole" in here
+    ? "the whole file"
+    : "made" in here
+    ? "new: its anchor said the work would make this file"
+    : "gone" in here
+    ? `gone: ${here.gone}`
+    : here.knownAt
+    ? `lines known at ${here.knownAt}`
+    : "no lines at this commit";
+  return (
+    <li
+      data-card={s.key}
+      className={`rounded border-l-4 p-1.5 ${c.bar.replace("bg-", "border-")} ${active ? "bg-stone-700/70" : pinned ? "bg-sky-900/40" : ""}`}
+      onMouseEnter={() => onActive(s.key)}
+      onMouseLeave={() => onActive(undefined)}
+    >
       <div className="text-[11px] uppercase tracking-wide text-stone-400">
-        {text(e, "kind")} · {text(e, "plan")}{isPinned && " · you came in by"}
+        <span className={c.text}>{s.kind}</span> · {text(s.item, "plan")}{pinned && " · you came in by"}
       </div>
-      <div className="flex items-start gap-2">
-        <HyperLink href={all(e, "url")[0]?.kind === "value" ? (all(e, "url")[0] as { value: string }).value : ""} className="flex-1 text-sm text-sky-200 hover:underline">
-          {text(e, "title")}
+      <button type="button" className="text-left text-sm text-stone-100 hover:underline" onClick={() => onActive(s.key, true)}>
+        {text(s.item, "title")}
+      </button>
+      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-stone-400">
+        <span>{where}</span>
+        {reason && (
+          <button type="button" className="text-sky-300 hover:underline" onClick={() => setOpen(!open)}>{open ? "hide why" : "why"}</button>
+        )}
+        <HyperLink href={all(s.item, "url")[0]?.kind === "value" ? (all(s.item, "url")[0] as { value: string }).value : ""} className="hover:text-white">
+          its plan ↗
         </HyperLink>
         <button
           type="button"
-          className="shrink-0 rounded bg-stone-700 px-1.5 text-xs text-stone-200 hover:bg-stone-600"
+          className="rounded bg-stone-700 px-1.5 text-stone-200 hover:bg-stone-600"
           onClick={() =>
-            referenceOf(e, urlOf(e)).then(
+            referenceOf(s.item, s.url).then(
               (reference) =>
-                take({
-                  kind: "entry",
-                  reference,
-                  plan: reference.split(" › ")[0],
-                  entryKind: text(e, "kind") ?? "",
-                  title: text(e, "title") ?? "",
-                }),
+                take({ kind: "entry", reference, plan: reference.split(" › ")[0], entryKind: s.kind ?? "", title: text(s.item, "title") ?? "" }),
               (x) => setError(x.message),
             )}
         >
           take
         </button>
       </div>
+      {open && reason && <SafeHtml element={reason.element} className="mt-1 text-xs leading-5 text-stone-300" />}
+      {error && <p className="text-xs text-rose-300">{error}</p>}
     </li>
   );
+}
+
+function Margin({ t, standing, active, onActive }: {
+  t: ZoomTarget;
+  standing: Standing[];
+  active?: string;
+  onActive: (key: string | undefined, scroll?: boolean) => void;
+}) {
+  const pinned = standing.find((s) => s.url === t.entry);
+  const rest = standing.filter((s) => s !== pinned);
+  const banded = standing.filter((s) => s.here && "lines" in s.here).length;
   return (
     <aside className="space-y-2 overflow-y-auto p-3">
       <p className="text-xs font-semibold uppercase tracking-wide text-stone-400">
-        Standing on this file ({standing.length})
+        Standing on this file ({standing.length}), {banded} at lines here
       </p>
-      {error && <p className="text-xs text-rose-300">{error}</p>}
-      <ul className="space-y-1">
-        {pinned && row(pinned, true)}
-        {rest.map((e) => row(e, false))}
+      <ul className="space-y-1.5">
+        {pinned && <Card s={pinned} pinned active={active === pinned.key} onActive={onActive} />}
+        {rest.map((s) => <Card key={s.key} s={s} pinned={false} active={active === s.key} onActive={onActive} />)}
       </ul>
-      <p className="text-[11px] text-stone-500">Listed in the order they landed; not yet set beside their own lines.</p>
+      <p className="text-[11px] text-stone-500">In the order they landed. Unmarked lines aren't lesser: no entry covers them.</p>
     </aside>
   );
 }
 
-function FileText({ t }: { t: ZoomTarget }) {
+function FileText({ t, standing, active, onActive, scrollTo }: {
+  t: ZoomTarget;
+  standing: Standing[];
+  active?: string;
+  onActive: (key: string | undefined, scroll?: boolean) => void;
+  scrollTo?: number;
+}) {
   const code = useQuery({
     queryKey: ["code", t.file, t.commit],
     queryFn: () => post("/api/code", { path: t.file, commit: t.commit }) as Promise<{ text: string }>,
   });
   const [sel, setSel] = useState<{ a: number; b: number } | undefined>();
-  const marked = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    marked.current?.scrollIntoView({ block: "center" });
-  }, [code.data, t.start]);
+    const n = scrollTo ?? t.start;
+    if (n) box.current?.querySelector(`[data-line="${n}"]`)?.scrollIntoView({ block: "center" });
+  }, [code.data, t.start, scrollTo]);
   if (code.error) return <p className="p-4 text-sm text-rose-300">{(code.error as Error).message}</p>;
   if (!code.data) return <p className="p-4 text-sm text-stone-400">Reading {t.file} at {t.commit.slice(0, 7)}…</p>;
   const lines = code.data.text.replace(/\n$/, "").split("\n");
   const lo = sel ? Math.min(sel.a, sel.b) : 0, hi = sel ? Math.max(sel.a, sel.b) : 0;
+  const bands = standing.flatMap((s) => s.here && "lines" in s.here ? [{ key: s.key, kind: s.kind, a: s.here.lines[0], b: s.here.lines[1] }] : []);
+  const activeBand = bands.find((b) => b.key === active);
   return (
-    <div className="relative">
+    <div ref={box} className="relative">
       {sel && (
         <div className="sticky top-0 z-10 flex items-center gap-2 bg-stone-800 px-3 py-1 text-xs text-stone-200">
           lines {lo}–{hi}
@@ -264,24 +375,68 @@ function FileText({ t }: { t: ZoomTarget }) {
           const n = i + 1;
           const isMarked = !!t.start && n >= t.start && n <= (t.end ?? t.start);
           const isSel = sel && n >= lo && n <= hi;
+          const on = bands.filter((b) => n >= b.a && n <= b.b);
+          const inActive = activeBand && n >= activeBand.a && n <= activeBand.b;
           return (
             <div
               key={n}
-              ref={n === t.start ? marked : undefined}
-              className={isSel ? "bg-sky-500/30" : isMarked ? "bg-amber-500/25" : undefined}
+              data-line={n}
+              className={`flex ${isSel ? "bg-sky-500/30" : inActive ? colorOf(activeBand.kind).band : isMarked ? "bg-amber-500/25" : ""}`}
             >
+              <span className="flex w-6 shrink-0 justify-end gap-px pr-1">
+                {on.slice(0, 4).map((b) => (
+                  <button
+                    key={b.key}
+                    type="button"
+                    title={standing.find((s) => s.key === b.key)?.item && text(standing.find((s) => s.key === b.key)!.item, "title")}
+                    className={`w-1 ${colorOf(b.kind).bar} ${active && active !== b.key ? "opacity-40" : ""}`}
+                    onClick={() => onActive(b.key, false)}
+                    onMouseEnter={() => onActive(b.key)}
+                  />
+                ))}
+              </span>
               <span
-                className="line-number inline-block w-12 cursor-pointer select-none pr-3 text-right hover:text-white"
+                className="line-number inline-block w-12 shrink-0 cursor-pointer select-none pr-3 text-right hover:text-white"
                 title="Click to start a selection; shift-click to end it"
                 onClick={(e) => setSel(e.shiftKey && sel ? { a: sel.a, b: n } : { a: n, b: n })}
               >
                 {n}
               </span>
-              {line}
+              <span className="whitespace-pre">{line}</span>
             </div>
           );
         })}
       </pre>
+    </div>
+  );
+}
+
+/** The overlay's inside: the file and its margin share who's standing where, and which one is lit. */
+function Inside({ t }: { t: ZoomTarget }) {
+  const standing = useStanding(t);
+  // Hovering previews; choosing (a card's title, a gutter mark) sticks until another is chosen.
+  const [hovered, setHovered] = useState<string | undefined>();
+  const [chosen, setChosen] = useState<string | undefined>();
+  const active = hovered ?? chosen;
+  const [scrollTo, setScrollTo] = useState<number | undefined>();
+  const onActive = (key: string | undefined, scroll?: boolean) => {
+    if (scroll === undefined) setHovered(key);
+    else {
+      setChosen(key);
+      setHovered(undefined);
+    }
+    const s = standing.find((x) => x.key === key);
+    if (scroll === true && s?.here && "lines" in s.here) setScrollTo(s.here.lines[0]);
+    if (scroll === false && key) document.querySelector(`[data-card="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "nearest" });
+  };
+  return (
+    <div className="grid min-h-0 flex-1 grid-cols-[1fr_22rem]">
+      <div className="min-h-0 overflow-auto">
+        <FileText t={t} standing={standing} active={active} onActive={onActive} scrollTo={scrollTo} />
+      </div>
+      <div className="min-h-0 border-l border-stone-700">
+        <Margin t={t} standing={standing} active={active} onActive={onActive} />
+      </div>
     </div>
   );
 }
@@ -424,10 +579,7 @@ export function Zoom() {
           <button type="button" className="ml-auto text-xs text-stone-400 hover:text-white" onClick={leave}>leave (esc)</button>
         </header>
         <div className="border-b border-stone-800 px-4 py-1.5"><Stops t={t} /></div>
-        <div className="grid min-h-0 flex-1 grid-cols-[1fr_20rem]">
-          <div className="min-h-0 overflow-auto"><FileText t={t} /></div>
-          <div className="min-h-0 border-l border-stone-700"><Margin t={t} /></div>
-        </div>
+        <Inside key={`${t.file}@${t.commit}`} t={t} />
         <footer className="border-t border-stone-700 px-4 py-2">
           <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-400">Bringing back</p>
           <Cart onLeave={leave} />

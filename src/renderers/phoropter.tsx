@@ -220,7 +220,10 @@ function View({ item }: RendererProps) {
   const ctx = usePageContext();
   const from = useContext(ZoomFrom);
   const entryId = item.element.closest('[itemprop~="entry"]')?.getAttribute("id");
-  const target = targetOf(item, from ?? (entryId ? `${ctx.path}#${entryId}` : undefined));
+  // Only code: an anchor at a file or a symbol links its place; one at an entry or a plan doesn't.
+  const anchorEl = item.element.closest('[itemprop~="anchor"]');
+  const atCode = !anchorEl || !!anchorEl.querySelector('[itemprop~="place"]');
+  const target = atCode ? targetOf(item, from ?? (entryId ? `${ctx.path}#${entryId}` : undefined)) : undefined;
   return (
     <div className="space-y-1 rounded-b rounded-tr bg-white p-2">
       <div className="flex flex-wrap items-baseline gap-2 text-xs text-stone-600">

@@ -131,3 +131,6 @@
 .key-cursor > div > .prose-actions,
 .key-target > div > .prose-actions,
 .prose-actions:focus-within { opacity: 1; }
+
+/* Inside the overlay (moquette), prose is on dark: its inline code follows. */
+[data-zoom] .rich code { background: rgb(68 64 60); color: rgb(231 229 228); }
