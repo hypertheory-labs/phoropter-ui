@@ -19,7 +19,8 @@ const heading = "text-xs font-semibold uppercase tracking-wide text-stone-500";
 
 /** The first sentence of an item's intro, as text. */
 function firstSentence(item: Item | undefined): string | undefined {
-  const intro = item && all(item, "intro")[0]?.element.textContent?.trim();
+  // Wrapped lines are one sentence: spaces collapsed before looking for its end.
+  const intro = item && all(item, "intro")[0]?.element.textContent?.replace(/\s+/g, " ").trim();
   return intro?.match(/^.*?[.!?](\s|$)/)?.[0].trim() ?? intro;
 }
 
@@ -146,6 +147,39 @@ function Waiting({ home }: { home: Item }) {
             <span className="text-xs text-stone-500">{text(p, "noteCount")} notes</span>
           </li>
         ))}
+      </ul>
+    </section>
+  );
+}
+
+// the views
+
+/**
+ * What's thought now, one facet each, with each view's sentence: read before a change,
+ * so it stays in sight while a draft is up, ahead of the reference (Jeff, 2026-12-17).
+ */
+function Views({ home }: { home: Item }) {
+  const views = items(home, "snapshot");
+  if (!views.length) return null;
+  return (
+    <section className={section}>
+      <p className={heading}>
+        Views: what we think now, one facet each <HyperLink href="snapshots/" className="ml-1 font-normal text-sky-800 hover:underline">all</HyperLink>
+      </p>
+      <ul className="space-y-1.5 text-sm">
+        {views.map((v, i) => {
+          const since = text(v, "sinceCount");
+          return (
+            <li key={i}>
+              <HyperLink href={text(v, "url") ?? ""} className="font-medium text-sky-800 hover:underline">{text(v, "title")}</HyperLink>
+              <span className="ml-2 text-xs text-stone-500">
+                at <code>{text(v, "at")}</code>
+                {since && since !== "0" && <span className="ml-1 rounded bg-amber-100 px-1 text-amber-900">{since} added since touch it</span>}
+              </span>
+              <p className="text-stone-600">{text(v, "snapshotView")}</p>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -294,6 +328,7 @@ function Work({ item }: RendererProps) {
         ? (
           <>
             <Waiting home={item} />
+            <Views home={item} />
             {/* With a draft up, the lenses and the reference recede, one click open (damask). */}
             <Receded label={`Your lenses (${lenses.length})${focusTitle ? ` · focus: ${focusTitle}` : ""}`}>
               <Lenses lenses={lenses} firstCommit={firstCommit} lead={false} />
@@ -307,6 +342,7 @@ function Work({ item }: RendererProps) {
           <>
             <Lenses lenses={lenses} firstCommit={firstCommit} lead />
             <Waiting home={item} />
+            <Views home={item} />
             <Reference home={item} firstCommit={firstCommit} />
           </>
         )}
