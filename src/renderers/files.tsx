@@ -3,6 +3,7 @@
 // it landed. Only what phoropter's file page says: no code, no git. The code is past the
 // line, in an overlay for a later plan.
 
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { HyperLink, sitePath, usePageContext } from "../app/links.tsx";
 import { all, type Item, items, text } from "../microdata/microdata.ts";
@@ -42,6 +43,38 @@ function Standing({ item, from, file }: { item: Item; from?: boolean; file?: str
   );
 }
 
+/**
+ * What to hand Claude from here: the file, and the entry you came in by, as references
+ * that resolve without the app, the entry's title as written in its plan (flannel's rule).
+ */
+function HandOff({ name, entry, entryPath }: { name: string; entry?: Item; entryPath?: string }) {
+  const ref = useQuery({
+    queryKey: ["reference", entryPath],
+    enabled: !!entry,
+    queryFn: async () => {
+      const res = await fetch("/api/reference", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          kind: "planName",
+          name: text(entry!, "plan"),
+          asBuilt: /\/as-built\//.test(entryPath ?? ""),
+          entry: { kind: text(entry!, "kind"), title: text(entry!, "title") },
+        }),
+      });
+      const reply = await res.json();
+      if (!res.ok) throw new Error(reply.error);
+      return reply.reference as string;
+    },
+  });
+  // A title holding a backtick needs the double-backtick span, as a lens line does.
+  const code = (v: string) => v.includes("`") ? `\`\` ${v} \`\`` : `\`${v}\``;
+  const said = entry && ref.data
+    ? `Looking at ${code(name)}, which I reached from ${code(ref.data)}.`
+    : `Looking at ${code(name)}.`;
+  return <CopyAction fixed={said} label="copy for Claude" />;
+}
+
 const shown = ["name", "kind", "file", "symbol", "anchoredBy"];
 
 function FilePage({ item }: RendererProps) {
@@ -66,6 +99,7 @@ function FilePage({ item }: RendererProps) {
         <h1 className="flex flex-wrap items-baseline gap-2 font-mono text-xl">
           {name}
           {name && <CopyAction fixed={name} label="copy" />}
+          {name && <HandOff name={name} entry={pinned} entryPath={pinned ? pathOf(pinned) : undefined} />}
         </h1>
         <p className="text-sm text-stone-500">
           {standing.length} {standing.length === 1 ? "entry stands" : "entries stand"} on it
