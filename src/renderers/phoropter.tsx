@@ -1,7 +1,8 @@
 // The first renderers written for the profile's items. Each shows what it knows how to
 // draw, and hands anything else to the generic view, so nothing on a page is hidden.
 
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { EnhanceButton, targetOf, ZoomFrom } from "../app/zoom.tsx";
 import { all, type Item, items, text, type Value } from "../microdata/microdata.ts";
 import { HyperLink, usePageContext, withFrom } from "../app/links.tsx";
 import { SafeHtml } from "../app/SafeHtml.tsx";
@@ -216,9 +217,14 @@ function Code({ item }: { item: Item }) {
 }
 
 function View({ item }: RendererProps) {
+  const ctx = usePageContext();
+  const from = useContext(ZoomFrom);
+  const entryId = item.element.closest('[itemprop~="entry"]')?.getAttribute("id");
+  const target = targetOf(item, from ?? (entryId ? `${ctx.path}#${entryId}` : undefined));
   return (
     <div className="space-y-1 rounded-b rounded-tr bg-white p-2">
       <div className="flex flex-wrap items-baseline gap-2 text-xs text-stone-600">
+        {target && <EnhanceButton target={target} />}
         <span className="font-semibold">{text(item, "status")}</span>
         <span className="font-mono">{text(item, "file")}</span>
         <span className="font-mono text-stone-400" title={text(item, "commit")}>{text(item, "commit")?.slice(0, 7)}</span>

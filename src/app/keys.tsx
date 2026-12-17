@@ -122,6 +122,12 @@ export function KeysProvider({ children }: { children: ReactNode }) {
       run: () => press("lens"),
     },
     {
+      key: "z",
+      label: "enhance: the current entry's code in its file",
+      when: () => !!document.querySelector('[data-key-action="zoom"]'),
+      run: () => press("zoom"),
+    },
+    {
       key: "x",
       label: "drop the current item from the lens",
       when: () => !!document.querySelector('[data-key-action="drop"]'),

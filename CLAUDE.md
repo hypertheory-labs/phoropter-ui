@@ -65,6 +65,10 @@ work. Read both before other work.
   which-key; a key acts on the `[data-entry-block]` at the top of the screen by clicking its
   `[data-key-action]` button) and `src/app/Explorer.tsx`. A new action gets a
   `data-key-action` and a binding. `esc` in a text box leaves it; it never cancels.
+- **Enhance** (moquette): `src/app/zoom.tsx`, an overlay over the page, kept in the
+  address (`zf`, `zc`, `zl`, `ze`), reading a file at a commit through `server/code.ts`
+  (read-only, local site only; another site's goes to its forge). Past the line: the
+  app's reading of git, nobody's claim. Its cart lives in memory until it's a lens.
 - **Prose goes through `SafeHtml`**, an allowlist, never `innerHTML`: a public site's
   markup would otherwise run beside the endpoints that write `drafts/`.
 - **Fixtures** in `testdata/` are served pages saved with curl (software-center from

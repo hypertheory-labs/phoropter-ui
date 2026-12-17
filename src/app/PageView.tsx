@@ -8,6 +8,7 @@ import type { Page } from "../substrate/page.ts";
 import { HyperLink, PageContext, type PageContextValue } from "./links.tsx";
 import { SafeHtml } from "./SafeHtml.tsx";
 import { ItemView } from "../renderers/registry.tsx";
+import { Zoom } from "./zoom.tsx";
 
 export function PageView({ site, path }: { site: string; path: string }) {
   const { data, error, isPending, isFetching } = useQuery(pageQuery(site, path));
@@ -46,6 +47,7 @@ export function PageView({ site, path }: { site: string; path: string }) {
         annotate: local ? annotateTarget(page) : undefined,
         collect: local && (page.kind === "plan" || page.kind === "asBuilt") && page.main ? text(page.main, "file") : undefined,
         copy: local ? copyFrom(page) : undefined,
+        repository: page.links.find((l) => l.rel.includes("repository"))?.href,
       }}
     >
       <div className="space-y-4 p-6">
@@ -67,6 +69,7 @@ export function PageView({ site, path }: { site: string; path: string }) {
           : <DocumentBody doc={page.doc} />}
         {page.others.map((item, i) => <ItemView key={i} name="(other)" item={item} />)}
       </div>
+      <Zoom />
     </PageContext.Provider>
   );
 }

@@ -7,6 +7,7 @@ import { pageQuery } from "../app/api.ts";
 import { sitePath, usePageContext } from "../app/links.tsx";
 import { all, type Item, items, text } from "../microdata/microdata.ts";
 import { ItemView } from "./registry.tsx";
+import { ZoomFrom } from "../app/zoom.tsx";
 
 /** An entry's anchors at code (they link a file's page), each with its view at HEAD. */
 function codeViews(entry: Item): Item[] {
@@ -29,8 +30,10 @@ export function EntryCode({ href }: { href: string }) {
   const views = codeViews(entry);
   if (!views.length) return null;
   return (
-    <div className="ml-4 space-y-1">
-      {views.map((v, i) => <ItemView key={i} name="view" item={v} />)}
-    </div>
+    <ZoomFrom.Provider value={`${path}#${id}`}>
+      <div className="ml-4 space-y-1">
+        {views.map((v, i) => <ItemView key={i} name="view" item={v} />)}
+      </div>
+    </ZoomFrom.Provider>
   );
 }

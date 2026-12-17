@@ -15,6 +15,8 @@ export interface PageContextValue {
   collect?: string;
   /** What "copy for Claude" makes references from: a plan's file, or the draft (flannel). */
   copy?: { kind: "plan"; file: string } | { kind: "draft" };
+  /** The repository's web address, from the header's `repository` rel, for a forge link (moquette). */
+  repository?: string;
 }
 
 export const PageContext = createContext<PageContextValue>({ site: "", path: "" });
