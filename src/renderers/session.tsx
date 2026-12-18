@@ -153,7 +153,7 @@ function promptsSaid(prompts: Item[]): string {
   return open ? `${open} ${open === 1 ? "prompt" : "prompts"} open` : "answered";
 }
 
-function DraftOutline({ draft, focus, focusTitle }: { draft: Item; focus: string; focusTitle: string }) {
+function DraftOutline({ draft, focus, focusTitle }: { draft: Item; focus?: string; focusTitle: string }) {
   const { lines, wholePrompts, wholeNotes } = draftLines(draft);
   const intro = all(draft, "intro")[0];
   return (
@@ -186,12 +186,14 @@ function DraftOutline({ draft, focus, focusTitle }: { draft: Item; focus: string
           );
         })}
       </ul>
-      <div className="border-t border-stone-200 pt-2 text-sm">
-        <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-stone-500">Answering the session</p>
-        <ul>
-          <OutlineRow to={lensPath(focus)}>{focusTitle}</OutlineRow>
-        </ul>
-      </div>
+      {focus && (
+        <div className="border-t border-stone-200 pt-2 text-sm">
+          <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-stone-500">Answering the session</p>
+          <ul>
+            <OutlineRow to={lensPath(focus)}>{focusTitle}</OutlineRow>
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
@@ -549,7 +551,7 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
               ? <ViewsFace />
               : face === "questions"
               ? <QuestionsFace />
-              : draft && focus
+              : draft
               ? <DraftOutline draft={draft} focus={focus} focusTitle={lensTitle} />
               : focus && <LensOutline file={focus} />}
           </div>
@@ -779,8 +781,9 @@ function Session({ item }: RendererProps) {
   const draftItem = draft.data && draft.data.status < 400 && draft.data.page.kind === "draft" ? draft.data.page.main : undefined;
   // The views and the questions need no session (grenadine).
   if (face !== "session") return <Panels focus={focus ?? undefined} draft={draftItem} face={face} />;
-  if (!focus) return <Start />;
-  return <Panels focus={focus} draft={draftItem} face={face} />;
+  // A draft is the thing on the table, with a session or without one (tussah).
+  if (!focus && !draftItem) return <Start />;
+  return <Panels focus={focus ?? undefined} draft={draftItem} face={face} />;
 }
 
 register("page:home", { id: "session", label: "the session", component: Session });
