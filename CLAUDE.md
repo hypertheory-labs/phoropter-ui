@@ -38,14 +38,11 @@ work. Read both before other work.
 - **Lenses over landed-plan notes** (phoropter, 2026-12-17): don't build further on notes
   on landed plans; they may go. A lens someone hands you, read and pruned, is the core use.
 - **Notes on a lens** (cheesecloth): `drafts/lenses/<name>.notes.md`, the annotating
-  agreement's form. One member leaves them, the other dissolves them into the lens (a
-  "Drop this." is carried out) and deletes the file. At a session's start, look for any,
-  and list the lenses left from earlier sessions: keep going, fold into a view, or let go,
-  decided in chat (a lens lives for a session; snapshots/lenses.md). A whole-lens note "Drop
-  this lens." from Jeff is carried out then, and said; one from Claude waits for Jeff (fustian).
-  It's a courtesy, not a lock: dissolve a lens's notes before editing it. Dissolving is
-  where the reader pushes back, answers or lets a note go; a note let go is said, in the
-  lens or in chat, never just deleted. "Agreed, do it" lets the note's writer carry it out.
+  agreement's form. How lenses are kept, answered and ended, and what an agent does at a
+  session's start, is `guides/using-phoropter-ui.md` (cretonne): follow it here as any
+  agent would. What's this repository's own: dissolving is where the reader pushes back,
+  answers or lets a note go; a note let go is said, in the lens or in chat, never just
+  deleted; "Agreed, do it" lets the note's writer carry it out.
 - **Only notes and lenses are written,** in `drafts/`, by the annotating agreement
   (`../phoropter/tui/docs/annotating.md`). Never the draft, never a plan.
 

@@ -1,0 +1,46 @@
+# The plans, views and guides, as a site, on GitHub Pages (cretonne), copied from software-center's.
+name: Site
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Site
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # plans name old commits
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      # Straight from GitHub, not Go's proxy: right after a push to phoropter, the proxy can still hand out the version
+      # before it (it did, the first time guides were here).
+      - run: GOPROXY=direct go install github.com/hypertheory-labs/phoropter@latest
+      # No indexer: anchors here are quotes, not symbols.
+      - run: phoropter build --out site
+      # Packaged here, not with actions/upload-pages-artifact: that leaves out .github/, and a plan anchors a file there.
+      - run: tar --dereference --hard-dereference --directory site -cf "$RUNNER_TEMP/artifact.tar" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
+      - id: deploy
+        uses: actions/deploy-pages@v4

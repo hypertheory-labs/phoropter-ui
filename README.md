@@ -17,6 +17,17 @@ and only into that repository's `drafts/`.
 
 ## Running it on a laptop
 
+In the repository you're working in, with phoropter's site running there:
+
+```sh
+cd ~/projects/phoropter-ui && deno install && deno task build   # once, and after pulling
+cd ~/projects/your-repository
+deno run -A ~/projects/phoropter-ui/server/main.ts               # 127.0.0.1:4280, or the next free port
+```
+
+A shell alias makes that one word anywhere. `guides/using-phoropter-ui.md` is how to use
+it, for a person or an agent. To work on the app itself:
+
 ```sh
 git clone <this repository> phoropter-ui
 cd phoropter-ui

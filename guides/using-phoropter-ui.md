@@ -1,0 +1,151 @@
+# Using phoropter-ui
+
+Phoropter is the record: plans, as-builts and views, read-only, kept beside the code,
+worth more as it grows. Phoropter-ui is the workshop where that record gets made. It reads
+phoropter's site as a client and adds what only the work needs: lenses, and the notes a
+pair (a person and an agent, usually) answer each other with. This guide is for whoever
+works with it: a person at the app, or an agent in the repository beside them.
+
+## Running it
+
+It works on one repository at a time: the one it's started in. Phoropter's site has to be
+running there (`phoropter`, and `phoropter url` says where).
+
+```sh
+cd ~/projects/phoropter-ui && deno install && deno task build   # once, and after pulling
+cd ~/projects/your-repository
+deno run -A ~/projects/phoropter-ui/server/main.ts               # 127.0.0.1:4280, or the next free port
+```
+
+Open the address it prints, in a browser. It checks first that it's in a git repository
+and that phoropter's site answers, and says why when it can't start. A shell alias makes it
+one word in any repository. To work on the app itself, `deno task serve` in its own
+directory runs it with Vite; `PHOROPTER_UI_REPO` points either at another repository.
+
+## The home: four kinds of work
+
+The work is four kinds, and the home has a face for each, switched by the words in the
+top bar ("session · views · questions"):
+
+- **A session:** a lens heading somewhere, the focus. Or, when a draft is up, the draft,
+  with the session it answers under it. With no focus and no draft, the home asks one
+  thing: "What do you want to work on?" Your sentence becomes a lens, and the focus.
+- **Views to tend:** every view, last taken first, each with how many entries landed since
+  its take and in which plans. A view far behind is either work waiting or a view nobody
+  holds anymore; its page says what changed, and a retake starts there.
+- **Open questions:** the guesses landed plans left open, under their plans. One can start
+  a session: a lens holding the guess, made the focus.
+
+Panel 1 is an outline: a line per thing, no buttons, taken in at a glance. A line opens to
+the right, where the detail and every button are. Following links keeps opening panels to
+the right; ones that don't fit fold to a spine with their title. "copy this path", in panel
+1's header, copies what's open in words and the address that opens the same panels: paste
+it to the other member and you're looking at the same thing.
+
+## Keys
+
+`space` is the leader (`ctrl+space` in a text box); after a pause, which-key lists what
+follows, and the keys that need no leader. Without a leader, outside a text box:
+
+- `j`/`k` move between entries in the current panel; `h`/`l` move between panels.
+- `enter` goes in: a line opens to the right; on code, the code opens in its file (the
+  overlay, "enhance"), and `esc` comes back to the same place.
+- `backspace` closes the current panel.
+- **Holding shift** looks at what a link names (the one under the pointer, or the first in
+  the entry under the cursor) over the panels; let go and it's gone, with nothing opened.
+  `shift+a`, while looking, brings it into the session. Never in a text box.
+
+With the leader: `e` the library, `F` change the focus, `s`/`v`/`q` the faces (in a session,
+`v` and `q` open the library on views or questions, to bring things in), `z` enhance, `n`
+note, `x` drop, `y` copy for the other member, `r` refresh, `h` home.
+
+## The library
+
+`space e`. Out of a session it lists the lenses: picking one is the job. In a session it
+lists the views, and never the lenses; changing the focus is its own act (`space F`: "It
+ends the session you're in"). `enter` on a view unfolds its evidence; `a` brings in the
+whole view, or one piece of its evidence, which brings its view along so it lands under
+it. `o` opens any row to the right. Prefixes narrow it: `@` views, `?` open questions, `#`
+code by path; plain words find plans, entries, views and files.
+
+## Lenses
+
+A lens is the pair's whiteboard for one session, never testimony. It lives in
+`drafts/lenses/<name>.md`, which isn't in git: nobody else ever sees it, and phoropter
+doesn't read it.
+
+```markdown
+---
+repository: 52f3fb6
+---
+
+# How a lens ends
+
+Heading (Jeff and Claude): what a lens holds, how it ends, and who said what in it.
+
+- `plans/2026-12-18-tussah.md › Holding shift looks at what a link names, and letting go puts it away`
+  Why it's here: the note under an item is its why.
+- `snapshots/lenses.md`
+- `snapshots/lens-schema.md` (new)
+- `server/lensesApi.ts`
+
+Noticed (Claude): a paragraph after the items, its label a chip in the app.
+```
+
+- **Its first paragraph is where it's heading.** "New lens" and the home's question ask for
+  it.
+- **An item is a reference:** an entry (`plans/<file>.md › <title as written>`), a whole
+  plan, a view (`snapshots/<name>.md`), or a file. `(new)` after a view's reference is a
+  view not taken yet; the items written after it are its evidence.
+- **Every item carries a why,** the indented note under it. One without shows "no why", and
+  the other member can ask: "Why is this here?"
+- **The app arranges it by view:** working within (the views it names, each with the items
+  its evidence holds), views to take, the bucket (what no view holds: noise to drop, an
+  anchor too weak to land, or evidence for a view nobody has taken), and the views it only
+  touches. The bucket is the gap a draft is about.
+- **One lens is the focus:** `drafts/lenses/focus.md`, a symlink to it. One, replaced, never
+  a list.
+
+### Nothing changes behind anyone's back
+
+Whoever built a lens builds on it. The other member answers with notes beside it, in
+`drafts/lenses/<name>.notes.md`, in the
+[annotating agreement](https://github.com/JeffryGonzalez/annotations.nvim)'s form: a note on
+an item or a paragraph, "Drop this.", "Why is this here?", or a labeled note on the whole
+lens. The builder reads them, pushes back, answers or carries them out, and deletes the
+file. It's a courtesy, not a lock: dissolve a lens's notes before editing it.
+
+### How a lens ends
+
+A lens lives for a session. When the session ends, in a plan, a view taken or retaken, or
+nothing, what's worth keeping goes into a view, a plan or a guide, or into your own notes,
+and the lens goes. "Drop this lens." is a note on the whole lens: the lens leaves the
+asker's library at once, and goes between sessions, never mid-session. "set the focus down"
+ends the session and keeps the lens.
+
+## Answering a draft
+
+The draft is the agent's proposal, answering the session. Panel 1 shows it as an outline:
+each entry with its prompts and notes. An entry opens to the right, where you note it,
+answer or skip its prompts (skip means its fallback stands), or bring it into a lens.
+Holding shift over what it cites looks without losing your place.
+
+## For an agent working with it
+
+- **At a session's start,** look for `drafts/lenses/*.notes.md` and answer them, and list
+  the lenses left from earlier sessions: keep going, fold into a view, or let go, decided
+  with the person, never alone. Carry out a "Drop this lens." the person left.
+- **Write lenses through the files,** in the format above; a lens you hand over carries a
+  why on every item. Answer someone else's lens with notes beside it, never inside it.
+- **Read the ground before drafting:** open a draft with what it stands on (the views its
+  anchors reach, how far behind, any Against near what it touches) and what it moves. In
+  an as-built, say what the ground turned out to be.
+- **Sign as yourself.** The app signs a note with the name in its settings, the person's;
+  until it signs for an agent, write your notes to the file directly, signed as you.
+
+## What it writes
+
+In the repository, only `drafts/`: notes, lenses and the focus link, and never a draft, a
+plan or git; outside it, its own settings file. It reads git without changing it. Every
+write comes from its own page, on loopback. A page's markup never runs. It deletes no
+lens: a lens goes by hand. `snapshots/writes-and-trust.md` is the view this rests on.
