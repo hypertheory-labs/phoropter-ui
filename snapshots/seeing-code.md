@@ -1,18 +1,20 @@
 ---
-at: bd03549
+at: f126ed0
 ---
 
 # Seeing where code stands
 
-**View (Jeff and Claude, from the plans, the lens "where does code fit" and the conversation that shaped them; retaken after Jeff read it, after sendal, and after a day of panels, matelasse to fustian):**
+**View (Jeff and Claude, from the plans, the lens "where does code fit" and the conversation that shaped them; retaken after Jeff read it, after sendal, after a day of panels, matelasse to fustian, and after organza, by Claude on Jeff's "I totally trust you if you want to retake any views", not yet read by Jeff):**
 code and the decisions on it are reached from each other, never through a file tree:
 decisions first, by name when you know where you're going. From a decision, a lens or a
-view, you reach its code as it is now: dug into to the right, a panel at a time, or looked
-at with shift held, without moving at all. From code, by selecting lines, you reach every
+view, you reach its code as it is now: a lens's item to its right, and anything past it
+weighed in a sheet over the session, a step at a time, or looked at with shift held,
+without moving at all. From code, by selecting lines, you reach every
 decision standing on them, with its reason and when its work began and landed. A file
 you can name is a `#` away, with no folders to browse, and can be a lens's item. Everything phoropter says is shared ground, read by both of the pair.
-The file itself is the app's own reading of git, an overlay you visit, the whole of it at
-a glance; nothing there is written, and what comes back is plain references.
+The file itself is the app's own reading of git, weighed in the same sheet as everything
+else, wide and dark inside, the whole of it at a glance; nothing there is written, and what
+comes back is plain references.
 
 Read this when a change touches how code is shown or reached: a file tree or a search by
 name, an editor link, hover notes, a diff, play. Or when someone says "I'm no longer in
@@ -28,7 +30,9 @@ and Jeff clicked through all of it ("this is incredible", and of the overview,
 roads: `enter` on code evidence opens the overlay and `esc` comes back to the same place,
 and the held look shows a cited decision, code and all, over whatever you're answering.
 Jeff on `enter`: "I *think* that's good but something feels a little off ... leave it as
-is." What it doesn't settle: it has been used on one young repository, by one person, for
+is." Organza then put enhance in the one sheet everything weighed shares, over the same
+dimmed ground, and made `esc` step back everywhere; whether that was what felt off, nobody
+has said. What it doesn't settle: it has been used on one young repository, by one person, for
 two days; it shows code only as well as the anchors pin it, and
 selecting lines showed how badly that can go (see Against); and another project's site
 gets only a link to its forge.
@@ -55,6 +59,9 @@ not. haha").
     The crossing, visible: an overlay, framed as elsewhere, "the app's reading of git,
     nobody's claim". It works from a draft's page too, on code the draft hasn't changed yet.
 - `plans/2026-12-17-charmeuse.as-built.md › Enhance only where there's code`
+- `plans/2026-12-18-organza.md › Enhance is the same sheet over the same ground, wide for code`
+    The crossing, made the same as every other: code is weighed, not shaped, so it's raised
+    over the lens like the draft and the library's rows.
 - `plans/2026-12-17-moquette.md › The app's server reads the file from git, for the local site only`
     Against: another project's site has no checkout here, so its "enhance" is a link to its
     forge at that commit, with no margin and no timeline.
@@ -64,6 +71,8 @@ not. haha").
     page; `server/guards_test.ts` tries all three.
 - `plans/2026-12-17-moquette.md › A cart, and what leaves the overlay is plain references`
     Exploring isn't writing: "I don't want some half-baked thing ending up in drafts".
+    Organza declined folding "take" into the sheet's `a`, so code still comes back by its own
+    verb, through the cart.
 - `plans/2026-12-17-moquette.md › Taken entries become a lens's items, taken lines labeled prose after them`
     Against: a lens line can name a file now (matelasse), but not lines, so lines brought
     back are still prose, unresolved and unchecked. Jeff skipped the question: "I don't
@@ -84,7 +93,11 @@ not. haha").
     "it's still *there*, so we don't need everything here" (Jeff).
 - `plans/2026-12-18-marocain.md › Keys move between panels Niri's way, and one table lists them`
     Digging in, by keys: `enter` goes in, to the right or, on code, into the overlay;
-    `backspace` comes back. Something in it "feels a little off" to Jeff, not yet named.
+    `backspace` comes back, and since organza `esc` steps back out of whatever's weighed.
+    Something in it "feels a little off" to Jeff, not yet named.
+- `plans/2026-12-18-organza.md › A link followed out of the lens's item is weighed, with a trail in the sheet`
+    Digging in past the lens's item is no longer more panels to the right: a sheet, its
+    trail in the address.
 - `plans/2026-12-18-tussah.md › Holding shift looks at what a link names, and letting go puts it away`
     The other way to reach code: a look that leaves no trace, for following what a draft
     cites (Jeff: "the *most likely* use would be me following things *you* reference").

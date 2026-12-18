@@ -1,15 +1,17 @@
 ---
-at: cea1ab1
+at: f126ed0
 ---
 
 # The workshop where the record gets made
 
-**View (Jeff and Claude, from the lens "what is the app for", Jeff's morning after sleeping on it, and the plans; written by Claude, read by Jeff, retaken after gardening the two views it contradicted, after matelasse built the session, and from the views face nine entries later, at Jeff's "are we standing on solid ground here?"):**
+**View (Jeff and Claude, from the lens "what is the app for", Jeff's morning after sleeping on it, and the plans; written by Claude, read by Jeff, retaken after gardening the two views it contradicted, after matelasse built the session, from the views face nine entries later, at Jeff's "are we standing on solid ground here?", and after organza, by Claude on Jeff's "I totally trust you if you want to retake any views", not yet read by Jeff):**
 phoropter is the record: read-only, kept beside the code, worth more as it grows.
 Phoropter-ui is the workshop where that record gets made, and it owns what only the
 workshop needs: lenses, and the notes the pair answer each other with. The work is four
-kinds, and the home has a face for each: a session (a lens heading somewhere, or the draft
-that answers it), the views to tend, and the questions to sort. Everything else is the
+kinds, and the home has a face for each: a session (a lens heading somewhere, and the draft
+that answers it), the views to tend, and the questions to sort. In a session, the lens is
+what you're shaping, the ground; everything put in front of you to weigh (the record, code,
+the draft) is raised over it, and you step back to the lens. Everything else is the
 library, surveyed and brought in. A session ends in one of three ways: a plan, when the
 code changes or use answers what was guessed; a view taken or retaken, when the pair's
 understanding does; or nothing, the lens let go. Whatever it ends in is grounded only when
@@ -25,7 +27,11 @@ and no plan.
 How sure we are: the direction, fairly well now. One day of use on 2026-12-18: five
 sessions begun from the home and ended, four in plans (tussah, grenadine, pique, fustian)
 and one let go (a showboat), and two retakes done in conversation, the lenses view's and
-this one's. The shape is Jeff's, from using it: the faces came from "I don't have that list
+this one's. Then a second day's session, with a fresh instance of Claude, ended in a plan
+(organza) after a scratch build Jeff used, and said so: its lens, "ui refinements", let go
+once the plan landed. Its "doing stuff" and "looking at stuff" became shaping and weighing
+when the old words sorted the draft wrong (Jeff: "the draft itself seems like a 'raised'
+thing to me"). The shape is Jeff's, from using it: the faces came from "I don't have that list
 of snapshots/views sitting in front of me any longer", and pique came from a lens he
 started on the questions face. Views have been retaken, never split or merged. Jeff, on view gardening without drafts or
 plans: "just shared understanding (could be off... we'll see)". And on what views are
@@ -41,10 +47,11 @@ end which of the three ways it ended; one that wants a fourth moves this view. A
 split or merge of views, done in conversation. The compost found its place: Jeff's own
 junk drawer, outside `drafts/` and outside git.
 
-What it's for: matelasse, marocain, tussah, grenadine and fustian rest on it, and what
+What it's for: matelasse, marocain, tussah, grenadine, fustian and organza rest on it, and what
 comes after them: who signs what Claude writes, and another project's views as evidence. Phoropter wonders whether a repository's default view is its
 first plan folded with its revisits; here that's gauze, and this view may be what gauze's
-next revisit says.
+next revisit says. Shaping and weighing may want a view of its own; if it gets one, this
+view cites it and keeps only the line.
 
 - `` plans/2026-12-13-cambric.md › The server writes notes and lenses, and only into `drafts/` ``
     The workshop writes only its own material, and never the record.
@@ -70,10 +77,20 @@ next revisit says.
 - `` plans/2026-12-18-matelasse.md › The app reads lenses from `drafts/lenses/` itself, never from phoropter's lens pages ``
     The workshop owning its material, in code.
 - `plans/2026-12-18-matelasse.md › Panel 0 is the library, an overlay, the explorer grown`
+- `plans/2026-12-18-organza.md › The library is a palette in the middle, over the same ground`
+    Surveyed over the session, not beside it: the lens stays in view, dimmed.
+- `plans/2026-12-18-organza.md › The ground is what you're shaping; what you weigh is raised over it`
+    The line between the lens and everything else, named, and drawn on the screen.
 - `plans/2026-12-18-grenadine.md › Panel 1 has three faces: the session, the views, the questions`
     Four kinds of work, a face for each: the views and the questions need no session.
 - `plans/2026-12-18-tussah.md › With a draft up, panel 1 is the draft as an outline`
-    The draft, "the 'almost final step' coming out of a lens" (Jeff), on the session's face.
+    The draft, "the 'almost final step' coming out of a lens" (Jeff), on the session's face,
+    in panel 1. Against, and moved: it displaced the lens it answers.
+- `plans/2026-12-18-organza.md › Panel 1 is the lens, always; a draft is weighed, raised, and the lens says one is up`
+    The draft is weighed, not shaped, so it's raised over the session it answers; "A draft
+    answers this" on the lens was "a huge win" (Jeff).
+- `plans/2026-12-18-organza.md › "fallback's good" replaces "skip", and the outline shows the question was attended to`
+    Silence still means proceed, but the person can see what they attended to.
 - `plans/2026-12-18-pique.md`
     A session that ended in a plan with no code: twelve guesses answered by use. Why "a
     plan" here means the code changes or use answers what was guessed, and why grounding
