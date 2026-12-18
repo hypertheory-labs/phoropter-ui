@@ -25,7 +25,7 @@ export interface PageContextValue {
  * Inside a panel of the session (matelasse), a link on the same site opens a panel to the
  * right instead of leaving the session. `open` takes the page's path on the site.
  */
-export const PanelContext = createContext<{ open: (path: string) => void } | undefined>(undefined);
+export const PanelContext = createContext<{ open: (path: string) => void; next?: string } | undefined>(undefined);
 
 export const PageContext = createContext<PageContextValue>({ site: "", path: "" });
 

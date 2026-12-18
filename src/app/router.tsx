@@ -16,6 +16,7 @@ import { PageView } from "./PageView.tsx";
 import { ThemeToggle } from "./theme.tsx";
 import { RefreshButton } from "./refresh.tsx";
 import { KeysProvider } from "./keys.tsx";
+import { NewLensButton, SiteLinks } from "../renderers/session.tsx";
 
 /** A site tab remembers where it was, so switching tabs doesn't lose your place. */
 const lastPath = new Map<string, string>();
@@ -37,14 +38,16 @@ function Shell() {
     <KeysProvider>
     <div className="min-h-screen bg-stone-50 text-stone-900">
       <header className="sticky top-0 z-20 flex items-end gap-1 border-b border-stone-300 bg-stone-100 px-2 pt-2">
-        <Link
-          to="/s/$site/$"
-          params={{ site: current ?? data?.sites[0]?.id ?? "local", _splat: "" }}
+        {/* phoropter's own site, as it serves it, in a tab of its own; the site's tab is home (Jeff). */}
+        <a
+          href={data?.sites.find((s) => s.id === current)?.url ?? data?.sites[0]?.url}
+          target="_blank"
+          rel="noreferrer"
           className="mr-2 pb-1.5 text-sm font-semibold text-stone-500 hover:text-stone-800"
-          title="Home"
+          title="phoropter's own site, in a new tab"
         >
-          phoropter
-        </Link>
+          phoropter ↗
+        </a>
         {data?.sites.map((site) => (
           <Link
             key={site.id}
@@ -68,7 +71,9 @@ function Shell() {
             No site for {data.repo}: {data.localProblem}. Run <code>phoropter</code> there.
           </span>
         )}
-        <span className="ml-auto">
+        <span className="ml-auto flex items-baseline gap-3">
+          {current && <SiteLinks site={current} />}
+          {current && data?.sites.find((s) => s.id === current)?.local && <NewLensButton />}
           <RefreshButton />
           <ThemeToggle />
         </span>

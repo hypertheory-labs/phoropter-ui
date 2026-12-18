@@ -233,6 +233,8 @@ export interface LensItemText {
   line: number;
   /** The indented lines under it, dedented: markdown. */
   note: string;
+  /** Marked "(new)" after its reference: a view not taken yet, as phoropter says of a file the work will make. */
+  isNew: boolean;
 }
 
 export interface LensText {
@@ -269,6 +271,7 @@ export function parseLens(text: string): LensText {
       nth: p.place.nth,
       line: p.start + 1,
       note: dedent(lines.slice(p.start + 1, p.end)),
+      isNew: /^[-*] (`+).*?\1\s*\(new\)/.test(lines[p.start]),
     });
   }
   const intro: string[] = [];

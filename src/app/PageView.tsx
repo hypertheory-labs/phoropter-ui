@@ -55,6 +55,18 @@ export function PageView({ site, path }: { site: string; path: string }) {
     .filter((l) => !l.rel.includes("profile") || l.rel.length > 1)
     .filter((l, i, all) => all.findIndex((m) => where(m.href) === where(l.href)) === i);
 
+  // The session (matelasse) is the whole screen: the top bar carries the site's links.
+  if (local && page.kind === "home" && page.main) {
+    return (
+      <PageContext.Provider value={contextFor(site, path, page, local)}>
+        <div className="px-6">
+          <PageBody page={page} />
+        </div>
+        <Zoom />
+      </PageContext.Provider>
+    );
+  }
+
   return (
     <PageContext.Provider value={contextFor(site, path, page, local)}>
       <div className="space-y-4 p-6">

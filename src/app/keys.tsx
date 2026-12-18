@@ -38,7 +38,28 @@ interface Keys {
   /** The lens whose page is open, for the explorer's `a`. */
   openLens: string | undefined;
   setOpenLens(file: string | undefined): void;
+  /** The session's panels, while they're on the screen (matelasse): `h`/`l` and `backspace`. */
+  setPanels(panels: Panels | undefined): void;
 }
+
+/** What the session's panels do for keys, Niri's way: a row of columns, one current. */
+export interface Panels {
+  move(d: 1 | -1): void;
+  /** Closes the current panel and those past it; false at panel 1. */
+  close(): boolean;
+}
+
+/**
+ * The keys that need no leader, in one table: what the which-key popup lists, and what a
+ * later settings file would rebind. Outside a text box only.
+ */
+export const motions: { key: string; label: string }[] = [
+  { key: "j / k", label: "next / previous entry, in the current panel" },
+  { key: "h / l", label: "the panel to the left / right" },
+  { key: "enter", label: "go in: open it to the right, or its code in the overlay" },
+  { key: "backspace", label: "close this panel" },
+  { key: "space", label: "the leader: the keys below" },
+];
 
 const KeysContext = createContext<Keys | undefined>(undefined);
 
@@ -52,7 +73,9 @@ const typing = (el: Element | null) =>
   !!el && (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement || el instanceof HTMLSelectElement ||
     (el as HTMLElement).isContentEditable);
 
-const blocks = () => Array.from(document.querySelectorAll<HTMLElement>("[data-entry-block]"));
+/** Where `j`/`k` move: the current panel's entries, when the session's panels are up, else the page's. */
+const scope = (): ParentNode => document.querySelector("[data-panel-current]") ?? document;
+const blocks = () => Array.from(scope().querySelectorAll<HTMLElement>("[data-entry-block]"));
 
 /** The entry `j`/`k` chose (shantung), kept until a new page. */
 let cursor: HTMLElement | undefined;
@@ -62,13 +85,22 @@ function setCursor(el: HTMLElement | undefined) {
   cursor = el;
   if (!el) return;
   el.classList.add("key-cursor");
+  // In a panel, only the panel scrolls: the row of panels stays where it is.
+  const pane = el.closest<HTMLElement>("[data-panel-scroll]");
+  if (pane) {
+    const top = el.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    if (top < 16 || top > pane.clientHeight - 48) pane.scrollBy({ top: top - 48, behavior: "smooth" });
+    return;
+  }
   scrollTo({ top: el.getBoundingClientRect().top + scrollY - 56, behavior: "smooth" });
 }
 
 /** What a key acts on: the cursor, or with none, the entry at the top of the screen. */
 function currentBlock(): HTMLElement | undefined {
-  if (cursor?.isConnected) return cursor;
-  return blocks().find((b) => b.getBoundingClientRect().bottom > 72);
+  if (cursor?.isConnected && scope().contains(cursor)) return cursor;
+  const pane = document.querySelector("[data-panel-current] [data-panel-scroll]");
+  const edge = pane ? pane.getBoundingClientRect().top : 72;
+  return blocks().find((b) => b.getBoundingClientRect().bottom > edge);
 }
 
 /** `j`/`k`: the next or the previous entry. */
@@ -76,6 +108,7 @@ function step(d: 1 | -1) {
   const all = blocks();
   if (!all.length) return;
   const from = cursor?.isConnected ? all.indexOf(cursor) : -1;
+  if (from < 0 && document.querySelector("[data-panel-current]")) return setCursor(all[d > 0 ? 0 : all.length - 1]);
   const top = all.indexOf(currentBlock()!);
   const next = from < 0 ? Math.max(0, d > 0 ? top : top - 1) : from + d;
   setCursor(all[Math.max(0, Math.min(all.length - 1, next))]);
@@ -96,6 +129,10 @@ export function KeysProvider({ children }: { children: ReactNode }) {
   const [explorerOpen, setExplorerOpen] = useState(false);
   const [editor, setEditor] = useState<Editor | undefined>();
   const [openLens, setOpenLens] = useState<string | undefined>();
+  const panels = useRef<Panels | undefined>(undefined);
+  const setPanels = useCallback((p: Panels | undefined) => {
+    panels.current = p;
+  }, []);
   const [pending, setPending] = useState<{ insert: boolean } | undefined>();
   const [showWhichKey, setShowWhichKey] = useState(false);
   const outlined = useRef<HTMLElement | undefined>(undefined);
@@ -193,9 +230,42 @@ export function KeysProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (explorerOpen) return; // the explorer has its own keys
-      if (!inBox && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "j" || e.key === "k")) {
+      const bare = !inBox && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+      if (bare && (e.key === "j" || e.key === "k")) {
         e.preventDefault();
         step(e.key === "j" ? 1 : -1);
+        return;
+      }
+      // The session's panels (matelasse, Niri's keys): h/l between them, enter opens the
+      // entry to the right, backspace closes the panel.
+      if (bare && panels.current && (e.key === "h" || e.key === "l")) {
+        e.preventDefault();
+        setCursor(undefined);
+        panels.current.move(e.key === "l" ? 1 : -1);
+        return;
+      }
+      // enter goes in: the row opens to the right; code opens in the overlay, above the
+      // panels, and esc comes back to the same cursor; else the entry's own link opens.
+      if (bare && panels.current && e.key === "Enter" && cursor?.isConnected) {
+        if (press("open")) {
+          e.preventDefault();
+          setCursor(undefined);
+        } else if (press("zoom")) {
+          e.preventDefault();
+        } else {
+          const link = cursor.querySelector<HTMLElement>("a[href]");
+          if (link) {
+            e.preventDefault();
+            link.click();
+            setCursor(undefined);
+          }
+        }
+        return;
+      }
+      if (bare && panels.current && e.key === "Backspace") {
+        e.preventDefault();
+        setCursor(undefined);
+        panels.current.close();
         return;
       }
       const leader = inBox
@@ -221,7 +291,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
   const offered = bindings.filter((b) => (!pending?.insert || b.insert) && (!b.when || b.when()));
 
   return (
-    <KeysContext.Provider value={{ explorerOpen, setExplorerOpen, editor, setEditor, openLens, setOpenLens }}>
+    <KeysContext.Provider value={{ explorerOpen, setExplorerOpen, editor, setEditor, openLens, setOpenLens, setPanels }}>
       {children}
       {pending && showWhichKey && (
         <div className="fixed bottom-4 right-4 z-50 w-72 rounded-lg border border-stone-300 bg-white p-3 shadow-xl">
@@ -236,9 +306,12 @@ export function KeysProvider({ children }: { children: ReactNode }) {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-stone-400">
-            {pending.insert ? "esc closes" : "j/k move between entries · esc closes"}
-          </p>
+          {pending.insert ? <p className="mt-2 text-xs text-stone-400">esc closes</p> : (
+            <ul className="mt-2 space-y-0.5 border-t border-stone-200 pt-2 text-xs text-stone-400">
+              {motions.map((m) => <li key={m.key}><kbd className="font-mono">{m.key}</kbd> {m.label}</li>)}
+              <li>esc closes</li>
+            </ul>
+          )}
         </div>
       )}
       {explorerOpen && <Explorer site={site} onClose={() => setExplorerOpen(false)} />}

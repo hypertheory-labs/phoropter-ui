@@ -31,6 +31,8 @@
 .renderer-switch { opacity: 0; }
 [data-item]:hover:not(:has([data-item]:hover)) > .renderer-switch,
 .renderer-switch:focus { opacity: 1; }
+/* The session is the whole screen (matelasse): its own switch would sit on the trail. */
+[data-prop="page:home"] > .renderer-switch { display: none; }
 
 /* Dark mode (velveteen): every scale flipped end to end, so each component goes dark
    with no change to it. Tune colors here. */
