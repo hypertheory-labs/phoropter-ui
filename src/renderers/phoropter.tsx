@@ -301,10 +301,31 @@ register("plan", { id: "row", label: "row", component: PlanRow });
 const docFacts = ["name", "date", "added", "base", "head", "file", "asBuilt", "plan", "revisits", "revisitedBy", "notesSha256", "annotates", "cart"];
 const docShown = ["title", "intro", "entry", "prompt", "annotation", ...docFacts];
 
-function PlanPage({ item }: RendererProps) {
-  const body = item.values.filter((v): v is Extract<Value, { kind: "item" }> =>
+/** A plan's or a draft's body, in document order: entries, the prompts after them, the notes quoting them. */
+export function bodyOf(item: Item): Extract<Value, { kind: "item" }>[] {
+  return item.values.filter((v): v is Extract<Value, { kind: "item" }> =>
     v.kind === "item" && ["entry", "prompt", "annotation"].includes(v.name)
   );
+}
+
+/** One part of the body: an entry, or prompts and notes, with an entry's own actions. */
+export function BodyPart({ v }: { v: Extract<Value, { kind: "item" }> }) {
+  return (
+    <div className="space-y-1" {...(v.name === "entry" ? { "data-entry-block": "" } : {})}>
+      <ItemView name={v.name} item={v.item} />
+      {v.name === "entry" && (
+        <div className="flex flex-wrap items-start gap-2">
+          <NoteAction entry={v.item} />
+          <LensAction entry={v.item} />
+          <CopyAction entry={v.item} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PlanPage({ item }: RendererProps) {
+  const body = bodyOf(item);
   return (
     <article className="space-y-4">
       <header className="space-y-2">
@@ -328,18 +349,7 @@ function PlanPage({ item }: RendererProps) {
       </header>
       {/* In document order: a prompt follows its entry, a note the entry it quotes. */}
       <div className="max-w-4xl space-y-3">
-        {body.map((v, i) => (
-          <div key={i} className="space-y-1" {...(v.name === "entry" ? { "data-entry-block": "" } : {})}>
-            <ItemView name={v.name} item={v.item} />
-            {v.name === "entry" && (
-              <div className="flex flex-wrap items-start gap-2">
-                <NoteAction entry={v.item} />
-                <LensAction entry={v.item} />
-                <CopyAction entry={v.item} />
-              </div>
-            )}
-          </div>
-        ))}
+        {body.map((v, i) => <BodyPart key={i} v={v} />)}
       </div>
       <Leftovers item={item} shown={docShown} />
     </article>

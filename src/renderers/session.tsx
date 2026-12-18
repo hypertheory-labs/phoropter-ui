@@ -11,7 +11,7 @@ import { pageQuery } from "../app/api.ts";
 import { HyperLink, PageContext, PanelContext, usePageContext } from "../app/links.tsx";
 import { contextFor, PageBody } from "../app/PageView.tsx";
 import { useKeys } from "../app/keys.tsx";
-import { has, type Item, items, text } from "../microdata/microdata.ts";
+import { all, has, type Item, items, text } from "../microdata/microdata.ts";
 import { resolvePath } from "../lens/resolve.ts";
 import { GenericItem } from "./generic.tsx";
 import {
@@ -20,7 +20,10 @@ import {
   LensOutline,
   lensPath,
   LensView,
+  kindStyle,
   NewLens,
+  OutlineRow,
+  smallChip,
   parseItemPanel,
   parseTouchesPanel,
   post,
@@ -30,6 +33,9 @@ import {
 } from "./lenses.tsx";
 import { register, type RendererProps } from "./registry.tsx";
 import { CopyAction } from "./copy.tsx";
+import { bodyOf, BodyPart } from "./phoropter.tsx";
+import { ItemView } from "./registry.tsx";
+import { SafeHtml } from "../app/SafeHtml.tsx";
 
 const button = "rounded border border-stone-300 bg-white px-2 py-0.5 text-xs text-stone-600 hover:bg-stone-100";
 const primary = "rounded bg-stone-800 px-2 py-0.5 text-xs text-white hover:bg-stone-700 disabled:opacity-50";
@@ -111,24 +117,200 @@ function Start() {
   );
 }
 
-// the draft, leading panel 1
+// the draft (tussah): with one up, panel 1 is its outline, each entry answered to the right
 
-function DraftCard({ draft }: { draft: Item }) {
-  const prompts = items(draft, "prompt");
+/** A draft entry's panel address: `@draft/<entry id>`. */
+const draftEntryPath = (id: string) => `@draft/${id}`;
+const parseDraftEntry = (path: string) => /^@draft\/(.+)$/.exec(path)?.[1];
+
+interface DraftLine {
+  entry: Item;
+  prompts: Item[];
+  notes: number;
+}
+
+/** The draft's entries, each with the prompts after it and how many notes quote it. */
+function draftLines(draft: Item): { lines: DraftLine[]; wholePrompts: Item[]; wholeNotes: number } {
+  const lines: DraftLine[] = [];
+  const wholePrompts: Item[] = [];
+  let wholeNotes = 0;
+  for (const v of bodyOf(draft)) {
+    const last = lines[lines.length - 1];
+    if (v.name === "entry") lines.push({ entry: v.item, prompts: [], notes: 0 });
+    else if (v.name === "prompt") (last ? last.prompts : wholePrompts).push(v.item);
+    else if (last) last.notes++;
+    else wholeNotes++;
+  }
+  return { lines, wholePrompts, wholeNotes };
+}
+
+function promptsSaid(prompts: Item[]): string {
+  if (!prompts.length) return "";
   const open = prompts.filter((p) => !has(p, "answer")).length;
-  const notes = items(draft, "annotation").length;
+  return open ? `${open} ${open === 1 ? "prompt" : "prompts"} open` : "answered";
+}
+
+function DraftOutline({ draft, focus, focusTitle }: { draft: Item; focus: string; focusTitle: string }) {
+  const { lines, wholePrompts, wholeNotes } = draftLines(draft);
+  const intro = all(draft, "intro")[0];
   return (
-    <section className="space-y-1 rounded-lg border border-amber-300 bg-amber-50/50 p-3">
-      <p className={heading}>The draft: the agent's proposal, answering the session</p>
-      <HyperLink href="draft/" className="block text-lg font-semibold text-sky-800 hover:underline">
-        {text(draft, "title")}
-      </HyperLink>
-      <p className="text-sm text-stone-600">
-        {prompts.length === 0 ? "No prompts" : open === 0 ? "Every prompt answered" : `${open} of ${prompts.length} prompts open`}
-        {" · "}
-        {notes === 0 ? "no notes yet" : `${notes} ${notes === 1 ? "note" : "notes"} from you`}
-      </p>
-    </section>
+    <div className="space-y-4">
+      <p className={heading}>The draft: the agent's proposal, waiting on you</p>
+      <ul>
+        <OutlineRow to="draft/">
+          <span className="text-xl font-semibold">{text(draft, "title")}</span>
+          {(wholePrompts.length > 0 || wholeNotes > 0) && (
+            <span className="ml-2 text-xs text-stone-500">
+              {[promptsSaid(wholePrompts), wholeNotes ? `${wholeNotes} on the whole` : ""].filter(Boolean).join(" · ")}
+            </span>
+          )}
+        </OutlineRow>
+      </ul>
+      {intro && <SafeHtml element={intro.element} className="line-clamp-4 text-stone-700" />}
+      <ul className="text-sm">
+        {lines.map(({ entry, prompts, notes }) => {
+          const kind = text(entry, "kind") ?? "";
+          const said = [promptsSaid(prompts), notes ? `${notes} ${notes === 1 ? "note" : "notes"}` : ""].filter(Boolean).join(" · ");
+          return (
+            <OutlineRow
+              key={entry.element.id}
+              to={draftEntryPath(entry.element.id)}
+              chip={smallChip(kind, kindStyle[kind] ?? "bg-stone-100")}
+              hint={said}
+            >
+              {text(entry, "title")}
+            </OutlineRow>
+          );
+        })}
+      </ul>
+      <div className="border-t border-stone-200 pt-2 text-sm">
+        <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-stone-500">Answering the session</p>
+        <ul>
+          <OutlineRow to={lensPath(focus)}>{focusTitle}</OutlineRow>
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** One entry of the draft, answered: the entry, its prompts and the notes on it, as the draft's page draws them. */
+function DraftEntryPanel({ site, id }: { site: string; id: string }) {
+  const q = useQuery({ ...pageQuery(site, "draft/"), retry: false });
+  if (q.isPending) return <p className="text-sm text-stone-500">Reading the draft…</p>;
+  const page = q.data?.page;
+  if (!page?.main || page.kind !== "draft") return <p className="text-sm text-stone-500">There's no draft now.</p>;
+  const body = bodyOf(page.main);
+  const at = body.findIndex((v) => v.name === "entry" && v.item.element.id === id);
+  if (at < 0) return <p className="text-sm text-rose-700">That entry isn't in the draft anymore.</p>;
+  const end = body.findIndex((v, i) => i > at && v.name === "entry");
+  const part = body.slice(at, end < 0 ? body.length : end);
+  return (
+    <PageContext.Provider value={contextFor(site, "draft/", page, true)}>
+      <div className="space-y-3">
+        <p className="text-xs text-stone-500">
+          In the draft, <HyperLink href="/draft/" className="text-sky-800 hover:underline">{text(page.main, "title")}</HyperLink>:
+        </p>
+        {part.map((v, i) => <BodyPart key={i} v={v} />)}
+      </div>
+    </PageContext.Provider>
+  );
+}
+
+// the held look (tussah): while shift is held, what a link names, over the panels; let go and it's gone
+
+/** The link a look is of: the one under the pointer, else the first link of the entry under the cursor. */
+function lookTarget(pointer: { x: number; y: number } | undefined): HTMLAnchorElement | undefined {
+  const under = pointer && document.elementFromPoint(pointer.x, pointer.y)?.closest<HTMLAnchorElement>("a[href]");
+  if (under) return under;
+  return document.querySelector<HTMLAnchorElement>(".key-cursor a[href]") ?? undefined;
+}
+
+function useHeldLook(site: string): string | undefined {
+  const [looking, setLooking] = useState<string | undefined>();
+  const pointer = useRef<{ x: number; y: number } | undefined>(undefined);
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      pointer.current = { x: e.clientX, y: e.clientY };
+    };
+    const onDown = (e: KeyboardEvent) => {
+      if (e.key !== "Shift" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = document.activeElement;
+      // A capital letter in a note is never a look.
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement | null)?.isContentEditable) return;
+      if (document.querySelector("[data-zoom]")) return;
+      const a = lookTarget(pointer.current);
+      const href = a?.getAttribute("href") ?? "";
+      const onSite = `/s/${site}/`;
+      if (href.startsWith(onSite)) setLooking(href.slice(onSite.length));
+    };
+    const onUp = (e: KeyboardEvent) => {
+      if (e.key === "Shift") setLooking(undefined);
+    };
+    const away = () => setLooking(undefined);
+    addEventListener("mousemove", onMove);
+    addEventListener("keydown", onDown);
+    addEventListener("keyup", onUp);
+    addEventListener("blur", away);
+    return () => {
+      removeEventListener("mousemove", onMove);
+      removeEventListener("keydown", onDown);
+      removeEventListener("keyup", onUp);
+      removeEventListener("blur", away);
+    };
+  }, [site]);
+  return looking;
+}
+
+/** What a look shows: the page, scrolled to what the link names; shift+a brings it into the session. */
+function Look({ site, path, focus }: { site: string; path: string; focus: string }) {
+  const client = useQueryClient();
+  const [said, setSaid] = useState<string | undefined>();
+  const [where, hash] = path.split("#");
+  const page = where.split("?")[0];
+  const q = useQuery(pageQuery(site, page));
+  const main = q.data?.page.main;
+  const entry = main && hash ? items(main, "entry").find((e) => e.element.id === decodeURIComponent(hash)) : undefined;
+  // What a lens line would name: an entry of a plan, a whole plan, a view, a file.
+  const kind = q.data?.page.kind;
+  const bring = main && (kind === "plan" || kind === "asBuilt")
+    ? { plan: text(main, "file"), entry: entry ? { kind: text(entry, "kind") ?? "", title: text(entry, "title") ?? "" } : undefined }
+    : main && text(main, "file")
+    ? { reference: text(main, "file") }
+    : undefined;
+  useEffect(() => {
+    if (!bring) return;
+    const onKey = async (e: KeyboardEvent) => {
+      if (e.key !== "A" || !e.shiftKey || e.repeat) return;
+      e.preventDefault();
+      try {
+        const r = await post({ action: "append", lens: { file: focus }, ...bring });
+        client.invalidateQueries({ queryKey: ["page", "local"] });
+        setSaid(r.added ? "Brought into the session." : "Already in the session.");
+      } catch (err) {
+        setSaid((err as Error).message);
+      }
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 top-10 z-30 flex justify-center bg-stone-900/20 p-6" data-look>
+      <div className="w-[44rem] max-w-full overflow-hidden rounded-lg border border-sky-300 bg-white shadow-2xl">
+        <p className="flex items-baseline gap-2 border-b border-sky-200 bg-sky-50 px-4 py-1 text-xs text-sky-900">
+          <span className="font-semibold">looking</span>
+          <span className="truncate">{path}</span>
+          <span className="ml-auto shrink-0">{said ?? (bring ? "shift+a brings it into the session · let go of shift to put it away" : "let go of shift to put it away")}</span>
+        </p>
+        <div className="max-h-full overflow-hidden p-4">
+          {!main && <p className="text-sm text-stone-500">Reading…</p>}
+          {main && q.data && (
+            <PageContext.Provider value={contextFor(site, page, q.data.page, true)}>
+              {entry ? <ItemView name="entry" item={entry} /> : <PageBody page={q.data.page} />}
+            </PageContext.Provider>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -162,7 +344,8 @@ function PanelPage({ site, path }: { site: string; path: string }) {
   const lensFile = lensFileAt(page);
   const lensItem = parseItemPanel(path);
   const touches = parseTouchesPanel(path);
-  const q = useQuery({ ...pageQuery(site, page), enabled: !lensFile && !lensItem && !touches });
+  const draftEntry = parseDraftEntry(path);
+  const q = useQuery({ ...pageQuery(site, page), enabled: !lensFile && !lensItem && !touches && !draftEntry });
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!hash || !q.data) return;
@@ -171,6 +354,7 @@ function PanelPage({ site, path }: { site: string; path: string }) {
     const panel = el?.closest("[data-panel-scroll]");
     if (el && panel) panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top - 40;
   }, [q.data, hash]);
+  if (draftEntry) return <DraftEntryPanel site={site} id={draftEntry} />;
   if (lensItem) return <LensItemPanel {...lensItem} />;
   if (touches) return <TouchesPanel file={touches} />;
   if (lensFile) return <LensView file={lensFile} compact />;
@@ -187,6 +371,7 @@ function PanelPage({ site, path }: { site: string; path: string }) {
 
 /** A panel's title, for its spine and the trail: the page's own, read from the cache. */
 function usePanelTitles(site: string, stack: string[]): string[] {
+  const draft = useQuery({ ...pageQuery(site, "draft/"), retry: false, enabled: stack.some((p) => !!parseDraftEntry(p)) });
   const pages = useQueries({
     queries: stack.map((p) => ({ ...pageQuery(site, p.split("#")[0].split("?")[0]), enabled: !lensFileAt(p) && !p.startsWith("@") })),
   });
@@ -194,6 +379,11 @@ function usePanelTitles(site: string, stack: string[]): string[] {
     const item = parseItemPanel(p);
     if (item) return item.reference;
     if (parseTouchesPanel(p)) return "Also touches";
+    const id = parseDraftEntry(p);
+    if (id) {
+      const e = draft.data?.page.main && items(draft.data.page.main, "entry").find((e) => e.element.id === id);
+      return e ? `Draft: ${text(e, "title")}` : "Draft entry";
+    }
     if (lensFileAt(p)) return `The lens, whole: ${p.replace(/^lenses\//, "").replace(/\/$/, "")}`;
     const main = pages[i]?.data?.page.main;
     // A page's title, or a file page's file: never the address, with its query.
@@ -306,7 +496,9 @@ function Panels({ focus, draft }: { focus: string; draft?: Item }) {
     ? `Looking at ${trail[0]}${trail.length > 1 ? `, via ${trail.slice(1).join(", via ")}` : ""}, for the session "${lensTitle}" (\`${focus}\`).`
     : undefined;
 
-  const crumbs = [`Session: ${lensTitle}`, ...titles];
+  const first = draft ? `Draft: ${text(draft, "title")}` : `Session: ${lensTitle}`;
+  const crumbs = [first, ...titles];
+  const looking = useHeldLook(ctx.site);
   return (
     <div className="-mx-6 flex h-[calc(100vh-2.6rem)] flex-col">
     {/* The trail, always: how you got here, and the hand-off for the chat. */}
@@ -333,7 +525,7 @@ function Panels({ focus, draft }: { focus: string; draft?: Item }) {
     >
       <Panel
         index={0}
-        title={`Session: ${lensTitle}`}
+        title={first}
         collapsed={collapsed(0)}
         current={current === 0}
         onFocus={() => setCurrent(0)}
@@ -341,8 +533,7 @@ function Panels({ focus, draft }: { focus: string; draft?: Item }) {
       >
         <PanelContext.Provider value={{ open: openFrom(0), next: stack[0] }}>
           <div className="space-y-4">
-            {draft && <DraftCard draft={draft} />}
-            <LensOutline file={focus} />
+            {draft ? <DraftOutline draft={draft} focus={focus} focusTitle={lensTitle} /> : <LensOutline file={focus} />}
           </div>
         </PanelContext.Provider>
       </Panel>
@@ -370,6 +561,7 @@ function Panels({ focus, draft }: { focus: string; draft?: Item }) {
       {/* Room past the last panel, so it can slide fully into view. */}
       <div className="shrink-0" style={{ width: spine }} />
     </div>
+    {looking && <Look site={ctx.site} path={looking} focus={focus} />}
     </div>
   );
 }

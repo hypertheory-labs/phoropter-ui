@@ -74,7 +74,8 @@ work. Read both before other work.
   which-key; a key acts on the `[data-entry-block]` at the top of the screen by clicking its
   `[data-key-action]` button) and `src/app/Explorer.tsx`. A new action gets a
   `data-key-action` and a binding. In the session, `h`/`l` move between panels, `enter`
-  goes in, `backspace` closes one (marocain); keys with no leader are the `motions` table. `esc` in a text box leaves it; it never cancels.
+  goes in, `backspace` closes one (marocain); holding shift looks at what a link names
+  until it's let go, never in a text box (tussah); keys with no leader are the `motions` table. `esc` in a text box leaves it; it never cancels.
 - **Enhance** (moquette): `src/app/zoom.tsx`, an overlay over the page, kept in the
   address (`zf`, `zc`, `zl`, `ze`), reading a file at a commit through `server/code.ts`
   (read-only, local site only; another site's goes to its forge). Past the line: the

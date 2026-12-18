@@ -44,7 +44,7 @@ export async function post(body: LensRequest) {
   return reply;
 }
 
-const kindStyle: Record<string, string> = {
+export const kindStyle: Record<string, string> = {
   Decision: "bg-sky-100 text-sky-800",
   Decline: "bg-rose-100 text-rose-800",
   Guess: "bg-amber-100 text-amber-800",
@@ -659,7 +659,7 @@ export function parseTouchesPanel(path: string): string | undefined {
   return m ? `drafts/lenses/${m[1]}.md` : undefined;
 }
 
-function OutlineRow({ to, chip, children, hint: h, indent }: {
+export function OutlineRow({ to, chip, children, hint: h, indent }: {
   to: string;
   chip?: ReactNode;
   children: ReactNode;
@@ -688,7 +688,7 @@ function OutlineRow({ to, chip, children, hint: h, indent }: {
   );
 }
 
-const smallChip = (label: string, style: string) => (
+export const smallChip = (label: string, style: string) => (
   <span className={`shrink-0 rounded px-1 text-[10px] font-semibold ${style}`}>{label}</span>
 );
 

@@ -58,6 +58,7 @@ export const motions: { key: string; label: string }[] = [
   { key: "h / l", label: "the panel to the left / right" },
   { key: "enter", label: "go in: open it to the right, or its code in the overlay" },
   { key: "backspace", label: "close this panel" },
+  { key: "hold shift", label: "look at what the link names; shift+a brings it in" },
   { key: "space", label: "the leader: the keys below" },
 ];
 
