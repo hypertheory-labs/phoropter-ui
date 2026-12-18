@@ -1,15 +1,16 @@
 ---
-at: 35a6527
+at: bd03549
 ---
 
 # Seeing where code stands
 
-**View (Jeff and Claude, from the plans, the lens "where does code fit" and the conversation that shaped them; retaken after Jeff read it, and after sendal):**
+**View (Jeff and Claude, from the plans, the lens "where does code fit" and the conversation that shaped them; retaken after Jeff read it, after sendal, and after a day of panels, matelasse to fustian):**
 code and the decisions on it are reached from each other, never through a file tree:
 decisions first, by name when you know where you're going. From a decision, a lens or a
-view, you reach its code as it is now; from code, by selecting lines, you reach every
+view, you reach its code as it is now: dug into to the right, a panel at a time, or looked
+at with shift held, without moving at all. From code, by selecting lines, you reach every
 decision standing on them, with its reason and when its work began and landed. A file
-you can name is a `#` away, with no folders to browse. Everything phoropter says is shared ground, read by both of the pair.
+you can name is a `#` away, with no folders to browse, and can be a lens's item. Everything phoropter says is shared ground, read by both of the pair.
 The file itself is the app's own reading of git, an overlay you visit, the whole of it at
 a glance; nothing there is written, and what comes back is plain references.
 
@@ -23,8 +24,12 @@ agent be the cop, the heavy".
 How sure we are: the shape, fairly; the details, barely. Seven plans built it in one
 afternoon and evening, each tried in a headless browser on this repository's own files,
 and Jeff clicked through all of it ("this is incredible", and of the overview,
-"first try, you nailed it"). What it doesn't settle: it has been used on one young repository, by
-one person, for an evening; it shows code only as well as the anchors pin it, and
+"first try, you nailed it"). Then a day of panels reached the same code by new
+roads: `enter` on code evidence opens the overlay and `esc` comes back to the same place,
+and the held look shows a cited decision, code and all, over whatever you're answering.
+Jeff on `enter`: "I *think* that's good but something feels a little off ... leave it as
+is." What it doesn't settle: it has been used on one young repository, by one person, for
+two days; it shows code only as well as the anchors pin it, and
 selecting lines showed how badly that can go (see Against); and another project's site
 gets only a link to its forge.
 
@@ -60,8 +65,9 @@ not. haha").
 - `plans/2026-12-17-moquette.md › A cart, and what leaves the overlay is plain references`
     Exploring isn't writing: "I don't want some half-baked thing ending up in drafts".
 - `plans/2026-12-17-moquette.md › Taken entries become a lens's items, taken lines labeled prose after them`
-    Against: a lens line can't name code, so lines brought back are prose, unresolved and
-    unchecked. Jeff skipped the question: "I don't even know how to think about this one yet".
+    Against: a lens line can name a file now (matelasse), but not lines, so lines brought
+    back are still prose, unresolved and unchecked. Jeff skipped the question: "I don't
+    even know how to think about this one yet".
 - `plans/2026-12-17-charmeuse.md › Each entry's lines are banded in the code, by kind, with a mark in the gutter`
     The margin speaks: the decisions on these lines, and where two overlap, the tension.
 - `plans/2026-12-17-charmeuse.md › A card opens to its reason, and card and band find each other`
@@ -76,6 +82,14 @@ not. haha").
     Against the view's first claim, and taken into it: not through a decision, though not
     a tree either, a name you already know. Another project's code stays on its forge:
     "it's still *there*, so we don't need everything here" (Jeff).
+- `plans/2026-12-18-marocain.md › Keys move between panels Niri's way, and one table lists them`
+    Digging in, by keys: `enter` goes in, to the right or, on code, into the overlay;
+    `backspace` comes back. Something in it "feels a little off" to Jeff, not yet named.
+- `plans/2026-12-18-tussah.md › Holding shift looks at what a link names, and letting go puts it away`
+    The other way to reach code: a look that leaves no trace, for following what a draft
+    cites (Jeff: "the *most likely* use would be me following things *you* reference").
+- `plans/2026-12-18-matelasse.md › A lens's references are resolved by following phoropter's links, never by building an address`
+    A file can be a lens's item, with enhance; from the library, `#` and `a` bring one in.
 - `plans/2026-12-17-cendal.md › The gaps are the lines no entry stands on, and nothing marks them`
     The whole file at a glance, and the ungrounded stretches seen without being tinted:
     "unexplained isn't lesser", so the overlay never becomes a coverage map.
