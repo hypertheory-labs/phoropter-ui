@@ -67,11 +67,14 @@ work. Read both before other work.
   `lenses/<name>/`, is drawn by the app. Its references are resolved by walking
   phoropter's lists (`src/lens/resolve.ts`), its prose rendered with `marked` into
   `SafeHtml`. The home is the session (`src/renderers/session.tsx`): the focus lens as
-  panel 1, panels in `?p=` (the router's JSON list), the explorer as the library.
+  panel 1, panels in `?p=` (the router's JSON list), the explorer as the library. Panel 1
+  is an outline of the lens by the views that hold its items (`src/lens/views.ts`,
+  marocain); every button lives in panel 2.
 - **Keys** (brocade): `src/app/keys.tsx` (leader `space`, `ctrl+space` in a text box,
   which-key; a key acts on the `[data-entry-block]` at the top of the screen by clicking its
   `[data-key-action]` button) and `src/app/Explorer.tsx`. A new action gets a
-  `data-key-action` and a binding. `esc` in a text box leaves it; it never cancels.
+  `data-key-action` and a binding. In the session, `h`/`l` move between panels, `enter`
+  goes in, `backspace` closes one (marocain); keys with no leader are the `motions` table. `esc` in a text box leaves it; it never cancels.
 - **Enhance** (moquette): `src/app/zoom.tsx`, an overlay over the page, kept in the
   address (`zf`, `zc`, `zl`, `ze`), reading a file at a commit through `server/code.ts`
   (read-only, local site only; another site's goes to its forge). Past the line: the
