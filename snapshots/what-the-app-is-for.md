@@ -1,0 +1,69 @@
+---
+at: 221a164
+---
+
+# The workshop where the record gets made
+
+**View (Jeff and Claude, from the lens "what is the app for", Jeff's morning after sleeping on it, and the plans; written by Claude, not yet read by Jeff):**
+phoropter is the record: read-only, kept beside the code, worth more as it grows.
+Phoropter-ui is the workshop where that record gets made, and it owns what only the
+workshop needs: lenses, and the notes the pair answer each other with. Work here is a
+session. A lens says where the pair is heading and holds what should be close at hand;
+everything else is the library, surveyed and brought in. A session ends in one of three
+ways: a plan, when the code is changing; a view taken, retaken, split or merged, when the
+pair's understanding is; or nothing, the lens let go. Whatever it ends in is grounded only
+when something is manifest in the code or a guide.
+
+Read this when deciding whether something belongs to the app or to phoropter, when the
+home or the panels change, or when a lens changes shape. Or when a session ends and
+nobody can say what it produced. Or when views seem to contradict each other ("I feel like
+these three views have some things that contradict one another, can we think through
+that?", Jeff): that conversation is a session too, and it ends in a retake, with no draft
+and no plan.
+
+How sure we are: the direction, fairly. It's Jeff's, the morning after sleeping on the
+panels, and it agrees with where the lens's two "maybe the answer" paragraphs were
+heading. The shape, barely: none of it is built in this form. The home is still lists,
+lenses are still read through phoropter's pages, and views have only been retaken
+(seeing-code twice), never split or merged. Jeff, on view gardening without drafts or
+plans: "just shared understanding (could be off... we'll see)".
+
+Evidence wanted: a run of sessions, each saying at its end which of the three ways it
+ended. A session that wants a fourth moves this view. A first split or merge of views,
+done in conversation, and whether anyone missed a plan for it. And where the compost goes:
+the lenses here don't fit the session mold, but they hold something the pair needs, "a
+sort of shared junk drawer, a compost. Maybe it's just one file" (Jeff, watching).
+
+What it's for: the panels plan rests on it, as does reading lenses from `drafts/` instead
+of from phoropter's pages. Phoropter wonders whether a repository's default view is its
+first plan folded with its revisits; here that's gauze, and this view may be what gauze's
+next revisit says.
+
+- `` plans/2026-12-13-cambric.md › The server writes notes and lenses, and only into `drafts/` ``
+    The workshop writes only its own material, and never the record.
+- `plans/2026-12-13-corduroy.md › Starting a draft from the app`
+    The draft stays the agent's proposal, answering a lens. A session is where it starts.
+- `plans/2026-12-13-corduroy.md › With no draft, the lenses lead, and one can be the focus`
+    The session lens's first form: one focus, "like @latest".
+    Against: the focus can be any lens, and the lenses here are mostly drawers, not
+    sessions. Nothing yet says what a session lens is heading toward.
+- `plans/2026-12-13-damask.md › The focus holds while a draft is up`
+- `plans/2026-12-17-moquette.md › A cart, and what leaves the overlay is plain references`
+    Bringing things in from the survey, already built in one place: the cart.
+- `snapshots/seeing-code.md`
+    Digging in: from the session's decisions to their code and back.
+- `snapshots/lenses.md`
+    Against: it says a lens "may graduate into phoropter's guide … or be retaken if
+    lenses turn out to be the UI's alone". They're the app's alone now, so it wants a
+    retake; its claim, the pair's whiteboard, still holds.
+- `snapshots/writes-and-trust.md`
+    Against: owning lenses means the app reads `drafts/lenses/` itself, a read its view
+    doesn't name yet. It's three plans stale besides.
+- `src/renderers/work.tsx`
+    quote: `Reference: what lenses are made from`
+    Against: the home is still lists (lenses, views, the reference), stacked; the session
+    isn't on the screen.
+- `src/renderers/work.tsx`
+    quote: `pageQuery(ctx.site, "lenses/")`
+    Against: the app reads lenses through phoropter's pages. It owns them in this view,
+    not yet in its code.
