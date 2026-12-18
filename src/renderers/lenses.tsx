@@ -700,6 +700,29 @@ function itemChip(item: LensItemText, r: Resolved) {
   return undefined;
 }
 
+/**
+ * A paragraph of a lens's prose with its label as a chip, as the lens's page draws it
+ * (tattersall): whole, or in the outline as one line, its source left for the lens's page.
+ */
+function LabelledBlock({ block, oneLine }: { block: string; oneLine?: boolean }) {
+  const m = labelled.exec(block);
+  const body = m ? block.slice(m[0].length) : block;
+  return (
+    <span className={`flex items-baseline gap-1.5 ${oneLine ? "min-w-0" : ""}`}>
+      {m && (
+        <span className="shrink-0 rounded bg-stone-200 px-1.5 text-[10px] font-semibold text-stone-700" title={m[2]?.trim()}>
+          {m[1]}
+        </span>
+      )}
+      <SafeHtml
+        element={oneLine ? mdInline(body.replace(/\s+/g, " ")) : md(body)}
+        as="span"
+        className={oneLine ? "truncate text-stone-600" : ""}
+      />
+    </span>
+  );
+}
+
 export function LensOutline({ file }: { file: string }) {
   const ctx = usePageContext();
   const read = useLensText(file);
@@ -722,7 +745,9 @@ export function LensOutline({ file }: { file: string }) {
           {waiting && <span className="ml-2 rounded bg-amber-100 px-1.5 text-xs text-amber-900">notes waiting</span>}
         </OutlineRow>
       </ul>
-      {lens.intro.length > 0 && <SafeHtml element={md(lens.intro.join("\n\n"))} className="text-stone-700" />}
+      {lens.intro.length > 0 && (
+        <div className="space-y-2 text-stone-700">{lens.intro.map((b, i) => <LabelledBlock key={i} block={b} />)}</div>
+      )}
       {!arrangement && <p className="text-sm text-stone-400">Reading the views…</p>}
       {arrangement && (
         <div className="space-y-3 text-sm">
@@ -768,7 +793,13 @@ export function LensOutline({ file }: { file: string }) {
             </ul>
           )}
           {lens.closing.length > 0 && (
-            <SafeHtml element={md(lens.closing.join("\n\n"))} className="border-t border-stone-200 pt-2 text-stone-600" />
+            <ul className="border-t border-stone-200 pt-2">
+              {lens.closing.map((b, i) => (
+                <OutlineRow key={i} to={lensPath(file)}>
+                  <LabelledBlock block={b} oneLine />
+                </OutlineRow>
+              ))}
+            </ul>
           )}
         </div>
       )}
