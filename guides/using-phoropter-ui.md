@@ -27,9 +27,10 @@ directory runs it with Vite; `PHOROPTER_UI_REPO` points either at another reposi
 The work is four kinds, and the home has a face for each, switched by the words in the
 top bar ("session · views · questions"):
 
-- **A session:** a lens heading somewhere, the focus. Or, when a draft is up, the draft,
-  with the session it answers under it. With no focus and no draft, the home asks one
-  thing: "What do you want to work on?" Your sentence becomes a lens, and the focus.
+- **A session:** a lens heading somewhere, the focus. When a draft is up, a line on the
+  lens says "A draft answers this", with how many questions it has for you. With no focus
+  and no draft, the home asks one thing: "What do you want to work on?" Your sentence
+  becomes a lens, and the focus.
 - **Views to tend:** every view, last taken first, each with how many entries landed since
   its take and in which plans. A view far behind is either work waiting or a view nobody
   holds anymore; its page says what changed, and a retake starts there.
@@ -37,9 +38,13 @@ top bar ("session · views · questions"):
   a session: a lens holding the guess, made the focus.
 
 Panel 1 is an outline: a line per thing, no buttons, taken in at a glance. A line opens to
-the right, where the detail and every button are. Following links keeps opening panels to
-the right; ones that don't fit fold to a spine with their title. "copy this path", in panel
-1's header, copies what's open in words and the address that opens the same panels: paste
+the right, where the detail and every button are. That's the ground: what you're shaping.
+
+Everything you weigh is raised over it, in one sheet, while the ground dims and stops
+taking clicks: the library's results, the draft, code (enhance), and any link followed out
+of panel 2. Links followed inside the sheet go on there, each step on its header's trail;
+`esc` steps back, and `a` brings what it shows into the session. "copy this path", in panel
+1's header, copies what's open in words and the address that opens the same screen: paste
 it to the other member and you're looking at the same thing.
 
 ## Keys
@@ -50,22 +55,25 @@ follows, and the keys that need no leader. Without a leader, outside a text box:
 - `j`/`k` move between entries in the current panel; `h`/`l` move between panels.
 - `enter` goes in: a line opens to the right; on code, the code opens in its file (the
   overlay, "enhance"), and `esc` comes back to the same place.
-- `backspace` closes the current panel.
+- `backspace` closes the current panel, or steps back in the sheet.
+- `esc` steps back out of what you're weighing: along the sheet's trail, to the library you
+  came from, then to the lens.
 - **Holding shift** looks at what a link names (the one under the pointer, or the first in
   the entry under the cursor) over the panels; let go and it's gone, with nothing opened.
   `shift+a`, while looking, brings it into the session. Never in a text box.
 
 With the leader: `e` the library, `F` change the focus, `s`/`v`/`q` the faces (in a session,
 `v` and `q` open the library on views or questions, to bring things in), `z` enhance, `n`
-note, `x` drop, `y` copy for the other member, `r` refresh, `h` home.
+note, `x` drop, `y` copy for the other member, `d` the draft, `r` refresh, `h` home.
 
 ## The library
 
-`space e`. Out of a session it lists the lenses: picking one is the job. In a session it
-lists the views, and never the lenses; changing the focus is its own act (`space F`: "It
-ends the session you're in"). `enter` on a view unfolds its evidence; `a` brings in the
-whole view, or one piece of its evidence, which brings its view along so it lands under
-it. `o` opens any row to the right. Prefixes narrow it: `@` views, `?` open questions, `#`
+`space e`: a palette in the middle of the screen. Out of a session it lists the lenses:
+picking one is the job. In a session it lists the views, and never the lenses; changing the
+focus is its own act (`space F`: "It ends the session you're in"). In a session, `enter`
+weighs a row in the sheet, with the palette waiting behind it, query and all; `esc` comes
+back to it. `a` brings in the row, or, in the sheet, a view's piece of evidence, which
+brings its view along so it lands under it. Prefixes narrow it: `@` views, `?` open questions, `#`
 code by path; plain words find plans, entries, views and files.
 
 ## Lenses
@@ -125,10 +133,14 @@ ends the session and keeps the lens.
 
 ## Answering a draft
 
-The draft is the agent's proposal, answering the session. Panel 1 shows it as an outline:
-each entry with its prompts and notes. An entry opens to the right, where you note it,
-answer or skip its prompts (skip means its fallback stands), or bring it into a lens.
-Holding shift over what it cites looks without losing your place.
+The draft is the agent's proposal, answering the session: you weigh it, so it opens raised
+over the lens (the lens's "A draft answers this" line, the top bar's draft chip, or `space
+d`). The sheet shows it as an outline, each entry marked "? asks you" while it has a
+question open. An entry opens further into the sheet with its questions first, each with
+its fallback, then the entry, where you note it or bring it into a lens. Answer a question,
+or say "fallback's good": either way the outline marks it attended to ("✓ answered", "✓
+fallback stands"), so none is missed. Silence still means the fallback stands. Holding
+shift over what it cites looks without losing your place.
 
 ## For an agent working with it
 

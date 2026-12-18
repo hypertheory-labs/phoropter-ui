@@ -1,4 +1,4 @@
-// The explorer (brocade), grown into the library (matelasse): panel 0, everything, lenses
+// The explorer (brocade), grown into the library (matelasse), a palette (organza): everything, lenses
 // and views first, each last touched first. Type to filter; `esc` from the filter to the
 // list, where `j`/`k` move, `enter` opens (a panel in the session, when there is one), `i`
 // inserts the reference into the note you came from, `a` brings it into the session's
@@ -8,14 +8,14 @@
 // back to the list (Jeff: with nothing typed there was no way down).
 
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
+import { useLocation, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { has, items, text } from "../microdata/microdata.ts";
 import { lensPath, post, useLensList } from "../renderers/lenses.tsx";
 import { pageQuery } from "./api.ts";
 import { useKeys } from "./keys.tsx";
 import { withZoom } from "./zoom.tsx";
-import { faceFrom, stackFrom, stackHref } from "../renderers/session.tsx";
+import { Backdrop, faceFrom, raisedFrom, stackFrom, stackHref } from "../renderers/session.tsx";
 
 interface Row {
   kind: "plan" | "entry" | "guess" | "lens" | "view" | "file" | "code";
@@ -98,6 +98,9 @@ export function Explorer({ site, onClose, start }: { site: string; onClose: () =
   const [said, setSaid] = useState<string | undefined>();
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  // While a row you opened is being weighed, the palette waits behind it, query and all;
+  // `esc` from the sheet comes back here.
+  const behind = raisedFrom(useLocation({ select: (l) => l.search })).length > 0;
 
   const plansList = useQuery(pageQuery(site, "plans/"));
   const home = useQuery(pageQuery(site, ""));
@@ -251,14 +254,14 @@ export function Explorer({ site, onClose, start }: { site: string; onClose: () =
   // Bringing in: into the lens that's open, else the session's (matelasse).
   const into = keys.openLens ?? focus;
   const canAdd = !!into && !!row && !start?.lenses && (!!row.plan || row.kind === "view" || row.kind === "code");
-  const canFold = row?.kind === "view" && !!row.children?.length && !(filter.trim() && !isViews);
+  const canFold = !inSession && row?.kind === "view" && !!row.children?.length && !(filter.trim() && !isViews);
   // `f` makes a lens the focus, or on the focus sets it down (fustian).
   const canFocus = row?.kind === "lens";
   const settingDown = canFocus && row?.fixed === focus;
 
   useEffect(() => {
-    panel.current?.focus();
-  }, []);
+    if (!behind) panel.current?.focus();
+  }, [behind]);
   useEffect(() => {
     setAt(0);
   }, [filter]);
@@ -289,14 +292,14 @@ export function Explorer({ site, onClose, start }: { site: string; onClose: () =
           setOpen(next);
           return;
         }
-        if (row.kind === "plan" && !filter.trim()) {
+        if (row.kind === "plan" && !filter.trim() && !inSession) {
           const next = new Set(open);
           next.has(row.path) ? next.delete(row.path) : next.add(row.path);
           setOpen(next);
           return;
         }
-        onClose();
         if (row.kind === "code") {
+          onClose();
           // The code at the commit the site was built at, in the overlay over this page.
           const commit = home.data?.page.header ? text(home.data.page.header, "commit") : undefined;
           if (!commit) throw new Error("No commit to open it at yet.");
@@ -304,10 +307,16 @@ export function Explorer({ site, onClose, start }: { site: string; onClose: () =
           router.navigate({ href: `${loc.pathname}${withZoom(loc.searchStr, { file: row.path, commit })}` });
           return;
         }
-        // With a session, a thing opens as a panel past what's open; without, as a page.
+        // In a session, what you open from the library is weighed: raised, over the lens,
+        // with the palette waiting behind it.
         const loc = router.state.location;
         const onHome = loc.pathname === `/s/${site}/`;
         const face = onHome ? faceFrom(loc.search) : "session";
+        if (!inSession) onClose();
+        if (inSession) {
+          router.navigate({ href: stackHref(`/s/${site}/`, onHome ? stackFrom(loc.search) : [], face, [row.path]) });
+          return;
+        }
         if (local && (focus || face !== "session")) {
           const here = onHome ? stackFrom(loc.search) : [];
           router.navigate({ href: stackHref(`/s/${site}/`, [...here, row.path], face) });
@@ -373,8 +382,7 @@ export function Explorer({ site, onClose, start }: { site: string; onClose: () =
         k: () => move(-1),
         i: () => act("insert"),
         a: () => act("add"),
-        o: () => act("show"),
-        l: () => canFold && act("open"),
+        ...(inSession ? {} : { o: () => act("show"), l: () => canFold && act("open") }),
         f: () => act("focus"),
         y: () => act("copy"),
         "/": () => {
@@ -397,7 +405,7 @@ export function Explorer({ site, onClose, start }: { site: string; onClose: () =
 
   const loading = plansList.isPending || planPages.some((p) => p.isPending);
   const hints = [
-    isCode ? "enter open its code" : canFold ? "enter its evidence · o open it" : "enter open",
+    isCode ? "enter its code" : inSession ? "enter weigh it" : canFold ? "enter its evidence · o open it" : "enter open",
     ...(canInsert ? ["i insert in the note"] : []),
     ...(canAdd ? [`a bring into ${into === focus ? "the session" : "the lens"}`] : []),
     ...(canFocus ? [settingDown ? "f set the focus down" : "f make it the focus"] : []),
@@ -407,12 +415,18 @@ export function Explorer({ site, onClose, start }: { site: string; onClose: () =
   ];
 
   return (
+    <div className={behind ? "hidden" : ""}>
+    <Backdrop onClick={onClose} />
+    <div className="pointer-events-none fixed inset-0 z-40 flex justify-center px-6 pt-[12vh]">
     <div
       ref={panel}
       tabIndex={-1}
       onKeyDown={onKey}
-      className="fixed inset-y-0 right-0 z-40 flex w-[30rem] max-w-full flex-col border-l border-stone-300 bg-white shadow-2xl outline-none"
+      className="pointer-events-auto flex max-h-[70vh] w-[48rem] max-w-full flex-col self-start overflow-hidden rounded-lg border border-sky-300 bg-white shadow-2xl outline-none"
     >
+      <p className="border-b border-sky-200 bg-sky-50 px-4 py-1.5 text-xs font-semibold text-sky-900">
+        {start?.lenses ? "changing the focus" : "the library"}
+      </p>
       <div className="border-b border-stone-200 p-2">
         {start?.lenses && <p className="mb-1 text-xs font-semibold text-stone-600">Change the focus? It ends the session you're in.</p>}
         <input
@@ -443,7 +457,7 @@ export function Explorer({ site, onClose, start }: { site: string; onClose: () =
             }`}
           >
             <div className={`truncate ${r.kind === "code" ? "font-mono text-xs" : ""}`}>
-              {((r.kind === "plan" && !filter && !r.view) || (r.kind === "view" && r.children?.length && (!filter.trim() || isViews))) && (
+              {!inSession && ((r.kind === "plan" && !filter && !r.view) || (r.kind === "view" && r.children?.length && (!filter.trim() || isViews))) && (
                 <span className="mr-1 text-stone-400">{open.has(r.path) ? "▾" : "▸"}</span>
               )}
               {r.label}
@@ -459,6 +473,8 @@ export function Explorer({ site, onClose, start }: { site: string; onClose: () =
         {!loading && rows.length === 0 && !(isCode && !local) && <li className="px-3 py-2 text-stone-500">Nothing matches.</li>}
       </ul>
       {said && <p className="border-t border-stone-200 p-2 font-mono text-xs text-emerald-700">{said}</p>}
+    </div>
+    </div>
     </div>
   );
 }

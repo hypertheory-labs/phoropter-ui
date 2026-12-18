@@ -1,8 +1,8 @@
 // The home is the session (matelasse, revisiting corduroy). With no focus, one question:
-// what do you want to work on? With one, panel 1 is the focus lens, always, with the draft
-// leading it when one is up and the views that meet it under it; links followed open
-// panels to the right, Andy Matuschak's way, the trail kept in the address. Everything
-// else is the library, the explorer grown (panel 0).
+// what do you want to work on? With one, panel 1 is the focus lens, always (organza), and
+// its item opens to the right: that's the ground, what you're shaping. What you weigh is
+// raised over it in one sheet, its trail in the address: the draft, the library's rows,
+// links followed out of the lens's item.
 
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
@@ -120,7 +120,7 @@ function Start() {
   );
 }
 
-// the draft (tussah): with one up, panel 1 is its outline, each entry answered to the right
+// the draft (tussah, raised by organza): its outline in the sheet, each entry answered further in
 
 /** A draft entry's panel address: `@draft/<entry id>`. */
 const draftEntryPath = (id: string) => `@draft/${id}`;
@@ -153,6 +153,23 @@ function promptsSaid(prompts: Item[]): string {
   return open ? `${open} ${open === 1 ? "prompt" : "prompts"} open` : "answered";
 }
 
+/** A prompt let pass on purpose, its fallback standing: the agreement's "**Skipped.**". */
+const fallbackStands = (p: Item) => /^\s*Skipped\./.test(all(p, "answer")[0]?.element.textContent ?? "");
+
+/**
+ * What an entry asks of you, marked so it can't be skimmed past, and once you've attended
+ * to it, marked so you can see you did: answered, or the fallback left to stand (Jeff).
+ */
+const asks = (prompts: Item[]) => {
+  if (!prompts.length) return null;
+  const open = prompts.filter((p) => !has(p, "answer")).length;
+  if (open) {
+    return <span className="ml-2 rounded bg-violet-200 px-1.5 py-0.5 text-[11px] font-semibold text-violet-900">? {open === 1 ? "asks you" : `asks you ${open}`}</span>;
+  }
+  const stood = prompts.every(fallbackStands);
+  return <span className="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] text-emerald-800">✓ {stood ? "fallback stands" : "answered"}</span>;
+}
+
 function DraftOutline({ draft, focus, focusTitle }: { draft: Item; focus?: string; focusTitle: string }) {
   const { lines, wholePrompts, wholeNotes } = draftLines(draft);
   const intro = all(draft, "intro")[0];
@@ -173,7 +190,7 @@ function DraftOutline({ draft, focus, focusTitle }: { draft: Item; focus?: strin
       <ul className="text-sm">
         {lines.map(({ entry, prompts, notes }) => {
           const kind = text(entry, "kind") ?? "";
-          const said = [promptsSaid(prompts), notes ? `${notes} ${notes === 1 ? "note" : "notes"}` : ""].filter(Boolean).join(" · ");
+          const said = notes ? `${notes} ${notes === 1 ? "note" : "notes"}` : "";
           return (
             <OutlineRow
               key={entry.element.id}
@@ -182,6 +199,7 @@ function DraftOutline({ draft, focus, focusTitle }: { draft: Item; focus?: strin
               hint={said}
             >
               {text(entry, "title")}
+              {asks(prompts)}
             </OutlineRow>
           );
         })}
@@ -209,15 +227,179 @@ function DraftEntryPanel({ site, id }: { site: string; id: string }) {
   if (at < 0) return <p className="text-sm text-rose-700">That entry isn't in the draft anymore.</p>;
   const end = body.findIndex((v, i) => i > at && v.name === "entry");
   const part = body.slice(at, end < 0 ? body.length : end);
+  // What's asked of you comes first, the entry under it for context (Jeff: "top of entry").
+  const asked = part.filter((v) => v.name === "prompt" && !has(v.item, "answer"));
+  const rest = part.filter((v) => !asked.includes(v));
   return (
     <PageContext.Provider value={contextFor(site, "draft/", page, true)}>
       <div className="space-y-3">
         <p className="text-xs text-stone-500">
           In the draft, <HyperLink href="/draft/" className="text-sky-800 hover:underline">{text(page.main, "title")}</HyperLink>:
         </p>
-        {part.map((v, i) => <BodyPart key={i} v={v} />)}
+        {asked.length > 0 && (
+          <section className="-mx-1 space-y-2 rounded-lg border-2 border-violet-400 bg-violet-100/60 p-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-violet-900">
+              {asked.length === 1 ? "Asked of you" : `${asked.length} asked of you`}
+            </p>
+            {asked.map((v, i) => <div key={i} className="[&>div>div]:ml-0"><BodyPart v={v} /></div>)}
+            <p className="text-xs text-violet-900/80">The decision it's about, below.</p>
+          </section>
+        )}
+        {rest.map((v, i) => <BodyPart key={i} v={v} />)}
       </div>
     </PageContext.Provider>
+  );
+}
+
+// weighing (the raised-layer scratch): what's put in front of you to weigh is drawn raised, in one
+// sheet, over a ground that's out of play; the lens you're shaping is the ground.
+
+/** The ground, out of play while something is raised: dimmed, a little blurred and greyed. */
+export function Backdrop({ onClick, passive }: { onClick?: () => void; passive?: boolean }) {
+  return (
+    <div
+      className={`fixed inset-0 z-30 bg-stone-900/45 backdrop-blur-[2px] backdrop-grayscale-[70%] ${passive ? "pointer-events-none" : ""}`}
+      onClick={onClick}
+    />
+  );
+}
+
+/** The one sheet every weighing is drawn in: the library's results, the held look, the draft, a followed link. */
+export function Sheet({ label = "weighing", trail, hints, wide, passive, z = "z-40", children }: {
+  label?: string;
+  trail: string[];
+  hints: ReactNode;
+  wide?: boolean;
+  passive?: boolean;
+  z?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`pointer-events-none fixed inset-0 ${z} flex justify-center p-6 pt-12`}>
+      <div
+        className={`${passive ? "" : "pointer-events-auto"} flex max-h-full ${wide ? "w-[min(110rem,100%)]" : "w-[48rem] max-w-full"} flex-col self-start overflow-clip rounded-lg border border-sky-300 bg-white shadow-2xl`}
+        data-sheet
+      >
+        <p className="flex shrink-0 items-baseline gap-2 border-b border-sky-200 bg-sky-50 px-4 py-1.5 text-xs text-sky-900">
+          <span className="shrink-0 font-semibold">{label}</span>
+          <span className="min-w-0 truncate">{trail.join(" › ")}</span>
+          <span className="ml-auto shrink-0 text-sky-800/80">{hints}</span>
+        </p>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** What bringing the thing at `path` into the session would append, and doing it. */
+function useBring(site: string, path: string, focus?: string) {
+  const client = useQueryClient();
+  const [said, setSaid] = useState<string | undefined>();
+  const [where, hash] = path.split("#");
+  const page = where.split("?")[0];
+  const q = useQuery({ ...pageQuery(site, page), enabled: !page.startsWith("@") && !lensFileAt(page) });
+  const main = q.data?.page.main;
+  const entry = main && hash ? items(main, "entry").find((e) => e.element.id === decodeURIComponent(hash)) : undefined;
+  const kind = q.data?.page.kind;
+  const bring = !focus || page.startsWith("@") ? undefined : main && (kind === "plan" || kind === "asBuilt")
+    ? { plan: text(main, "file"), entry: entry ? { kind: text(entry, "kind") ?? "", title: text(entry, "title") ?? "" } : undefined }
+    : main && text(main, "file")
+    ? { reference: text(main, "file") }
+    : undefined;
+  useEffect(() => setSaid(undefined), [path]);
+  const run = async () => {
+    if (!bring) return;
+    try {
+      const r = await post({ action: "append", lens: { file: focus! }, ...bring });
+      client.invalidateQueries({ queryKey: ["page", "local"] });
+      setSaid(r.added ? "Brought into the session." : "Already in the session.");
+    } catch (err) {
+      setSaid((err as Error).message);
+    }
+  };
+  return { q, main, entry, page, can: !!bring, run, said };
+}
+
+/** The raised trail, kept in the address as `r`, as the panels are in `p`. */
+export function raisedFrom(search: unknown): string[] {
+  const r = (search as { r?: unknown } | undefined)?.r;
+  return Array.isArray(r) ? r.filter((x): x is string => typeof x === "string") : typeof r === "string" ? [r] : [];
+}
+
+function useRaised(): [string[], (next: string[]) => void] {
+  const router = useRouter();
+  const location = useLocation();
+  return [
+    raisedFrom(location.search),
+    (next) => router.navigate({ href: stackHref(location.pathname, stackFrom(location.search), faceFrom(location.search), next) }),
+  ];
+}
+
+const typingNow = () => {
+  const el = document.activeElement;
+  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement | null)?.isContentEditable;
+};
+
+/** What you're weighing, raised: a link followed out of the work, a library row, the draft. `esc` steps back. */
+function RaisedSheet({ site, trail, setTrail, focus }: { site: string; trail: string[]; setTrail: (t: string[]) => void; focus?: string }) {
+  const titles = usePanelTitles(site, trail);
+  const keys = useKeys();
+  const top = trail[trail.length - 1];
+  const b = useBring(site, top, focus);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (typingNow() || document.querySelector("[data-zoom]") || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setTrail(trail.slice(0, -1));
+      } else if (e.key === "a" && !e.shiftKey && b.can) {
+        e.preventDefault();
+        b.run();
+      }
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+  const back = trail.length > 1 ? "esc back" : keys.explorerOpen ? "esc back to the library" : "esc back to the lens";
+  return (
+    <>
+      <Backdrop onClick={() => setTrail([])} />
+      <Sheet trail={titles} hints={b.said ?? [b.can ? "a brings it into the session" : "", "hold shift to look", back].filter(Boolean).join(" · ")}>
+        <div className="min-h-0 flex-1 overflow-y-auto p-4" data-panel-scroll data-panel-current>
+          <PanelContext.Provider value={{ open: (p) => setTrail([...trail, p]) }}>
+            <PanelPage key={top} site={site} path={top} />
+          </PanelContext.Provider>
+        </div>
+      </Sheet>
+    </>
+  );
+}
+
+/** The draft, raised: its outline, each entry opening further into the sheet. */
+function DraftSheet({ site }: { site: string }) {
+  const q = useQuery({ ...pageQuery(site, "draft/"), retry: false });
+  const main = q.data && q.data.status < 400 && q.data.page.kind === "draft" ? q.data.page.main : undefined;
+  if (q.isPending) return <p className="text-sm text-stone-500">Reading the draft…</p>;
+  if (!main) return <p className="text-sm text-stone-500">There's no draft now.</p>;
+  return <DraftOutline draft={main} focusTitle="" />;
+}
+
+/** On the lens, a line saying a draft is up, answering it: it opens raised. */
+function DraftUp({ draft, onOpen }: { draft: Item; onOpen: () => void }) {
+  const open = items(draft, "prompt").filter((p) => !has(p, "answer")).length;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-full items-baseline gap-2 rounded border border-amber-300 bg-amber-50 px-3 py-1.5 text-left text-sm hover:bg-amber-100"
+    >
+      <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-amber-800">A draft answers this</span>
+      <span className="min-w-0 flex-1 truncate">{text(draft, "title")}</span>
+      <span className="shrink-0 text-xs text-amber-800">
+        {open > 0 && <span className="mr-2 rounded bg-violet-200 px-1.5 py-0.5 font-semibold text-violet-900">? {open} for you</span>}
+        weigh it (space d)
+      </span>
+    </button>
   );
 }
 
@@ -268,54 +450,38 @@ function useHeldLook(site: string): string | undefined {
 
 /** What a look shows: the page, scrolled to what the link names; shift+a brings it into the session. */
 function Look({ site, path, focus }: { site: string; path: string; focus?: string }) {
-  const client = useQueryClient();
-  const [said, setSaid] = useState<string | undefined>();
-  const [where, hash] = path.split("#");
-  const page = where.split("?")[0];
-  const q = useQuery(pageQuery(site, page));
-  const main = q.data?.page.main;
-  const entry = main && hash ? items(main, "entry").find((e) => e.element.id === decodeURIComponent(hash)) : undefined;
-  // What a lens line would name: an entry of a plan, a whole plan, a view, a file.
-  const kind = q.data?.page.kind;
-  const bring = !focus ? undefined : main && (kind === "plan" || kind === "asBuilt")
-    ? { plan: text(main, "file"), entry: entry ? { kind: text(entry, "kind") ?? "", title: text(entry, "title") ?? "" } : undefined }
-    : main && text(main, "file")
-    ? { reference: text(main, "file") }
-    : undefined;
+  const b = useBring(site, path, focus);
   useEffect(() => {
-    if (!bring) return;
-    const onKey = async (e: KeyboardEvent) => {
+    if (!b.can) return;
+    const onKey = (e: KeyboardEvent) => {
       if (e.key !== "A" || !e.shiftKey || e.repeat) return;
       e.preventDefault();
-      try {
-        const r = await post({ action: "append", lens: { file: focus! }, ...bring });
-        client.invalidateQueries({ queryKey: ["page", "local"] });
-        setSaid(r.added ? "Brought into the session." : "Already in the session.");
-      } catch (err) {
-        setSaid((err as Error).message);
-      }
+      b.run();
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   });
+  const raisedAlready = !!document.querySelector("[data-sheet]");
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 top-10 z-30 flex justify-center bg-stone-900/20 p-6" data-look>
-      <div className="w-[44rem] max-w-full overflow-hidden rounded-lg border border-sky-300 bg-white shadow-2xl">
-        <p className="flex items-baseline gap-2 border-b border-sky-200 bg-sky-50 px-4 py-1 text-xs text-sky-900">
-          <span className="font-semibold">looking</span>
-          <span className="truncate">{path}</span>
-          <span className="ml-auto shrink-0">{said ?? (bring ? "shift+a brings it into the session · let go of shift to put it away" : "let go of shift to put it away")}</span>
-        </p>
-        <div className="max-h-full overflow-hidden p-4">
-          {!main && <p className="text-sm text-stone-500">Reading…</p>}
-          {main && q.data && (
-            <PageContext.Provider value={contextFor(site, page, q.data.page, true)}>
-              {entry ? <ItemView name="entry" item={entry} /> : <PageBody page={q.data.page} />}
+    <>
+      {!raisedAlready && <Backdrop passive />}
+      <Sheet
+        label="looking"
+        passive
+        z="z-50"
+        trail={[path]}
+        hints={b.said ?? (b.can ? "shift+a brings it into the session · let go of shift to put it away" : "let go of shift to put it away")}
+      >
+        <div className="max-h-full overflow-hidden p-4" data-look>
+          {!b.main && <p className="text-sm text-stone-500">Reading…</p>}
+          {b.main && b.q.data && (
+            <PageContext.Provider value={contextFor(site, b.page, b.q.data.page, true)}>
+              {b.entry ? <ItemView name="entry" item={b.entry} /> : <PageBody page={b.q.data.page} />}
             </PageContext.Provider>
           )}
         </div>
-      </div>
-    </div>
+      </Sheet>
+    </>
   );
 }
 
@@ -331,10 +497,11 @@ export function stackFrom(search: unknown): string[] {
 }
 
 /** The session's address with these panels open. */
-export function stackHref(pathname: string, stack: string[], face: Face = "session"): string {
+export function stackHref(pathname: string, stack: string[], face: Face = "session", raised: string[] = []): string {
   const q = [
     ...(face !== "session" ? [`face=${face}`] : []),
     ...(stack.length ? [`p=${encodeURIComponent(JSON.stringify(stack))}`] : []),
+    ...(raised.length ? [`r=${encodeURIComponent(JSON.stringify(raised))}`] : []),
   ];
   return q.length ? `${pathname}?${q.join("&")}` : pathname;
 }
@@ -356,7 +523,7 @@ function PanelPage({ site, path }: { site: string; path: string }) {
   const touches = parseTouchesPanel(path);
   const draftEntry = parseDraftEntry(path);
   const guess = parseGuess(path);
-  const q = useQuery({ ...pageQuery(site, page), enabled: !lensFile && !lensItem && !touches && !draftEntry && !guess });
+  const q = useQuery({ ...pageQuery(site, page), enabled: !lensFile && !lensItem && !touches && !draftEntry && !guess && !page.startsWith("@") });
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!hash || !q.data) return;
@@ -365,6 +532,7 @@ function PanelPage({ site, path }: { site: string; path: string }) {
     const panel = el?.closest("[data-panel-scroll]");
     if (el && panel) panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top - 40;
   }, [q.data, hash]);
+  if (path === "@draft") return <DraftSheet site={site} />;
   if (guess) return <GuessPanel site={site} path={guess} />;
   if (draftEntry) return <DraftEntryPanel site={site} id={draftEntry} />;
   if (lensItem) return <LensItemPanel {...lensItem} />;
@@ -383,7 +551,7 @@ function PanelPage({ site, path }: { site: string; path: string }) {
 
 /** A panel's title, for its spine and the trail: the page's own, read from the cache. */
 function usePanelTitles(site: string, stack: string[]): string[] {
-  const draft = useQuery({ ...pageQuery(site, "draft/"), retry: false, enabled: stack.some((p) => !!parseDraftEntry(p)) });
+  const draft = useQuery({ ...pageQuery(site, "draft/"), retry: false, enabled: stack.some((p) => !!parseDraftEntry(p) || p === "@draft") });
   const pages = useQueries({
     queries: stack.map((p) => ({ ...pageQuery(site, p.split("#")[0].split("?")[0]), enabled: !lensFileAt(p) && !p.startsWith("@") })),
   });
@@ -391,6 +559,7 @@ function usePanelTitles(site: string, stack: string[]): string[] {
     const item = parseItemPanel(p);
     if (item) return item.reference;
     if (parseTouchesPanel(p)) return "Also touches";
+    if (p === "@draft") return draft.data?.page.main ? `Draft: ${text(draft.data.page.main, "title")}` : "The draft";
     if (parseGuess(p)) return `Guess: ${p.split("#")[1]?.replace(/-/g, " ") ?? ""}`;
     const id = parseDraftEntry(p);
     if (id) {
@@ -462,6 +631,7 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
   const [scrolled, setScrolled] = useState(0);
   const lensTitle = lens?.title ?? focus ?? "";
   const keys = useKeys();
+  const [raised, setRaised] = useRaised();
   // The panel keys act in: the newest, when one opens (Niri: focus follows the new column).
   const [current, setCurrent] = useState(stack.length);
 
@@ -491,11 +661,13 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
   useEffect(() => {
     keys.setPanels({
       move: (d) => {
+        if (raised.length) return;
         const next = Math.max(0, Math.min(last, current + d));
         setCurrent(next);
         reveal(next);
       },
       close: () => {
+        if (raised.length) return (setRaised(raised.slice(0, -1)), true);
         if (current === 0) return false;
         setStack(stack.slice(0, current - 1));
         setCurrent(current - 1);
@@ -506,7 +678,7 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
   });
   const trail = [...titles].reverse();
   const where = face === "session" && focus ? `, for the session "${lensTitle}" (\`${focus}\`)` : `, from ${faceTitle[face].toLowerCase()}`;
-  const first = face !== "session" ? faceTitle[face] : draft ? `Draft: ${text(draft, "title")}` : `Session: ${lensTitle}`;
+  const first = face !== "session" ? faceTitle[face] : focus ? `Session: ${lensTitle}` : "No session";
   // One hand-off for the whole row (etamine): the trail in words, and the address that opens
   // the same panels, so a paste puts the pair on the same screen.
   const handOff = `${
@@ -515,9 +687,11 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
 
 
   const looking = useHeldLook(ctx.site);
+  const up = raised.length > 0 || keys.explorerOpen;
   return (
     <div className="-mx-6 flex h-[calc(100vh-2.6rem)] flex-col">
     <div
+      inert={up}
       ref={scroller}
       onScroll={(e) => setScrolled(e.currentTarget.scrollLeft)}
       className="flex min-h-0 flex-1 overflow-x-auto overflow-y-hidden"
@@ -526,7 +700,7 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
         index={0}
         title={first}
         collapsed={collapsed(0)}
-        current={current === 0}
+        current={!up && current === 0}
         onFocus={() => setCurrent(0)}
         onSpine={() => show(0)}
         tools={<CopyAction fixed={handOff} label="copy this path" />}
@@ -537,9 +711,12 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
               ? <ViewsFace />
               : face === "questions"
               ? <QuestionsFace />
-              : draft
-              ? <DraftOutline draft={draft} focus={focus} focusTitle={lensTitle} />
-              : focus && <LensOutline file={focus} />}
+              : (
+                <>
+                  {draft && <DraftUp draft={draft} onOpen={() => setRaised(["@draft"])} />}
+                  {focus ? <LensOutline file={focus} /> : <p className="text-sm text-stone-500">No focus lens: the draft answers no session.</p>}
+                </>
+              )}
           </div>
         </PanelContext.Provider>
       </Panel>
@@ -549,7 +726,7 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
           index={i + 1}
           title={titles[i]}
           collapsed={collapsed(i + 1)}
-          current={current === i + 1}
+          current={!up && current === i + 1}
           onFocus={() => setCurrent(i + 1)}
           onSpine={() => show(i + 1)}
           onClose={() => setStack(stack.slice(0, i))}
@@ -559,7 +736,8 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
             </>
           }
         >
-          <PanelContext.Provider value={{ open: openFrom(i + 1), next: stack[i + 1] }}>
+          {/* A link followed out of the lens's item leaves the work: it's weighed, raised. */}
+          <PanelContext.Provider value={{ open: (p) => setRaised([p]), next: undefined }}>
             <PanelPage site={ctx.site} path={path} />
           </PanelContext.Provider>
         </Panel>
@@ -567,6 +745,7 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
       {/* Room past the last panel, so it can slide fully into view. */}
       <div className="shrink-0" style={{ width: spine }} />
     </div>
+    {raised.length > 0 && <RaisedSheet site={ctx.site} trail={raised} setTrail={setRaised} focus={focus} />}
     {looking && <Look site={ctx.site} path={looking} focus={focus} />}
     </div>
   );

@@ -77,13 +77,15 @@ work. Read both before other work.
   `SafeHtml`. The home is the session (`src/renderers/session.tsx`): the focus lens as
   panel 1, panels in `?p=` (the router's JSON list), the explorer as the library. Panel 1
   is an outline of the lens by the views that hold its items (`src/lens/views.ts`,
-  marocain), or of the draft when one is up (tussah); every button lives in panel 2. It
-  has faces (grenadine, `?face=`): the session, views to tend, open questions.
+  marocain); every button lives in panel 2. What's weighed, not shaped, is raised in one
+  sheet over an inert ground (organza): the draft, the library (a palette), enhance,
+  links followed out of panel 2, its trail in `?r=`. It has faces (grenadine, `?face=`):
+  the session, views to tend, open questions.
 - **Keys** (brocade): `src/app/keys.tsx` (leader `space`, `ctrl+space` in a text box,
   which-key; a key acts on the `[data-entry-block]` at the top of the screen by clicking its
   `[data-key-action]` button) and `src/app/Explorer.tsx`. A new action gets a
   `data-key-action` and a binding. In the session, `h`/`l` move between panels, `enter`
-  goes in, `backspace` closes one (marocain); holding shift looks at what a link names
+  goes in, `backspace` closes one (marocain), `esc` steps back out of the sheet (organza); holding shift looks at what a link names
   until it's let go, never in a text box (tussah); keys with no leader are the `motions` table. `esc` in a text box leaves it; it never cancels.
 - **Enhance** (moquette): `src/app/zoom.tsx`, an overlay over the page, kept in the
   address (`zf`, `zc`, `zl`, `ze`), reading a file at a commit through `server/code.ts`

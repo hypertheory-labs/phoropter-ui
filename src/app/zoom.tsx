@@ -752,14 +752,15 @@ export function Zoom() {
   });
   if (!t) return null;
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-stone-950/85 p-4 backdrop-blur-sm" data-zoom>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-sky-500/50 bg-stone-900 text-stone-100 shadow-2xl">
-        <header className="flex flex-wrap items-baseline gap-3 border-b border-stone-700 px-4 py-2">
-          <span className="rounded bg-sky-500/20 px-1.5 text-xs font-semibold uppercase tracking-wide text-sky-300">exploring</span>
-          <code className="text-sm">{t.file}</code>
-          <code className="text-xs text-stone-400">@{t.commit.slice(0, 7)}</code>
-          <span className="text-xs text-stone-500">the app's reading of git, nobody's claim</span>
-          <button type="button" className="ml-auto text-xs text-stone-400 hover:text-white" onClick={leave}>leave (esc)</button>
+    // The same sheet as every weighing, over the same ground: wide, for code, and dark inside.
+    <div className="fixed inset-0 z-50 flex flex-col bg-stone-900/45 p-6 pt-12 backdrop-blur-[2px] backdrop-grayscale-[70%]" data-zoom>
+      <div className="mx-auto flex min-h-0 w-[min(110rem,100%)] flex-1 flex-col overflow-hidden rounded-lg border border-sky-300 bg-stone-900 text-stone-100 shadow-2xl">
+        <header className="flex flex-wrap items-baseline gap-2 border-b border-sky-200 bg-sky-50 px-4 py-1.5 text-xs text-sky-900">
+          <span className="font-semibold">weighing</span>
+          <code>{t.file}</code>
+          <code className="text-sky-800/70">@{t.commit.slice(0, 7)}</code>
+          <span className="text-sky-800/70">the app's reading of git, nobody's claim</span>
+          <button type="button" className="ml-auto text-sky-800/80 hover:text-sky-950" onClick={leave}>esc back</button>
         </header>
         <Inside key={t.file} t={t} />
         <footer className="border-t border-stone-700 px-4 py-2">

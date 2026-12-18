@@ -58,6 +58,8 @@ export const motions: { key: string; label: string }[] = [
   { key: "h / l", label: "the panel to the left / right" },
   { key: "enter", label: "go in: open it to the right, or its code in the overlay" },
   { key: "backspace", label: "close this panel" },
+  { key: "esc", label: "step back out of what you're weighing" },
+  { key: "a", label: "while weighing: bring it into the session" },
   { key: "hold shift", label: "look at what the link names; shift+a brings it in" },
   { key: "space", label: "the leader: the keys below" },
 ];
@@ -208,7 +210,8 @@ export function KeysProvider({ children }: { children: ReactNode }) {
       key: "d",
       label: "the draft",
       when: () => !!document.querySelector('a[title^="The draft"]'),
-      run: () => go("draft/"),
+      // The draft is weighed, raised over the lens.
+      run: () => router.navigate({ href: `/s/local/?r=${encodeURIComponent(JSON.stringify(["@draft"]))}` }),
     },
     {
       key: "f",
@@ -254,7 +257,8 @@ export function KeysProvider({ children }: { children: ReactNode }) {
         binding?.run();
         return;
       }
-      if (explorerOpen) return; // the explorer has its own keys
+      // The library has its own keys, unless it's waiting behind a sheet.
+      if (explorerOpen && !document.querySelector("[data-sheet]")) return;
       const bare = !inBox && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
       if (bare && (e.key === "j" || e.key === "k")) {
         e.preventDefault();

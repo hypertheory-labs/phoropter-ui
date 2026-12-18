@@ -93,7 +93,8 @@ function DraftTab() {
   return (
     <Link
       to="/s/$site/$"
-      params={{ site: "local", _splat: "draft/" }}
+      params={{ site: "local", _splat: "" }}
+      search={{ r: ["@draft"] }}
       className="mb-1 ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900 hover:bg-amber-200"
       title="The draft, and its prompts with no answer yet"
     >

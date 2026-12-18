@@ -150,6 +150,8 @@ function Prompt({ item }: RendererProps) {
   const options = all(item, "option").map((v) => (v.element.textContent ?? "").trim());
   const answerEl = all(item, "answer")[0]?.element;
   const answered = (answerEl?.textContent ?? "").trim();
+  // The agreement's "**Skipped.**": considered and passed, the fallback left to stand.
+  const fallbackStands = /^Skipped\./.test(answered);
 
   const [chosen, setChosen] = useState<number[]>(() => chosenOnPage(answerEl));
   const [yes, setYes] = useState<boolean | undefined>(() =>
@@ -175,7 +177,9 @@ function Prompt({ item }: RendererProps) {
           <SafeHtml element={all(item, "fallback")[0].element} as="span" />
         </div>
       )}
-      {answerEl
+      {answerEl && fallbackStands
+        ? <p className="rounded bg-white p-2 text-sm text-emerald-800">✓ You let the fallback stand.</p>
+        : answerEl
         ? (
           <div className="rounded bg-white p-2 text-sm">
             <span className="font-mono text-xs text-stone-400">answer</span>
@@ -186,8 +190,8 @@ function Prompt({ item }: RendererProps) {
       {ctx.annotate && !open && (
         <div className="flex gap-2">
           <button type="button" className={button} onClick={() => setOpen(true)}>{answerEl ? "answer again" : "answer"}</button>
-          <button type="button" className={button} onClick={() => send({ kind: "skip" })} title="Skipped on purpose, not forgotten">
-            skip
+          <button type="button" className={button} onClick={() => send({ kind: "skip" })} title="Attended to: the fallback stands, on purpose, not forgotten">
+            fallback's good
           </button>
         </div>
       )}
