@@ -22,6 +22,7 @@
     "npm:@vitejs/plugin-react@5": "5.2.0_vite@7.3.8",
     "npm:linkedom@0.18": "0.18.15",
     "npm:linkedom@0.18.15": "0.18.15",
+    "npm:marked@^18.4.2": "18.4.2",
     "npm:react-dom@19": "19.3.1_react@19.3.1",
     "npm:react@19": "19.3.1",
     "npm:tailwindcss@4": "4.3.5",
@@ -1022,6 +1023,10 @@
         "@jridgewell/sourcemap-codec"
       ]
     },
+    "marked@18.4.2": {
+      "integrity": "sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ==",
+      "bin": true
+    },
     "ms@2.1.3": {
       "integrity": "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA=="
     },
@@ -1180,6 +1185,7 @@
         "npm:@types/react@19",
         "npm:@vitejs/plugin-react@5",
         "npm:linkedom@0.18",
+        "npm:marked@^18.4.2",
         "npm:react-dom@19",
         "npm:react@19",
         "npm:tailwindcss@4",

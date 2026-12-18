@@ -9,11 +9,18 @@ import { HyperLink, PageContext, type PageContextValue } from "./links.tsx";
 import { SafeHtml } from "./SafeHtml.tsx";
 import { ItemView } from "../renderers/registry.tsx";
 import { Zoom } from "./zoom.tsx";
+import { lensFileAt, LensScreen } from "../renderers/lenses.tsx";
+import { LensIndex } from "../renderers/session.tsx";
 
 export function PageView({ site, path }: { site: string; path: string }) {
-  const { data, error, isPending, isFetching } = useQuery(pageQuery(site, path));
   const { data: sites } = useQuery(sitesQuery);
   const local = sites?.sites.find((s) => s.id === site)?.local ?? false;
+  // A lens's address is the app's own now (matelasse): read from the file, never from phoropter.
+  const lensFile = local ? lensFileAt(path) : undefined;
+  const { data, error, isPending, isFetching } = useQuery({
+    ...pageQuery(site, path),
+    enabled: !!sites && !lensFile && !(local && path === "lenses/"),
+  });
   const hash = useLocation({ select: (l) => l.hash });
 
   useEffect(() => {
@@ -22,6 +29,15 @@ export function PageView({ site, path }: { site: string; path: string }) {
     else window.scrollTo(0, 0);
   }, [data, hash]);
 
+  if (local && path === "lenses/") return <PageContext.Provider value={{ site, path, local }}><LensIndex /></PageContext.Provider>;
+  if (lensFile) {
+    return (
+      <PageContext.Provider value={{ site, path, local }}>
+        <LensScreen file={lensFile} />
+        <Zoom />
+      </PageContext.Provider>
+    );
+  }
   if (isPending) return <p className="p-6 text-stone-500">Reading {path || "the home page"}…</p>;
   if (error) {
     const gone = (error as Error & { status?: number }).status;
@@ -30,6 +46,7 @@ export function PageView({ site, path }: { site: string; path: string }) {
   }
 
   const { page, status } = data;
+
   // The page's own ways out, minus the ones the shell already offers.
   // One link to each place: the same place is the same way out, whatever its rel and
   // however often the page says it (the header's lenses and a lens page's up, say).
@@ -39,17 +56,7 @@ export function PageView({ site, path }: { site: string; path: string }) {
     .filter((l, i, all) => all.findIndex((m) => where(m.href) === where(l.href)) === i);
 
   return (
-    <PageContext.Provider
-      value={{
-        site,
-        path,
-        local,
-        annotate: local ? annotateTarget(page) : undefined,
-        collect: local && (page.kind === "plan" || page.kind === "asBuilt") && page.main ? text(page.main, "file") : undefined,
-        copy: local ? copyFrom(page) : undefined,
-        repository: page.links.find((l) => l.rel.includes("repository"))?.href,
-      }}
-    >
+    <PageContext.Provider value={contextFor(site, path, page, local)}>
       <div className="space-y-4 p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-stone-200 pb-2">
           {page.header ? <ItemView name="(header)" item={page.header} /> : <span />}
@@ -64,13 +71,34 @@ export function PageView({ site, path }: { site: string; path: string }) {
           </nav>
         </div>
         {status >= 400 && <Gone site={site} path={path} status={status} />}
-        {page.main
-          ? <ItemView name={`page:${page.kind}`} item={page.main} />
-          : <DocumentBody doc={page.doc} />}
-        {page.others.map((item, i) => <ItemView key={i} name="(other)" item={item} />)}
+        <PageBody page={page} />
       </div>
       <Zoom />
     </PageContext.Provider>
+  );
+}
+
+/** What a page takes and offers, from the page itself. */
+export function contextFor(site: string, path: string, page: Page, local: boolean, search?: string): PageContextValue {
+  return {
+    site,
+    path,
+    local,
+    search,
+    annotate: local ? annotateTarget(page) : undefined,
+    collect: local && (page.kind === "plan" || page.kind === "asBuilt") && page.main ? text(page.main, "file") : undefined,
+    copy: local ? copyFrom(page) : undefined,
+    repository: page.links.find((l) => l.rel.includes("repository"))?.href,
+  };
+}
+
+/** A page's own item, drawn by its renderer, or its prose when it has none. */
+export function PageBody({ page }: { page: Page }) {
+  return (
+    <>
+      {page.main ? <ItemView name={`page:${page.kind}`} item={page.main} /> : <DocumentBody doc={page.doc} />}
+      {page.others.map((item, i) => <ItemView key={i} name="(other)" item={item} />)}
+    </>
   );
 }
 

@@ -1,9 +1,11 @@
 # phoropter-ui
 
-A workbench for a phoropter repository. It reads phoropter's own site
-as a hypermedia client and adds what the pair works with: annotating the draft, notes on
-landed plans, lenses and the one focus, an explorer, and vim-like keys. It replaces the
-TUI in `../phoropter/tui/`.
+A workshop for a phoropter repository. Phoropter's site is the record, read here as a
+hypermedia client; this app is where the record gets made. Its home is the session: the
+focus lens, with the draft leading it when one is up, the views it meets, and panels to
+the right for digging in. Everything else is the library (`space e`). It reads and writes
+its lenses itself, in `drafts/lenses/`, and adds annotating the draft, notes on landed
+plans, and vim-like keys. It replaces the TUI in `../phoropter/tui/`.
 
 It works in one repository at a time. The only things it writes are notes and lenses,
 and only into that repository's `drafts/`.
@@ -65,9 +67,10 @@ ssh -L 4280:127.0.0.1:4280 you@host
 Press `space` for the leader key; `ctrl+space` does the same inside a text box. A
 which-key popup lists what follows if you pause. `j`/`k` move between entries, and the
 leader's keys act on the outlined one. `space r` or `cmd+R` refreshes the page, as does
-the ↻ button. `space e` opens the explorer: `/` filters,
-`enter` opens, `i` inserts a reference into the note you're writing, `a` adds it to the
-open lens, and `y` copies it. `esc` in a text box leaves it and keeps what you typed.
+the ↻ button. `space e` opens the library: `/` filters, `enter` opens (a panel in the
+session, when there is one), `i` inserts a reference into the note you're writing, `a`
+brings it into the open lens or the session's, `f` makes a lens the focus, and `y`
+copies it. `esc` in a text box leaves it and keeps what you typed.
 
 ## As a desktop app
 

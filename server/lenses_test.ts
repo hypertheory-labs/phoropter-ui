@@ -6,6 +6,7 @@ import {
   lensPlaces,
   lensSlug,
   newLens,
+  parseLens,
   placeOf,
   proseBlocks,
   quoteFor,
@@ -130,4 +131,40 @@ Deno.test("a note quotes an item's line, or a paragraph, and is placed back by i
   assertEquals(placeOf(prose, "Tried: two\non two lines.", 19), { kind: "paragraph", section: "closing", index: 1 });
   assertEquals(placeOf(prose, "- `plans/a.md › One`", 11), { kind: "item", reference: "plans/a.md › One", nth: 0 });
   assertEquals(placeOf(prose, "gone", 3), undefined);
+});
+
+Deno.test("a lens is parsed from its file: title, repository, prose blocks and items with their notes", () => {
+  const text = [
+    "---",
+    "repository: 52f3fb6",
+    "---",
+    "",
+    "# Where `code` fits",
+    "",
+    "Heading somewhere.",
+    "Two lines.",
+    "",
+    "Second paragraph.",
+    "",
+    "- `plans/2026-12-13-chiffon.md › A title`",
+    "  a note,",
+    "    indented more",
+    "- `snapshots/lenses.md`",
+    "- `plans/2026-12-13-chiffon.md › A title`",
+    "",
+    "Closing words.",
+    "",
+  ].join("\n");
+  const lens = parseLens(text);
+  assertEquals(lens.title, "Where `code` fits");
+  assertEquals(lens.repository, "52f3fb6");
+  assertEquals(lens.intro, ["Heading somewhere.\nTwo lines.", "Second paragraph."]);
+  assertEquals(lens.closing, ["Closing words."]);
+  assertEquals(lens.items.map((i) => [i.reference, i.nth, i.line]), [
+    ["plans/2026-12-13-chiffon.md › A title", 0, 12],
+    ["snapshots/lenses.md", 0, 15],
+    ["plans/2026-12-13-chiffon.md › A title", 1, 16],
+  ]);
+  assertEquals(lens.items[0].note, "a note,\n  indented more");
+  assertEquals(lens.items[1].note, "");
 });

@@ -59,8 +59,15 @@ work. Read both before other work.
   from the TUI in `server/notes.ts`) and `server/lensesApi.ts` (append, read, save
   whole, refused on a stale hash; a lens's notes go through `annotate.ts`, cheesecloth).
   Both check `sameOrigin` and read markdown only for exact titles; the client reads
-  results back from phoropter's page, except a lens's notes, which phoropter doesn't
-  serve yet. The page context says what a page takes: `annotate` (draft, or a plan's notes) and `collect` (+ lens).
+  results back from phoropter's page, except lenses and their notes, read from the file.
+  The page context says what a page takes: `annotate` (draft, or a plan's notes) and
+  `collect` (+ lens).
+- **Lenses are the app's** (matelasse): read from `drafts/lenses/` (`/api/lenses` `list`,
+  `read`, parsed by `parseLens`), never from phoropter's lens pages; a lens's address,
+  `lenses/<name>/`, is drawn by the app. Its references are resolved by walking
+  phoropter's lists (`src/lens/resolve.ts`), its prose rendered with `marked` into
+  `SafeHtml`. The home is the session (`src/renderers/session.tsx`): the focus lens as
+  panel 1, panels in `?p=` (the router's JSON list), the explorer as the library.
 - **Keys** (brocade): `src/app/keys.tsx` (leader `space`, `ctrl+space` in a text box,
   which-key; a key acts on the `[data-entry-block]` at the top of the screen by clicking its
   `[data-key-action]` button) and `src/app/Explorer.tsx`. A new action gets a

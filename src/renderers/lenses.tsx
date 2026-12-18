@@ -1,20 +1,24 @@
-// Lenses (chiffon): a lens's page drawn from its items, filtered by kind; "+ lens" on
-// entries and plans; and the whole lens edited as markdown.
+// Lenses (chiffon): a lens drawn from its items, filtered by kind; "+ lens" on entries and
+// plans; and the whole lens edited as markdown. The app reads lenses from drafts/lenses/
+// itself (matelasse); phoropter's lens pages aren't read.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
+import { useLocation, useRouter } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
-import type { LensRequest } from "../../server/lensesApi.ts";
+import type { LensRequest, LensSummary } from "../../server/lensesApi.ts";
 import type { LensNote, NotesRequest } from "../../server/annotate.ts";
-import type { Place } from "../../server/lenses.ts";
-import { pageQuery, useSettings } from "../app/api.ts";
+import { type LensItemText, parseLens, type Place } from "../../server/lenses.ts";
+import { md, mdInline } from "../lens/markdown.ts";
+import { type Resolved, useHeadCommit, useResolution } from "../lens/resolve.ts";
+import { withZoom } from "../app/zoom.tsx";
+import { useSettings } from "../app/api.ts";
 import { HyperLink, usePageContext } from "../app/links.tsx";
 import { SafeHtml } from "../app/SafeHtml.tsx";
-import { all, type Item, items, text } from "../microdata/microdata.ts";
+import { all, type Item, text } from "../microdata/microdata.ts";
 import { GenericItem } from "./generic.tsx";
 import { CopyAction } from "./copy.tsx";
 import { insertAt, useEditor, useKeys } from "../app/keys.tsx";
-import { ItemView, register, type RendererProps } from "./registry.tsx";
+import { register, type RendererProps } from "./registry.tsx";
 import { NoteEditor } from "./annotating.tsx";
 import { EntryCode } from "./tour.tsx";
 
@@ -33,11 +37,6 @@ export async function post(body: LensRequest) {
   const reply = await res.json();
   if (!res.ok) throw Object.assign(new Error(reply.error ?? `The server answered ${res.status}.`), { reply });
   return reply;
-}
-
-function Rich({ item, name, className, as }: { item: Item; name: string; className?: string; as?: "div" | "span" }) {
-  const v = all(item, name)[0];
-  return v ? <SafeHtml element={v.element} className={className} as={as} /> : null;
 }
 
 const kindStyle: Record<string, string> = {
@@ -64,8 +63,6 @@ interface Answering {
   whole: LensNote[];
   loose: LensNote[];
   write: (body: NoteAction) => Promise<void>;
-  /** Which one of its reference an item is, counted down the whole lens. */
-  nth: (item: Item) => number;
   adding: boolean;
   setAdding: (open: boolean) => void;
 }
@@ -98,8 +95,8 @@ async function postNote(body: NotesRequest) {
   return reply;
 }
 
-/** A lens's notes, read through the app's server: phoropter doesn't serve them (yet). */
-function useAnswering(file: string | undefined, lensItems: Item[]): Answering | undefined {
+/** A lens's notes, read through the app's server, as the lens is (matelasse). */
+function useAnswering(file: string | undefined): Answering | undefined {
   const client = useQueryClient();
   const [adding, setAdding] = useState(false);
   const list = useQuery({
@@ -124,10 +121,6 @@ function useAnswering(file: string | undefined, lensItems: Item[]): Answering | 
         client.invalidateQueries({ queryKey: ["lens-notes", file] });
         client.invalidateQueries({ queryKey: ["lenses-waiting"] });
       }
-    },
-    nth: (item) => {
-      const ref = text(item, "reference");
-      return lensItems.slice(0, lensItems.indexOf(item)).filter((i) => text(i, "reference") === ref).length;
     },
     adding,
     setAdding,
@@ -278,14 +271,17 @@ function Add() {
 export const labelled = /^([A-Z][\w'’ ]{0,30}?)(\s*\([^)]*\))?:\s+/;
 
 /** A lens's intro or closing; on the local lens's page, each paragraph a stop (tattersall). */
-function Prose({ item, name }: { item: Item; name: Section }) {
+function Prose({ blocks, section }: { blocks: string[]; section: Section }) {
   const answering = useContext(AnsweringContext);
-  const v = all(item, name)[0];
-  if (!v) return null;
-  if (!answering) return <SafeHtml element={v.element} className="text-stone-700" />;
+  if (!blocks.length) return null;
+  if (!answering) return <SafeHtml element={md(blocks.join("\n\n"))} className="text-stone-700" />;
   return (
     <div className="text-stone-700">
-      {Array.from(v.element.children).map((el, i) => <Paragraph key={i} element={el} section={name} index={i} />)}
+      {blocks.map((b, i) => {
+        // A block is one paragraph, list or fence: its first element is what's drawn.
+        const el = md(b);
+        return <Paragraph key={i} element={el.children.length === 1 ? el.firstElementChild! : el} section={section} index={i} />;
+      })}
     </div>
   );
 }
@@ -331,41 +327,88 @@ function Paragraph({ element, section, index }: { element: Element; section: Sec
   );
 }
 
-// one item of a lens
+// one item of a lens (matelasse: from the file, its reference resolved through phoropter's links)
 
-function LensItem({ item }: RendererProps) {
-  const entry = all(item, "entry")[0];
-  const kind = text(item, "kind");
+const viewStyle = "bg-indigo-100 text-indigo-800";
+
+function LensItem({ item, resolved }: { item: LensItemText; resolved: Resolved }) {
+  const ctx = usePageContext();
   const [noting, setNoting] = useState(false);
   const codeShown = useContext(CodeShown);
   const answering = useContext(AnsweringContext);
-  const reference = text(item, "reference");
-  const place: Place | undefined = answering && reference
-    ? { kind: "item", reference, nth: answering.nth(item) }
-    : undefined;
+  const head = useHeadCommit(ctx.site);
+  const location = useLocation();
+  const router = useRouter();
+  const place: Place = { kind: "item", reference: item.reference, nth: item.nth };
+  const chip = (label: string, style: string) => (
+    <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${style}`}>{label}</span>
+  );
   return (
     <div className="space-y-1 border-b border-stone-100 py-2" data-entry-block>
       <div className="flex flex-wrap items-baseline gap-2">
-        {kind && <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${kindStyle[kind] ?? "bg-stone-100"}`}>{kind}</span>}
-        {entry && entry.kind === "value"
-          ? (
-            <HyperLink href={entry.value} rel="lens-item" className="font-medium text-sky-800 hover:underline">
-              {text(item, "title")}
+        {resolved.kind === "entry" && (
+          <>
+            {chip(resolved.entryKind, kindStyle[resolved.entryKind] ?? "bg-stone-100")}
+            <HyperLink href={resolved.href} rel="lens-item" className="font-medium text-sky-800 hover:underline">
+              {resolved.title}
             </HyperLink>
-          )
-          : <span className="text-rose-700">{text(item, "problem")}</span>}
-        {text(item, "plan") && <span className="text-xs text-stone-500">in {text(item, "plan")}</span>}
-        {text(item, "status") && <span className="rounded bg-stone-100 px-1 text-xs">{text(item, "status")}</span>}
+            <span className="text-xs text-stone-500">in {resolved.plan}</span>
+            {resolved.open && <span className="rounded bg-stone-100 px-1 text-xs">open</span>}
+          </>
+        )}
+        {resolved.kind === "plan" && (
+          <>
+            {chip("Plan", kindStyle.Plan)}
+            <HyperLink href={resolved.href} rel="lens-item" className="font-medium text-sky-800 hover:underline">
+              {resolved.title}
+            </HyperLink>
+            <span className="text-xs text-stone-500">{resolved.plan}, whole</span>
+          </>
+        )}
+        {resolved.kind === "view" && (
+          <>
+            {chip("View", viewStyle)}
+            <HyperLink href={resolved.href} rel="lens-item" className="font-medium text-sky-800 hover:underline">
+              {resolved.title}
+            </HyperLink>
+          </>
+        )}
+        {resolved.kind === "code" && (
+          <>
+            {chip("Code", "bg-stone-800 text-stone-100")}
+            <code className="text-sm">{resolved.file}</code>
+            {head && (
+              <a
+                className={button}
+                href={`${location.pathname}${withZoom(location.searchStr, { file: resolved.file, commit: head })}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  router.navigate({ href: `${location.pathname}${withZoom(location.searchStr, { file: resolved.file, commit: head })}` });
+                }}
+                data-key-action="zoom"
+              >
+                enhance
+              </a>
+            )}
+          </>
+        )}
+        {resolved.kind === "web" && (
+          <a href={resolved.href} target="_blank" rel="noreferrer" className="text-sky-800 hover:underline">{resolved.href}</a>
+        )}
+        {resolved.kind === "pending" && <span className="text-sm text-stone-400">reading…</span>}
+        {resolved.kind === "problem" && <span className="text-sm text-rose-700" title={resolved.problem}>{item.reference}</span>}
       </div>
-      {all(item, "note")[0] && <Rich item={item} name="note" className="ml-4 border-l-2 border-amber-300 pl-2 text-sm" />}
-      {codeShown && entry?.kind === "value" && <EntryCode href={entry.value} />}
+      {resolved.kind === "view" && resolved.sentence && <p className="ml-4 text-sm text-stone-600">{resolved.sentence}</p>}
+      {item.note && <SafeHtml element={md(item.note)} className="ml-4 border-l-2 border-amber-300 pl-2 text-sm" />}
+      {codeShown && resolved.kind === "entry" && <EntryCode href={resolved.href} />}
       <div className="flex flex-wrap items-baseline gap-2">
-        <code className="font-mono text-[11px] text-stone-400">{text(item, "reference")}</code>
-        {text(item, "reference") && <CopyAction fixed={text(item, "reference")} label="copy" />}
-        {place && <PlaceActions place={place} noteLabel="note" onNote={() => setNoting(true)} />}
+        <code className="font-mono text-[11px] text-stone-400">{item.reference}</code>
+        {resolved.kind === "problem" && <span className="text-[11px] text-rose-600">{resolved.problem}</span>}
+        <CopyAction fixed={item.reference} label="copy" />
+        {answering && <PlaceActions place={place} noteLabel="note" onNote={() => setNoting(true)} />}
       </div>
-      {place && answering && <PlacedNotes notes={answering.notesAt(place)} />}
-      {place && answering && noting && (
+      {answering && <PlacedNotes notes={answering.notesAt(place)} />}
+      {answering && noting && (
         <Write
           label="A note on this item. It goes in the lens's notes, quoting the item's line."
           onDone={() => setNoting(false)}
@@ -376,74 +419,100 @@ function LensItem({ item }: RendererProps) {
   );
 }
 
-register("lensItem", { id: "row", label: "row", component: LensItem });
+// a lens, read from its file
 
-// a lens's page
-
-const filters: { id: string; label: string; keep: (i: Item) => boolean }[] = [
+const filters: { id: string; label: string; keep: (r: Resolved) => boolean }[] = [
   { id: "all", label: "all", keep: () => true },
-  { id: "decisions", label: "Decisions", keep: (i) => text(i, "kind") === "Decision" },
-  { id: "declines", label: "Declines", keep: (i) => text(i, "kind") === "Decline" },
-  { id: "open", label: "open guesses", keep: (i) => text(i, "kind") === "Guess" && text(i, "status") === "open" },
+  { id: "decisions", label: "Decisions", keep: (r) => r.kind === "entry" && r.entryKind === "Decision" },
+  { id: "declines", label: "Declines", keep: (r) => r.kind === "entry" && r.entryKind === "Decline" },
+  { id: "open", label: "open guesses", keep: (r) => r.kind === "entry" && r.open },
 ];
 
-const lensShown = ["title", "itemCount", "file", "repository", "repositoryNote", "intro", "lensItem", "closing"];
+/** A lens's file, from its address in the app: `lenses/<name>/`. */
+export const lensFileAt = (path: string) => {
+  const m = /^lenses\/([^/]+)\/$/.exec(path);
+  return m ? `drafts/lenses/${decodeURIComponent(m[1])}.md` : undefined;
+};
+/** And back: a lens's address in the app, from its file. */
+export const lensPath = (file: string) => `lenses/${file.replace(/^drafts\/lenses\//, "").replace(/\.md$/, "")}/`;
 
-function LensPage({ item }: RendererProps) {
+/** A lens's text and hash, read from the file. Keyed under the site's pages, so a write anywhere reads it again. */
+export function useLensText(file: string | undefined) {
+  return useQuery({
+    queryKey: ["page", "local", "@lens", file],
+    queryFn: async () => {
+      const r = await post({ action: "read", file: file! });
+      return { text: r.text as string, sha256: r.sha256 as string, lens: parseLens(r.text) };
+    },
+    enabled: !!file,
+  });
+}
+
+/** Every lens, from drafts/lenses/, last touched first; and the focus. */
+export function useLensList() {
+  return useQuery({
+    queryKey: ["page", "local", "@lenses"],
+    queryFn: async () => (await post({ action: "list" })) as { lenses: LensSummary[]; focus: string | null },
+  });
+}
+
+export function LensView({ file, compact }: { file: string; compact?: boolean }) {
   const ctx = usePageContext();
   const [filter, setFilter] = useState("all");
   const [editing, setEditing] = useState(false);
   const [codeShown, setCodeShown] = useState(true);
-  const lensItems = items(item, "lensItem");
-  const keep = filters.find((f) => f.id === filter)!.keep;
-  const file = text(item, "file");
+  const read = useLensText(file);
+  const lens = read.data?.lens;
+  const resolution = useResolution(ctx.site, lens?.items.map((i) => i.reference) ?? []);
   const keys = useKeys();
-  const answering = useAnswering(ctx.local ? file : undefined, lensItems);
+  const answering = useAnswering(file);
 
   useEffect(() => {
-    if (!ctx.local || !file) return;
     keys.setOpenLens(file);
     return () => keys.setOpenLens(undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctx.local, file]);
+  }, [file]);
+  if (read.isError) return <p className="text-sm text-rose-700">Couldn't read {file}: {read.error.message}</p>;
+  if (!lens) return <p className="text-sm text-stone-500">Reading {file}…</p>;
+  const keep = filters.find((f) => f.id === filter)!.keep;
+  const resolved = (r: string): Resolved => resolution.get(r) ?? { kind: "pending" };
   return (
     <article className="max-w-4xl space-y-3">
-      <h1 className="text-2xl font-semibold">{text(item, "title")}</h1>
-      <div className="flex flex-wrap items-baseline gap-x-4 text-sm text-stone-500" data-page-actions>
+      <h1 className={compact ? "text-xl font-semibold" : "text-2xl font-semibold"}>
+        <SafeHtml element={mdInline(lens.title)} as="span" />
+      </h1>
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-stone-500" data-page-actions>
         <code className="font-mono">{file}</code>
-        {text(item, "repository") && <span>repository <code>{text(item, "repository")}</code></span>}
-        {text(item, "repositoryNote") && <span className="text-amber-700">{text(item, "repositoryNote")}</span>}
-        <span>{text(item, "itemCount")} items</span>
-        {ctx.local && file && !editing && <button type="button" className={button} onClick={() => setEditing(true)}>edit</button>}
+        {lens.repository && <span>repository <code>{lens.repository}</code></span>}
+        <span>{lens.items.length} items</span>
+        {!editing && <button type="button" className={button} onClick={() => setEditing(true)}>edit</button>}
         {answering && !editing && (
           <button type="button" className={button} onClick={() => answering.setAdding(true)}>add a note</button>
         )}
-        {lensItems.some((li) => all(li, "entry").length > 0) && !editing && (
+        {lens.items.some((i) => resolved(i.reference).kind === "entry") && !editing && (
           <button type="button" className={button} onClick={() => setCodeShown(!codeShown)}>
             {codeShown ? "hide code" : "show code"}
           </button>
         )}
         {answering && answering.count > 0 && (
-          <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-900" title={`${file?.replace(/\.md$/, ".notes.md")}`}>
+          <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-900" title={file.replace(/\.md$/, ".notes.md")}>
             {answering.count} {answering.count === 1 ? "note" : "notes"} waiting
           </span>
         )}
-        {file && <CopyAction fixed={file} />}
+        <CopyAction fixed={file} />
       </div>
-      {editing && file
+      {editing
         ? <LensEditor file={file} onDone={() => setEditing(false)} />
         : (
-          <>
-            <AnsweringContext.Provider value={answering}>
-              {answering && answering.loose.length > 0 && (
-                <div className="space-y-1">
-                  <p className="text-xs text-stone-500">Notes whose quote isn't in the lens anymore:</p>
-                  <PlacedNotes notes={answering.loose} />
-                </div>
-              )}
-              <Prose item={item} name="intro" />
-            </AnsweringContext.Provider>
-            {lensItems.length > 0 && (
+          <AnsweringContext.Provider value={answering}>
+            {answering && answering.loose.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-xs text-stone-500">Notes whose quote isn't in the lens anymore:</p>
+                <PlacedNotes notes={answering.loose} />
+              </div>
+            )}
+            <Prose blocks={lens.intro} section="intro" />
+            {lens.items.length > 0 && (
               <div className="flex gap-1 text-xs">
                 {filters.map((f) => (
                   <button
@@ -452,26 +521,40 @@ function LensPage({ item }: RendererProps) {
                     onClick={() => setFilter(f.id)}
                     className={`rounded px-2 py-0.5 ${f.id === filter ? "bg-stone-800 text-white" : "bg-stone-200 text-stone-700"}`}
                   >
-                    {f.label} <span className="opacity-60">{lensItems.filter(f.keep).length}</span>
+                    {f.label} <span className="opacity-60">{lens.items.filter((i) => f.keep(resolved(i.reference))).length}</span>
                   </button>
                 ))}
               </div>
             )}
-            <AnsweringContext.Provider value={answering}>
-              <CodeShown.Provider value={codeShown}>
-                <div>{lensItems.map((li, i) => keep(li) && <ItemView key={i} name="lensItem" item={li} />)}</div>
-              </CodeShown.Provider>
-              <Prose item={item} name="closing" />
-              <Add />
-            </AnsweringContext.Provider>
-          </>
+            <CodeShown.Provider value={codeShown}>
+              <div>
+                {lens.items.map((li) =>
+                  keep(resolved(li.reference)) && (
+                    <LensItem key={`${li.reference}#${li.nth}`} item={li} resolved={resolved(li.reference)} />
+                  )
+                )}
+              </div>
+            </CodeShown.Provider>
+            <Prose blocks={lens.closing} section="closing" />
+            <Add />
+          </AnsweringContext.Provider>
         )}
-      {item.values.some((v) => !lensShown.includes(v.name)) && <GenericItem item={item} skip={lensShown} />}
     </article>
   );
 }
 
-register("page:lens", { id: "lens", label: "lens", component: LensPage });
+/** A lens on a page of its own, at its address in the app (matelasse): the app's, not phoropter's. */
+export function LensScreen({ file }: { file: string }) {
+  return (
+    <div className="space-y-4 p-6">
+      <p className="border-b border-stone-200 pb-2 text-xs text-stone-500">
+        A lens, read from <code>{file}</code>: the pair's whiteboard, not testimony.
+      </p>
+      <LensView file={file} />
+    </div>
+  );
+}
+
 
 /** The whole lens as markdown. Saving is refused when it changed since it was read. */
 function LensEditor({ file, onDone }: { file: string; onDone: () => void }) {
@@ -617,18 +700,15 @@ export function LensAction({ entry }: { entry?: Item }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [done, setDone] = useState<string | undefined>();
-  const lensesPage = useQuery({ ...pageQuery(ctx.site, "lenses/"), enabled: open && !!ctx.collect });
+  const list = useLensList();
   const add = useMutation({
-    mutationFn: (lens: { file: string } | { name: string }) => {
-      const main = lensesPage.data?.page.main;
-      return post({
+    mutationFn: (lens: { file: string } | { name: string }) =>
+      post({
         action: "append",
         lens,
         plan: ctx.collect!,
         entry: entry ? { kind: text(entry, "kind") ?? "", title: text(entry, "title") ?? "" } : undefined,
-        firstCommit: main ? text(main, "firstCommit") : undefined,
-      });
-    },
+      }),
     onSuccess: (r: { file: string; added: boolean }) => {
       setDone(r.added ? `added to ${r.file}` : `already in ${r.file}`);
       setOpen(false);
@@ -638,10 +718,7 @@ export function LensAction({ entry }: { entry?: Item }) {
     },
   });
   if (!ctx.collect) return null;
-  const lenses = (lensesPage.data?.page.main ? items(lensesPage.data.page.main, "lens") : [])
-    .map((l) => ({ title: text(l, "title") ?? "", file: text(l, "file") ?? "" }))
-    // The focus is a link to another lens, not a lens of its own (corduroy).
-    .filter((l) => isLensFile(l.file))
+  const lenses = [...(list.data?.lenses ?? [])]
     .sort((a, b) => (a.file === settings?.lastLens ? -1 : b.file === settings?.lastLens ? 1 : 0));
   return (
     <span className="relative inline-block">
@@ -660,7 +737,7 @@ export function LensAction({ entry }: { entry?: Item }) {
       {done && <span className="ml-2 text-xs text-emerald-700">{done}</span>}
       {open && (
         <div className="absolute left-0 z-30 mt-1 w-72 space-y-1 rounded border border-stone-300 bg-white p-2 shadow-lg">
-          {lensesPage.isPending && <p className="text-xs text-stone-500">Reading your lenses…</p>}
+          {list.isPending && <p className="text-xs text-stone-500">Reading your lenses…</p>}
           {lenses.map((l) => (
             <button
               key={l.file}

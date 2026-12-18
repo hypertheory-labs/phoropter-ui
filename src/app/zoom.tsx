@@ -11,7 +11,7 @@ import { pageQuery, useSettings } from "./api.ts";
 import { HyperLink, sitePath, usePageContext } from "./links.tsx";
 import { SafeHtml } from "./SafeHtml.tsx";
 import { useKeys } from "./keys.tsx";
-import { isLensFile } from "../renderers/lenses.tsx";
+import { useLensList } from "../renderers/lenses.tsx";
 
 export interface ZoomTarget {
   file: string;
@@ -638,10 +638,7 @@ function Cart({ onLeave }: { onLeave: () => void }) {
   const [name, setName] = useState("");
   const [status, setStatus] = useState<string | undefined>();
   // Any of the lenses, the open one or the last one used first, as "+ lens" offers them (chiffon).
-  const lensesPage = useQuery(pageQuery(ctx.site, "lenses/"));
-  const lenses = (lensesPage.data?.page.main ? items(lensesPage.data.page.main, "lens") : [])
-    .map((l) => ({ title: text(l, "title") ?? "", file: text(l, "file") ?? "" }))
-    .filter((l) => isLensFile(l.file));
+  const lenses = useLensList().data?.lenses ?? [];
   const [picked, setPicked] = useState<string | undefined>();
   const chosen = picked ?? keys.openLens ?? settings?.lastLens ?? lenses[0]?.file ?? "";
   if (!items_.length) {
@@ -697,9 +694,7 @@ function Cart({ onLeave }: { onLeave: () => void }) {
           className="rounded bg-sky-700 px-2 py-0.5 text-white hover:bg-sky-600 disabled:opacity-40"
           onClick={async () => {
             try {
-              const lenses = await client.fetchQuery(pageQuery(ctx.site, "lenses/"));
-              const firstCommit = lenses.page.main ? text(lenses.page.main, "firstCommit") : undefined;
-              const created = await post("/api/lenses", { action: "create", name, intro: "Taken while exploring the code.", firstCommit });
+              const created = await post("/api/lenses", { action: "create", name, intro: "Taken while exploring the code." });
               await into(created.file);
             } catch (e) {
               setStatus((e as Error).message);

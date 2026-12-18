@@ -5,6 +5,7 @@
   "dependencies": {
     "@tanstack/react-query": "^5",
     "@tanstack/react-router": "^1",
+    "marked": "^18.4.2",
     "react": "^19",
     "react-dom": "^19"
   },

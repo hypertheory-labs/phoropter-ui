@@ -2,7 +2,8 @@
 // the app's own page, only into drafts/lenses/.
 
 import { sameOrigin } from "./annotate.ts";
-import { appendTo, lensSlug, newLens, reference, sha256Hex } from "./lenses.ts";
+import { safePath } from "./code.ts";
+import { appendTo, lensSlug, newLens, parseLens, reference, sha256Hex } from "./lenses.ts";
 import { readSettings, writeSettings } from "./settings.ts";
 import { repoDir } from "./sites.ts";
 
@@ -13,6 +14,8 @@ export type LensRequest =
     lens: { file: string } | { name: string };
     /** The plan's file, or (from a list that gives only names) its name (corduroy). */
     plan?: string;
+    /** Or a view's file, or a file in the repository, as written (matelasse). */
+    reference?: string;
     planName?: string;
     entry?: { kind: string; title: string };
     firstCommit?: string;
@@ -22,11 +25,68 @@ export type LensRequest =
   | { action: "read"; file: string }
   | { action: "save"; file: string; text: string; sha256: string }
   // Which lenses have notes waiting beside them (cheesecloth).
-  | { action: "waiting" };
+  | { action: "waiting" }
+  // Every lens, read from drafts/lenses/ (matelasse): phoropter's lens pages aren't read.
+  | { action: "list" };
+
+export interface LensSummary {
+  file: string;
+  title: string;
+  /** The intro's first paragraph, as markdown: where the lens is heading. */
+  direction: string;
+  count: number;
+  /** When the file last changed, for ordering by last touched. */
+  modified: number;
+  waiting: boolean;
+}
 
 const lensFile = /^drafts\/lenses\/[^/]+\.md$/;
 export const focusFile = "drafts/lenses/focus.md";
 const planFile = /^plans\/[^/]+\.md$/;
+
+/** The repository's first commit, which a new lens names so it can travel. */
+async function firstCommitOf(root: string): Promise<string | undefined> {
+  const out = await new Deno.Command("git", { args: ["rev-list", "--max-parents=0", "HEAD"], cwd: root, stdout: "piped", stderr: "null" })
+    .output();
+  return out.success ? new TextDecoder().decode(out.stdout).trim().split("\n").pop() : undefined;
+}
+
+async function listLenses(root: string): Promise<LensSummary[]> {
+  const names: string[] = [];
+  try {
+    for await (const e of Deno.readDir(`${root}/drafts/lenses`)) {
+      if (e.isFile || e.isSymlink) names.push(e.name);
+    }
+  } catch (e) {
+    if (!(e instanceof Deno.errors.NotFound)) throw e;
+  }
+  const out: LensSummary[] = [];
+  for (const name of names) {
+    const file = `drafts/lenses/${name}`;
+    // The focus is a link to a lens, and a lens's notes aren't a lens.
+    if (file === focusFile || name.endsWith(".notes.md") || !lensFile.test(file)) continue;
+    const stat = await Deno.lstat(`${root}/${file}`);
+    if (!stat.isFile) continue;
+    const lens = parseLens(await Deno.readTextFile(`${root}/${file}`));
+    out.push({
+      file,
+      title: lens.title || name.replace(/\.md$/, ""),
+      direction: lens.intro[0] ?? "",
+      count: lens.items.length,
+      modified: stat.mtime?.getTime() ?? 0,
+      waiting: names.includes(name.replace(/\.md$/, ".notes.md")),
+    });
+  }
+  return out.sort((a, b) => b.modified - a.modified);
+}
+
+/** A reference to something that isn't a plan: a view, or a file here. Never into drafts/. */
+async function plainReference(root: string, ref: string): Promise<string> {
+  const ok = safePath(ref) && !ref.startsWith("drafts/") && !ref.startsWith(".git/") &&
+    (await Deno.stat(`${root}/${ref}`).then((s) => s.isFile, () => false));
+  if (!ok) throw new Refused(`Nothing to refer to at ${ref}.`, 400);
+  return ref;
+}
 
 class Refused extends Error {
   constructor(message: string, readonly status = 409, readonly extra: Record<string, unknown> = {}) {
@@ -113,16 +173,24 @@ export async function handleLenses(req: Request): Promise<Response> {
       return reply({ files });
     }
 
+    if (body.action === "list") {
+      return reply({ lenses: await listLenses(root), focus: (await focus(root, undefined)).file });
+    }
+
     if (body.action === "append") {
-      const plan = body.plan ?? (body.planName ? await planByName(root, body.planName) : undefined);
-      if (!plan || !planFile.test(plan)) throw new Refused(`Lenses hold plans in plans/, not ${plan}.`, 400);
-      const planText = await readIfThere(`${root}/${plan}`);
-      if (planText === undefined) throw new Refused(`No ${plan} here.`, 404);
       let ref: string;
-      try {
-        ref = reference(plan, planText, body.entry);
-      } catch (e) {
-        throw new Refused((e as Error).message);
+      if (body.reference !== undefined && !body.plan && !body.planName) {
+        ref = await plainReference(root, body.reference);
+      } else {
+        const plan = body.plan ?? (body.planName ? await planByName(root, body.planName) : undefined);
+        if (!plan || !planFile.test(plan)) throw new Refused(`Lenses hold plans in plans/, not ${plan}.`, 400);
+        const planText = await readIfThere(`${root}/${plan}`);
+        if (planText === undefined) throw new Refused(`No ${plan} here.`, 404);
+        try {
+          ref = reference(plan, planText, body.entry);
+        } catch (e) {
+          throw new Refused((e as Error).message);
+        }
       }
       let file: string;
       let text: string | undefined;
@@ -135,7 +203,7 @@ export async function handleLenses(req: Request): Promise<Response> {
         const slug = lensSlug(body.lens.name);
         if (!slug) throw new Refused("A lens needs a name with a letter or a number in it.", 400);
         file = `drafts/lenses/${slug}.md`;
-        text = (await readIfThere(`${root}/${file}`)) ?? newLens(body.lens.name, body.firstCommit);
+        text = (await readIfThere(`${root}/${file}`)) ?? newLens(body.lens.name, body.firstCommit ?? await firstCommitOf(root));
       }
       const next = appendTo(text, ref);
       if (next !== undefined) {
@@ -156,7 +224,7 @@ export async function handleLenses(req: Request): Promise<Response> {
       }
       const intro = body.intro.trim();
       await Deno.mkdir(`${root}/drafts/lenses`, { recursive: true });
-      await Deno.writeTextFile(`${root}/${file}`, newLens(body.name, body.firstCommit) + (intro ? intro + "\n" : ""));
+      await Deno.writeTextFile(`${root}/${file}`, newLens(body.name, body.firstCommit ?? await firstCommitOf(root)) + (intro ? intro + "\n" : ""));
       const settings = await readSettings();
       await writeSettings({ ...settings, lastLens: file });
       return reply({ file, slug });

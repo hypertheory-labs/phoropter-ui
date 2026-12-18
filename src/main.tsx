@@ -7,7 +7,7 @@ import "./renderers/generic.tsx";
 import "./renderers/phoropter.tsx";
 import "./renderers/annotating.tsx";
 import "./renderers/lenses.tsx";
-import "./renderers/work.tsx";
+import "./renderers/session.tsx";
 import "./renderers/views.tsx";
 import "./renderers/files.tsx";
 import { router } from "./app/router.tsx";

@@ -108,7 +108,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
   const go = useCallback((path: string) => router.navigate({ href: `/s/${site}/${path}` }), [router, site]);
 
   const bindings: Binding[] = [
-    { key: "e", label: "explorer", insert: true, run: () => setExplorerOpen(!explorerOpen) },
+    { key: "e", label: "the library", insert: true, run: () => setExplorerOpen(!explorerOpen) },
     {
       key: "n",
       label: "note on the current entry",
@@ -150,9 +150,9 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     },
     {
       key: "f",
-      label: "the focus lens",
+      label: "the session",
       when: () => !!focus.data,
-      run: () => focus.data && go(`lenses/${focus.data.replace(/^drafts\/lenses\//, "").replace(/\.md$/, "")}/`),
+      run: () => go(""),
     },
   ];
   const latest = useRef(bindings);

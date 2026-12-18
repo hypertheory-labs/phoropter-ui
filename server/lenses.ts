@@ -221,3 +221,58 @@ export function placeOf(text: string, quote: string, headingLine?: number): Plac
 }
 
 export { sha256Hex };
+
+// matelasse: the app reads its lenses itself. A lens, parsed: what phoropter's lens page
+// used to give, from the file.
+
+export interface LensItemText {
+  /** The reference as written, and which one of it this is, as a note's place counts. */
+  reference: string;
+  nth: number;
+  /** Its line, 1-based. */
+  line: number;
+  /** The indented lines under it, dedented: markdown. */
+  note: string;
+}
+
+export interface LensText {
+  title: string;
+  repository?: string;
+  /** Each paragraph's markdown, in order: the same blocks a note's place counts. */
+  intro: string[];
+  items: LensItemText[];
+  closing: string[];
+}
+
+function dedent(lines: string[]): string {
+  const indents = lines.filter((l) => l.trim()).map((l) => /^[ \t]*/.exec(l)![0].length);
+  const cut = indents.length ? Math.min(...indents) : 0;
+  return lines.map((l) => l.slice(cut)).join("\n").trim();
+}
+
+export function parseLens(text: string): LensText {
+  const lines = text.split("\n");
+  let repository: string | undefined;
+  if (lines[0] === "---") {
+    const end = lines.indexOf("---", 1);
+    for (const l of lines.slice(1, end < 0 ? lines.length : end)) {
+      const m = /^repository:\s*(\S+)/.exec(l);
+      if (m) repository = m[1];
+    }
+  }
+  const title = (lines.find((l) => /^#\s/.test(l)) ?? "").replace(/^#\s+/, "").trim();
+  const items: LensItemText[] = [];
+  for (const p of lensPlaces(text)) {
+    if (p.place.kind !== "item") continue;
+    items.push({
+      reference: p.place.reference,
+      nth: p.place.nth,
+      line: p.start + 1,
+      note: dedent(lines.slice(p.start + 1, p.end)),
+    });
+  }
+  const intro: string[] = [];
+  const closing: string[] = [];
+  for (const b of proseBlocks(text)) (b.section === "intro" ? intro : closing).push(lines.slice(b.start, b.end).join("\n"));
+  return { title, repository, intro, items, closing };
+}

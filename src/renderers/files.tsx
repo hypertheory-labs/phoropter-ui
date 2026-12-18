@@ -79,7 +79,8 @@ const shown = ["name", "kind", "file", "symbol", "anchoredBy"];
 
 function FilePage({ item }: RendererProps) {
   const ctx = usePageContext();
-  const search = useLocation({ select: (l) => l.searchStr });
+  const address = useLocation({ select: (l) => l.searchStr });
+  const search = usePageContext().search ?? address;
   const from = new URLSearchParams(search).get("from") ?? undefined;
   const standing = items(item, "anchoredBy").slice().sort((a, b) => landed(a).localeCompare(landed(b)));
   const pathOf = (e: Item) => {

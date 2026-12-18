@@ -1,7 +1,9 @@
-// The explorer (brocade): the reference, beside the work. Type to filter; `esc` from the
-// filter to the list, where `j`/`k` move, `enter` opens, `i` inserts the reference into
-// the note you came from, `a` adds it to the open lens, `y` copies it for Claude; `/`
-// filters again, and `esc` closes. Everything in it is from phoropter's pages.
+// The explorer (brocade), grown into the library (matelasse): panel 0, everything, lenses
+// and views first, each last touched first. Type to filter; `esc` from the filter to the
+// list, where `j`/`k` move, `enter` opens (a panel in the session, when there is one), `i`
+// inserts the reference into the note you came from, `a` brings it into the session's
+// lens (or the open one), `f` makes a lens the focus, `y` copies it for Claude; `/` filters
+// again, and `esc` closes. The record is from phoropter's pages; the lenses from drafts/.
 // It opens on the list, as nvim-tree does; `↓`, `tab` or `ctrl+j` from the filter go
 // back to the list (Jeff: with nothing typed there was no way down).
 
@@ -9,13 +11,14 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { has, items, text } from "../microdata/microdata.ts";
-import { isLensFile, post } from "../renderers/lenses.tsx";
+import { lensPath, post, useLensList } from "../renderers/lenses.tsx";
 import { pageQuery } from "./api.ts";
 import { useKeys } from "./keys.tsx";
 import { withZoom } from "./zoom.tsx";
+import { stackFrom, stackHref } from "../renderers/session.tsx";
 
 interface Row {
-  kind: "plan" | "entry" | "guess" | "lens" | "file" | "code";
+  kind: "plan" | "entry" | "guess" | "lens" | "view" | "file" | "code";
   label: string;
   sub: string;
   /** The page, as a path on the site. */
@@ -61,12 +64,28 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
 
   const plansList = useQuery(pageQuery(site, "plans/"));
   const home = useQuery(pageQuery(site, ""));
-  const lenses = useQuery(pageQuery(site, "lenses/"));
+  const local = site === "local";
+  const lensList = useLensList();
+  const focus = local ? lensList.data?.focus ?? undefined : undefined;
+  const viewsList = useQuery(pageQuery(site, "snapshots/"));
+  const viewPaths = viewsList.data?.page.main
+    ? items(viewsList.data.page.main, "snapshot").map((v) => resolve("snapshots/", text(v, "url") ?? ""))
+    : [];
+  const viewPages = useQueries({ queries: viewPaths.map((p) => pageQuery(site, p)) });
+  // A view's take, dated by its commit, so the stale sink (Noguchi).
+  const takes = viewPages.map((q) => (q.data?.page.main ? text(q.data.page.main, "at") ?? "" : ""));
+  const taken = useQuery({
+    queryKey: ["commits", ...takes],
+    queryFn: async (): Promise<{ commits: { sha: string; date: string }[] }> => {
+      const res = await fetch("/api/commits", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ shas: takes.filter(Boolean) }) });
+      return res.ok ? res.json() : { commits: [] };
+    },
+    enabled: local && takes.some(Boolean),
+  });
   const files = useQuery(pageQuery(site, "files/"));
   // `#`: the working tree's files by path, for the repository here only (sendal).
   const isCode = filter.trimStart().startsWith("#");
   const codeTerms = filter.trim().slice(1).trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const local = site === "local";
   const tracked = useQuery({
     queryKey: ["tracked-files"],
     queryFn: async (): Promise<{ files: string[] }> => {
@@ -112,15 +131,26 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
     plan: byName.get(text(g, "plan") ?? ""),
     entry: { kind: "Guess", title: text(g, "title") ?? "" },
   }));
-  const lensRows: Row[] = (lenses.data?.page.main ? items(lenses.data.page.main, "lens") : [])
-    .filter((l) => isLensFile(text(l, "file")))
-    .map((l) => ({
-      kind: "lens",
-      label: text(l, "title") ?? "",
-      sub: text(l, "file") ?? "",
-      path: resolve("lenses/", text(l, "url") ?? ""),
-      fixed: text(l, "file"),
-    }));
+  const lensRows: Row[] = (local ? lensList.data?.lenses ?? [] : []).map((l) => ({
+    kind: "lens",
+    label: l.title,
+    sub: `lens · ${l.count} items${l.file === focus ? " · the focus" : ""}${l.waiting ? " · notes waiting" : ""}`,
+    path: lensPath(l.file),
+    fixed: l.file,
+  }));
+  const dateOf = (sha: string) => taken.data?.commits.find((c) => sha && c.sha.startsWith(sha))?.date ?? "";
+  const viewRows: Row[] = viewPaths
+    .map((path, i) => ({ path, main: viewPages[i]?.data?.page.main }))
+    .filter((v): v is { path: string; main: NonNullable<typeof v.main> } => !!v.main)
+    .map(({ path, main }) => ({
+      kind: "view" as const,
+      label: text(main, "title") ?? path,
+      sub: `view · ${text(main, "snapshotView") ?? ""}`,
+      path,
+      fixed: text(main, "file"),
+      taken: dateOf(text(main, "at") ?? ""),
+    }))
+    .sort((a, b) => b.taken.localeCompare(a.taken));
   const fileRows: Row[] = (files.data?.page.main ? items(files.data.page.main, "place") : []).map((f) => ({
     kind: "file",
     label: text(f, "file") ?? text(f, "name") ?? "",
@@ -148,20 +178,24 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
     const q = filter.trim().toLowerCase();
     if (!q) {
       return [
+        ...lensRows,
+        ...viewRows,
         ...plans.flatMap((p) => [p, ...(open.has(p.path) ? p.children ?? [] : [])]),
         ...guesses,
-        ...lensRows,
       ];
     }
-    const all = [...plans, ...plans.flatMap((p) => p.children ?? []), ...guesses, ...lensRows, ...fileRows];
+    const all = [...lensRows, ...viewRows, ...plans, ...plans.flatMap((p) => p.children ?? []), ...guesses, ...fileRows];
     return all.filter((r) => `${r.label} ${r.sub}`.toLowerCase().includes(q)).slice(0, 80);
     // Rebuilt from the pages on every render; cheap at this size.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter, open, plans.length, guesses.length, lensRows.length, fileRows.length, planPages.filter((p) => p.data).length, tracked.data]);
+  }, [filter, open, plans.length, guesses.length, lensRows.length, viewRows.length, taken.data, fileRows.length, planPages.filter((p) => p.data).length, tracked.data]);
 
   const row = rows[Math.min(at, rows.length - 1)];
   const canInsert = !!keys.editor && !!row && (!!row.plan || !!row.fixed);
-  const canAdd = !!keys.openLens && !!row?.plan;
+  // Bringing in: into the lens that's open, else the session's (matelasse).
+  const into = keys.openLens ?? focus;
+  const canAdd = !!into && !!row && (!!row.plan || row.kind === "view" || row.kind === "code");
+  const canFocus = row?.kind === "lens" && row.fixed !== focus;
 
   useEffect(() => {
     panel.current?.focus();
@@ -173,7 +207,7 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
     panel.current?.querySelector(`[data-row="${at}"]`)?.scrollIntoView({ block: "nearest" });
   }, [at]);
 
-  const act = async (what: "open" | "insert" | "add" | "copy") => {
+  const act = async (what: "open" | "insert" | "add" | "copy" | "focus") => {
     if (!row) return;
     setSaid(undefined);
     try {
@@ -193,15 +227,29 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
           router.navigate({ href: `${loc.pathname}${withZoom(loc.searchStr, { file: row.path, commit })}` });
           return;
         }
+        // With a session, a thing opens as a panel past what's open; without, as a page.
+        if (local && focus) {
+          const loc = router.state.location;
+          const here = loc.pathname === `/s/${site}/` ? stackFrom(loc.search) : [];
+          router.navigate({ href: stackHref(`/s/${site}/`, [...here, row.path]) });
+          return;
+        }
         router.navigate({ href: `/s/${site}/${row.path}` });
       } else if (what === "insert" && canInsert) {
         const ref = await referenceFor(row);
         onClose();
         keys.editor!.insert(span(ref));
       } else if (what === "add" && canAdd) {
-        const r = await post({ action: "append", lens: { file: keys.openLens! }, plan: row.plan, entry: row.entry });
+        const r = row.plan
+          ? await post({ action: "append", lens: { file: into! }, plan: row.plan, entry: row.entry })
+          : await post({ action: "append", lens: { file: into! }, reference: row.fixed });
         client.invalidateQueries({ queryKey: ["page", site] });
-        setSaid(r.added ? `Added to ${keys.openLens}.` : `Already in ${keys.openLens}.`);
+        setSaid(r.added ? `Brought into ${into}.` : `Already in ${into}.`);
+      } else if (what === "focus" && canFocus) {
+        await post({ action: "focus", file: row.fixed });
+        client.invalidateQueries({ queryKey: ["focus"] });
+        client.invalidateQueries({ queryKey: ["page", site] });
+        setSaid(`${row.fixed} is the focus: the session.`);
       } else if (what === "copy") {
         const ref = await referenceFor(row);
         await navigator.clipboard.writeText(ref).then(
@@ -242,6 +290,7 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
         k: () => move(-1),
         i: () => act("insert"),
         a: () => act("add"),
+        f: () => act("focus"),
         y: () => act("copy"),
         "/": () => {
           setMode("filter");
@@ -259,7 +308,8 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
   const hints = [
     isCode ? "enter open its code" : "enter open",
     ...(canInsert ? ["i insert in the note"] : []),
-    ...(canAdd ? ["a add to the lens"] : []),
+    ...(canAdd ? [`a bring into ${into === focus ? "the session" : "the lens"}`] : []),
+    ...(canFocus ? ["f make it the focus"] : []),
     "y copy for Claude",
     mode === "list" ? "j/k move · / filter" : "↓ or esc to the list",
     "esc close",
@@ -278,7 +328,7 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           onFocus={() => setMode("filter")}
-          placeholder="Plans, entries, guesses, lenses, files… or # and a path, for code"
+          placeholder="Lenses, views, plans, entries, guesses, files… or # and a path, for code"
           className="w-full rounded border border-stone-300 px-2 py-1"
         />
         <p className="mt-1 text-[11px] text-stone-500">

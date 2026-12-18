@@ -17,7 +17,15 @@ export interface PageContextValue {
   copy?: { kind: "plan"; file: string } | { kind: "draft" };
   /** The repository's web address, from the header's `repository` rel, for a forge link (moquette). */
   repository?: string;
+  /** The page's own query, when it isn't the address bar's: a panel's (matelasse). */
+  search?: string;
 }
+
+/**
+ * Inside a panel of the session (matelasse), a link on the same site opens a panel to the
+ * right instead of leaving the session. `open` takes the page's path on the site.
+ */
+export const PanelContext = createContext<{ open: (path: string) => void } | undefined>(undefined);
 
 export const PageContext = createContext<PageContextValue>({ site: "", path: "" });
 
@@ -54,8 +62,10 @@ export function HyperLink(
   { href, rel, children, className }: { href: string; rel?: string; children: ReactNode; className?: string },
 ) {
   const ctx = useContext(PageContext);
+  const panel = useContext(PanelContext);
   const router = useRouter();
   const target = resolveHref(ctx, href);
+  const onSite = `/s/${ctx.site}/`;
   if (!target.internal) {
     return (
       <a href={target.href} rel={`${rel ?? ""} noreferrer`.trim()} target="_blank" className={className}>
@@ -71,7 +81,8 @@ export function HyperLink(
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();
-        router.navigate({ href: target.href });
+        if (panel && target.href.startsWith(onSite)) panel.open(target.href.slice(onSite.length));
+        else router.navigate({ href: target.href });
       }}
     >
       {children}
