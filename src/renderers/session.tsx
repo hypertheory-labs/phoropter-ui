@@ -506,32 +506,17 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
   });
   const trail = [...titles].reverse();
   const where = face === "session" && focus ? `, for the session "${lensTitle}" (\`${focus}\`)` : `, from ${faceTitle[face].toLowerCase()}`;
-  const handOff = stack.length
-    ? `Looking at ${trail[0]}${trail.length > 1 ? `, via ${trail.slice(1).join(", via ")}` : ""}${where}.`
-    : undefined;
-
   const first = face !== "session" ? faceTitle[face] : draft ? `Draft: ${text(draft, "title")}` : `Session: ${lensTitle}`;
-  const crumbs = [first, ...titles];
+  // One hand-off for the whole row (etamine): the trail in words, and the address that opens
+  // the same panels, so a paste puts the pair on the same screen.
+  const handOff = `${
+    stack.length ? `Looking at ${trail[0]}${trail.length > 1 ? `, via ${trail.slice(1).join(", via ")}` : ""}${where}.` : `${first}.`
+  }\n${globalThis.location?.href ?? ""}`;
+
+
   const looking = useHeldLook(ctx.site);
   return (
     <div className="-mx-6 flex h-[calc(100vh-2.6rem)] flex-col">
-    {/* The trail, always: how you got here, and the hand-off for the chat. */}
-    <nav className="flex items-baseline gap-1 overflow-x-auto whitespace-nowrap border-b border-stone-200 bg-stone-100 px-3 py-1 text-xs text-stone-500">
-      {crumbs.map((c, i) => (
-        <span key={i} className="flex items-baseline gap-1">
-          {i > 0 && <span className="text-stone-300">›</span>}
-          <button
-            type="button"
-            onClick={() => show(i)}
-            className={`max-w-[22rem] truncate hover:text-stone-900 ${i === crumbs.length - 1 ? "font-medium text-stone-800" : ""}`}
-            title={c}
-          >
-            {c}
-          </button>
-        </span>
-      ))}
-      {handOff && <span className="ml-auto pl-3"><CopyAction fixed={handOff} label="copy the trail" /></span>}
-    </nav>
     <div
       ref={scroller}
       onScroll={(e) => setScrolled(e.currentTarget.scrollLeft)}
@@ -544,6 +529,7 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
         current={current === 0}
         onFocus={() => setCurrent(0)}
         onSpine={() => show(0)}
+        tools={<CopyAction fixed={handOff} label="copy this path" />}
       >
         <PanelContext.Provider value={{ open: openFrom(0), next: stack[0] }}>
           <div className="space-y-4">
