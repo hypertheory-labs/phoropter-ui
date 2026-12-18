@@ -1,10 +1,10 @@
 ---
-at: 61ee513
+at: 0fee5ca
 ---
 
 # The app writes only its own material, and reads git without changing it
 
-**View (Claude, from the plans and the code; retaken after the read endpoints and the guards test, and under the view of what the app is for; not yet read by Jeff):**
+**View (Claude, from the plans and the code; retaken after the read endpoints and the guards test, under the view of what the app is for, and after matelasse; not yet read by Jeff):**
 in the repository, the app writes only into `drafts/`, notes, lenses and the focus link,
 and never a draft, a plan or git; outside it, only its own settings file. Past
 phoropter's pages it reads the repository itself in two ways, for the local site only:
@@ -24,13 +24,14 @@ How sure we are: the shape, very; it's been the rule since cambric and every wri
 since followed it. The guards are tested now: a test posts to every endpoint from
 another origin, with no origin and from a host that isn't loopback, and with paths and
 flags that climb out of where they belong, and sees each refused, with a fair request as
-the control. What it doesn't settle: the reads keep growing (three endpoints in one
-day), and owning lenses will add more (see Against).
+the control. Matelasse, the panels plan, kept its reads to exact paths: the lens list
+reads only `drafts/lenses/`, only files a lens's name fits, and a reference brought into
+a lens is only checked to be a file in the repository, outside `drafts/` and `.git/`;
+the guards test tries both. What it doesn't settle: the reads keep growing (four
+endpoints and actions in two days).
 
-Evidence wanted: the panels plan, which reads lenses from `drafts/` itself. Whether its
-reads stay exact paths, guarded like the writes, or turn into "read anything under
-`drafts/`". And a plan that needs a write this view forbids, which would be the moment
-to retake it, not to make an exception.
+Evidence wanted: a plan that needs a write this view forbids, which would be the moment
+to retake it, not to make an exception. Or a read that wants more than an exact path.
 
 What it's for: the facet a mistake would hurt most, written down before it's ever
 questioned. It may graduate into a guide, checked on every build, the way
@@ -50,8 +51,14 @@ software-center's sign-in guide is.
     The evidence the last take wanted, written for sendal.
 - `plans/2026-12-13-dimity.md › A note is refused when the draft moved since the page was read`
 - `plans/2026-12-13-dimity.md › What was written is read back from the page, never from the file`
-    Against: lenses aren't going to hold to this. Their notes already don't (cheesecloth,
-    below), and once the app owns lenses, a lens is read from its file.
+    Against: not for lenses. They're the app's own (matelasse) and read from their files,
+    as their notes are (cheesecloth, below). It holds for the draft and plans' notes.
+- `` plans/2026-12-18-matelasse.md › The app reads lenses from `drafts/lenses/` itself, never from phoropter's lens pages ``
+    The read the last take wanted kept to exact paths, and it was.
+- `server/lensesApi.ts`
+    quote: `async function plainReference(root: string, ref: string): Promise<string> {`
+    A view or a file brought into a lens: a path in the repository, never in `drafts/`
+    or `.git/`, checked only to be a file.
 - `plans/2026-12-13-chiffon.md › Lens writes follow the notes' rules`
 - `server/lensesApi.ts`
     quote: `const lensFile = /^drafts\/lenses\/[^/]+\.md$/;`

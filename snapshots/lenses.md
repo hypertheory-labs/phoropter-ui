@@ -1,10 +1,10 @@
 ---
-at: 61ee513
+at: 0fee5ca
 ---
 
 # A lens is a session, and the app's own
 
-**View (Claude, from the plans, the lenses here and the conversations that shaped them; retaken under the view of what the app is for; not yet read by Jeff):**
+**View (Claude, from the plans, the lenses here and the conversations that shaped them; retaken under the view of what the app is for, and after matelasse; not yet read by Jeff):**
 a lens is the pair's whiteboard, never testimony, and it belongs to the app: phoropter
 may draw one, but nothing in a lens is phoropter's format. Most lenses are sessions. One
 is the focus: it says where the pair is heading, holds what should be close at hand, and
@@ -30,22 +30,24 @@ Evidence wanted: a session lens made at the start of some work and deleted at it
 and whether the pair kept to it or drifted into a drawer. And where the drawer stuff went
 meanwhile: one compost file, or the lenses again.
 
-What it's for: knowing what a lens may hold and who writes it. The panels plan rests on
-it, and so does reading lenses from `drafts/` instead of from phoropter's pages. It no
-longer heads for phoropter's guide: the lens "where the app goes past phoropter" was
+What it's for: knowing what a lens may hold and who writes it. Matelasse built on it:
+the app reads its lenses from `drafts/`, and the focus is the home. It no longer heads
+for phoropter's guide: the lens "where the app goes past phoropter" was
 building that issue, and becomes a list of what the app owns.
 
 - `snapshots/what-the-app-is-for.md`
     The larger view this one was retaken under: the app owns what only the workshop needs.
 - `plans/2026-12-13-chiffon.md › A lens's page is drawn from its items, filtered by kind on the client`
     Where lenses started here: for collecting and reading.
-    Against: drawn from phoropter's lens page, so phoropter still decides what a lens's
-    items are. The app owns lenses in this view, not yet in its code.
+- `` plans/2026-12-18-matelasse.md › The app reads lenses from `drafts/lenses/` itself, never from phoropter's lens pages ``
+    The app's own, in code: the file is read and parsed here, its references resolved
+    through phoropter's lists. Phoropter can drop lenses whenever it likes.
+- `plans/2026-12-18-matelasse.md › Panel 1 is the focus lens, always`
+    The session on the screen.
 - `plans/2026-12-13-chiffon.md › "+ lens" on every entry and every whole plan, on the local site`
     The builder building: still a direct write, and meant to be.
-- `plans/2026-12-13-gabardine.md › "New lens" on the lenses page asks for a name and what it's for`
-    Against: what it's for, not where it's heading. A session lens's sentence would be
-    a direction ("here's where I'd like to head today"), and nothing asks for one.
+- `plans/2026-12-18-matelasse.md › "New lens" asks where you're heading, not what it's for`
+    A session lens starts with a direction, in the home's question and in "+ new lens".
 - `plans/2026-12-13-corduroy.md › With no draft, the lenses lead, and one can be the focus`
     The session's first form: one focus, "like @latest", replaced, never appended.
 - `plans/2026-12-13-corduroy.md › Tags, or more than one focus`

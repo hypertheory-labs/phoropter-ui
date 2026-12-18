@@ -1,10 +1,10 @@
 ---
-at: 61ee513
+at: 0fee5ca
 ---
 
 # The workshop where the record gets made
 
-**View (Jeff and Claude, from the lens "what is the app for", Jeff's morning after sleeping on it, and the plans; written by Claude, read by Jeff, retaken after gardening the two views it contradicted):**
+**View (Jeff and Claude, from the lens "what is the app for", Jeff's morning after sleeping on it, and the plans; written by Claude, read by Jeff, retaken after gardening the two views it contradicted, and after matelasse built the session):**
 phoropter is the record: read-only, kept beside the code, worth more as it grows.
 Phoropter-ui is the workshop where that record gets made, and it owns what only the
 workshop needs: lenses, and the notes the pair answer each other with. Work here is a
@@ -23,9 +23,10 @@ and no plan.
 
 How sure we are: the direction, fairly. It's Jeff's, the morning after sleeping on the
 panels, and it agrees with where the lens's two "maybe the answer" paragraphs were
-heading. The shape, barely: none of it is built in this form. The home is still lists,
-lenses are still read through phoropter's pages, and views have only been retaken
-(seeing-code twice), never split or merged. Jeff, on view gardening without drafts or
+heading. The shape, barely: it was built in an afternoon (matelasse) and tried only in a
+headless browser. The home is the session now, lenses are read from their files, and
+views have been retaken (seeing-code twice, and three in one round of gardening), never
+split or merged. Jeff, on view gardening without drafts or
 plans: "just shared understanding (could be off... we'll see)". And on what views are
 for (Jeff, after reading this one): they're "how we see the application we are
 building", not rules or objectives; "they *should* evolve, they should be called into
@@ -40,8 +41,8 @@ done in conversation, and whether anyone missed a plan for it. And where the com
 the lenses here don't fit the session mold, but they hold something the pair needs, "a
 sort of shared junk drawer, a compost. Maybe it's just one file" (Jeff, watching).
 
-What it's for: the panels plan rests on it, as does reading lenses from `drafts/` instead
-of from phoropter's pages. Phoropter wonders whether a repository's default view is its
+What it's for: matelasse rests on it, and what comes after it: the deck of lenses, the
+held-shift look, and wherever the compost goes. Phoropter wonders whether a repository's default view is its
 first plan folded with its revisits; here that's gauze, and this view may be what gauze's
 next revisit says.
 
@@ -65,11 +66,12 @@ next revisit says.
 - `snapshots/writes-and-trust.md`
     It didn't name the app reading the repository past phoropter's pages; retaken under
     this view, it names git and `drafts/lenses/`, and the guards test.
-- `src/renderers/work.tsx`
-    quote: `Reference: what lenses are made from`
-    Against: the home is still lists (lenses, views, the reference), stacked; the session
-    isn't on the screen.
-- `src/renderers/work.tsx`
-    quote: `pageQuery(ctx.site, "lenses/")`
-    Against: the app reads lenses through phoropter's pages. It owns them in this view,
-    not yet in its code.
+- `plans/2026-12-18-matelasse.md › The home is the session, and nothing else`
+    The session on the screen: with no focus, one question, "What do you want to work on?"
+- `` plans/2026-12-18-matelasse.md › The app reads lenses from `drafts/lenses/` itself, never from phoropter's lens pages ``
+    The workshop owning its material, in code.
+- `plans/2026-12-18-matelasse.md › Panel 0 is the library, an overlay, the explorer grown`
+- `src/lens/resolve.ts`
+    quote: `export function useResolution(site: string, refs: string[]): Map<string, Resolved> {`
+    Research through the record: a lens's references found by walking phoropter's lists,
+    never an address built from them.
