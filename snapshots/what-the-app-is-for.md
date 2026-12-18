@@ -1,10 +1,10 @@
 ---
-at: 221a164
+at: 61ee513
 ---
 
 # The workshop where the record gets made
 
-**View (Jeff and Claude, from the lens "what is the app for", Jeff's morning after sleeping on it, and the plans; written by Claude, not yet read by Jeff):**
+**View (Jeff and Claude, from the lens "what is the app for", Jeff's morning after sleeping on it, and the plans; written by Claude, read by Jeff, retaken after gardening the two views it contradicted):**
 phoropter is the record: read-only, kept beside the code, worth more as it grows.
 Phoropter-ui is the workshop where that record gets made, and it owns what only the
 workshop needs: lenses, and the notes the pair answer each other with. Work here is a
@@ -26,7 +26,13 @@ panels, and it agrees with where the lens's two "maybe the answer" paragraphs we
 heading. The shape, barely: none of it is built in this form. The home is still lists,
 lenses are still read through phoropter's pages, and views have only been retaken
 (seeing-code twice), never split or merged. Jeff, on view gardening without drafts or
-plans: "just shared understanding (could be off... we'll see)".
+plans: "just shared understanding (could be off... we'll see)". And on what views are
+for (Jeff, after reading this one): they're "how we see the application we are
+building", not rules or objectives; "they *should* evolve, they should be called into
+question, and contradictions are usually good news - they show you where you've drifted
+from the view, and that might mean the view needs to change just as much - and maybe
+more - than the code". Its first test was the next hour: the two views below that
+contradicted this one were retaken, in conversation, with no plan.
 
 Evidence wanted: a run of sessions, each saying at its end which of the three ways it
 ended. A session that wants a fourth moves this view. A first split or merge of views,
@@ -53,12 +59,12 @@ next revisit says.
 - `snapshots/seeing-code.md`
     Digging in: from the session's decisions to their code and back.
 - `snapshots/lenses.md`
-    Against: it says a lens "may graduate into phoropter's guide … or be retaken if
-    lenses turn out to be the UI's alone". They're the app's alone now, so it wants a
-    retake; its claim, the pair's whiteboard, still holds.
+    It said a lens "may graduate into phoropter's guide … or be retaken if lenses turn
+    out to be the UI's alone", against this view; retaken under it, as "a lens is a
+    session, and the app's own".
 - `snapshots/writes-and-trust.md`
-    Against: owning lenses means the app reads `drafts/lenses/` itself, a read its view
-    doesn't name yet. It's three plans stale besides.
+    It didn't name the app reading the repository past phoropter's pages; retaken under
+    this view, it names git and `drafts/lenses/`, and the guards test.
 - `src/renderers/work.tsx`
     quote: `Reference: what lenses are made from`
     Against: the home is still lists (lenses, views, the reference), stacked; the session
