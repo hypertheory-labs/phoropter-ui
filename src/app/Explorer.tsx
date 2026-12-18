@@ -249,7 +249,9 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
         await post({ action: "focus", file: row.fixed });
         client.invalidateQueries({ queryKey: ["focus"] });
         client.invalidateQueries({ queryKey: ["page", site] });
-        setSaid(`${row.fixed} is the focus: the session.`);
+        // A new focus is a new session: the panels close, and it's panel 1 (Jeff).
+        onClose();
+        router.navigate({ href: `/s/${site}/` });
       } else if (what === "copy") {
         const ref = await referenceFor(row);
         await navigator.clipboard.writeText(ref).then(

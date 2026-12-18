@@ -28,13 +28,16 @@ const spine = 40;
 
 // the focus
 
+/** A new focus is a new session: the panels close, and the home opens on it (Jeff). */
 export function useSetFocus() {
   const client = useQueryClient();
+  const router = useRouter();
   return useMutation({
     mutationFn: async (file: string | null) => (await post({ action: "focus", file })).file as string | null,
     onSuccess: (file) => {
       client.setQueryData(["focus"], file);
       client.invalidateQueries({ queryKey: ["page", "local"] });
+      router.navigate({ href: "/s/local/" });
     },
   });
 }
