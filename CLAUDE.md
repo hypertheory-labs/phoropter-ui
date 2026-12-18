@@ -20,6 +20,9 @@ work. Read both before other work.
   guess that needs use is answered `not tested`, saying how much use it has had. Once
   there's been use, the next plan here restates those guesses and answers them, in its
   own as-built.
+- **At a day's end, "did we answer any questions?"** (Jeff, 2026-12-18): look at the open
+  guesses; the ones use has settled are restated in a plan whose as-built answers them
+  (pique, moreen). Answers are proposed for Jeff to push back on; thin use says so.
 - **The ground, read by hand** (Jeff, 2026-12-18; to see what helps before anything's built):
   a draft opens with "Stands on" (the views its anchors reach: how far behind, any Against
   near what it touches) and "Moves" (the views whose claims it would change); an as-built
