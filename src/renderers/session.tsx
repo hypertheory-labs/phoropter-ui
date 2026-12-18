@@ -14,7 +14,7 @@ import { useKeys } from "../app/keys.tsx";
 import { all, has, type Item, items, text } from "../microdata/microdata.ts";
 import { type Resolved, resolvePath, useResolution } from "../lens/resolve.ts";
 import { GenericItem } from "./generic.tsx";
-import { lensFileAt, lensPath, LensView, post, useLensList, useLensText } from "./lenses.tsx";
+import { lensFileAt, lensPath, LensView, NewLens, post, useLensList, useLensText } from "./lenses.tsx";
 import { register, type RendererProps } from "./registry.tsx";
 import { CopyAction } from "./copy.tsx";
 
@@ -426,6 +426,7 @@ export function LensIndex() {
         ))}
       </ul>
       {setFocus.error && <p className="text-xs text-rose-700">{setFocus.error.message}</p>}
+      <NewLens />
     </div>
   );
 }

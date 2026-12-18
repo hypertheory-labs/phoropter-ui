@@ -776,7 +776,7 @@ export function LensAction({ entry }: { entry?: Item }) {
 
 // a lens from nothing (gabardine)
 
-/** "New lens": a name, and what it's for, which becomes its intro. Then its page. */
+/** "New lens": a name, and where it's heading, which becomes its intro (matelasse). Then its page. */
 export function NewLens({ firstCommit }: { firstCommit?: string }) {
   const ctx = usePageContext();
   const client = useQueryClient();
@@ -820,7 +820,7 @@ export function NewLens({ firstCommit }: { firstCommit?: string }) {
         value={intro}
         onChange={(e) => setIntro(e.target.value)}
         rows={4}
-        placeholder="What it's for, in a sentence or two: the question, and what would count. Whoever fills it starts here."
+        placeholder="Where it's heading, in a sentence or two: “here's where I'd like to head today”. Whoever fills it starts here."
         className="w-full rounded border border-stone-300 bg-white p-2 font-mono text-sm"
       />
       {create.error && <p className="text-xs text-rose-700">{create.error.message}</p>}
