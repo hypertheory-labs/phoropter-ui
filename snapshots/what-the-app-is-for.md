@@ -4,7 +4,7 @@ at: f126ed0
 
 # The workshop where the record gets made
 
-**View (Jeff and Claude, from the lens "what is the app for", Jeff's morning after sleeping on it, and the plans; written by Claude, read by Jeff, retaken after gardening the two views it contradicted, after matelasse built the session, from the views face nine entries later, at Jeff's "are we standing on solid ground here?", and after organza, by Claude on Jeff's "I totally trust you if you want to retake any views", not yet read by Jeff):**
+**View (Jeff and Claude, from the lens "what is the app for", Jeff's morning after sleeping on it, and the plans; written by Claude, read by Jeff, retaken after gardening the two views it contradicted, after matelasse built the session, from the views face nine entries later, at Jeff's "are we standing on solid ground here?", and after organza, by Claude on Jeff's "I totally trust you if you want to retake any views", read by Jeff):**
 phoropter is the record: read-only, kept beside the code, worth more as it grows.
 Phoropter-ui is the workshop where that record gets made, and it owns what only the
 workshop needs: lenses, and the notes the pair answer each other with. The work is four

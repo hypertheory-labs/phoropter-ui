@@ -4,7 +4,7 @@ at: f126ed0
 
 # Seeing where code stands
 
-**View (Jeff and Claude, from the plans, the lens "where does code fit" and the conversation that shaped them; retaken after Jeff read it, after sendal, after a day of panels, matelasse to fustian, and after organza, by Claude on Jeff's "I totally trust you if you want to retake any views", not yet read by Jeff):**
+**View (Jeff and Claude, from the plans, the lens "where does code fit" and the conversation that shaped them; retaken after Jeff read it, after sendal, after a day of panels, matelasse to fustian, and after organza, by Claude on Jeff's "I totally trust you if you want to retake any views", read by Jeff):**
 code and the decisions on it are reached from each other, never through a file tree:
 decisions first, by name when you know where you're going. From a decision, a lens or a
 view, you reach its code as it is now: a lens's item to its right, and anything past it
