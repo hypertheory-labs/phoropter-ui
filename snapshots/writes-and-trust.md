@@ -70,6 +70,9 @@ software-center's sign-in guide is.
     quote: `async function plainReference(root: string, ref: string): Promise<string> {`
     A view or a file brought into a lens: a path in the repository, never in `drafts/`
     or `.git/`, checked only to be a file.
+- `plans/2026-12-18-lisse.md › "+ matters now" goes, and the app stops writing a landed plan's notes`
+    The notes it writes now are the draft's and a lens's; a landed plan takes none, as
+    phoropter reads none (barathea).
 - `plans/2026-12-13-chiffon.md › Lens writes follow the notes' rules`
 - `server/lensesApi.ts`
     quote: `const lensFile = /^drafts\/lenses\/[^/]+\.md$/;`

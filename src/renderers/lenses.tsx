@@ -19,11 +19,9 @@ import { pageQuery } from "../app/api.ts";
 import { items } from "../microdata/microdata.ts";
 import { ItemView } from "./registry.tsx";
 import { SafeHtml } from "../app/SafeHtml.tsx";
-import { all, type Item, text } from "../microdata/microdata.ts";
-import { GenericItem } from "./generic.tsx";
+import { type Item, text } from "../microdata/microdata.ts";
 import { CopyAction } from "./copy.tsx";
 import { insertAt, useEditor, useKeys } from "../app/keys.tsx";
-import { register, type RendererProps } from "./registry.tsx";
 import { NoteEditor } from "./annotating.tsx";
 import { EntryCode } from "./tour.tsx";
 
@@ -1208,15 +1206,7 @@ function LensEditor({ file, onDone }: { file: string; onDone: () => void }) {
   );
 }
 
-// one lens, in a list
-
-/**
- * A lens of its own: not the focus, which links to another (corduroy), and not a lens's
- * notes, which phoropter lists as a lens until it skips them (cheesecloth, phoropter #16).
- */
-export function isLensFile(file: string | undefined): boolean {
-  return !!file && file !== "drafts/lenses/focus.md" && !file.endsWith(".notes.md");
-}
+// which lenses have notes waiting beside them
 
 /** The lenses with notes waiting beside them. */
 export function useWaiting(): Set<string> {
@@ -1226,39 +1216,6 @@ export function useWaiting(): Set<string> {
   });
   return q.data ?? new Set();
 }
-
-export function NotesWaiting({ file }: { file?: string }) {
-  const waiting = useWaiting();
-  return file && waiting.has(file)
-    ? <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-900">notes waiting</span>
-    : null;
-}
-
-function LensRow({ item }: RendererProps) {
-  const url = all(item, "url")[0];
-  if (text(item, "file") && !isLensFile(text(item, "file"))) return null;
-  return (
-    <div className="flex flex-wrap items-baseline gap-x-3 py-1">
-      {url && url.kind === "value"
-        ? <HyperLink href={url.value} className="font-medium text-sky-800 hover:underline">{text(item, "title")}</HyperLink>
-        : <span>{text(item, "title")}</span>}
-      <span className="text-xs text-stone-500">
-        {text(item, "file") && <code>{text(item, "file")}</code>} · <ItemCount item={item} />
-      </span>
-      <NotesWaiting file={text(item, "file")} />
-    </div>
-  );
-}
-
-/** "3 items", or what the page says instead, like "notes only" (pongee). */
-function ItemCount({ item }: { item: Item }) {
-  const v = all(item, "itemCount")[0];
-  if (!v) return null;
-  const shown = (v.element.textContent ?? "").trim();
-  return <>{shown && !/^\d+$/.test(shown) ? shown : `${text(item, "itemCount")} items`}</>;
-}
-
-register("lens", { id: "row", label: "row", component: LensRow });
 
 // "+ lens"
 
@@ -1402,15 +1359,3 @@ export function NewLens({ firstCommit }: { firstCommit?: string }) {
   );
 }
 
-/** A full list. The lenses list also offers a new lens, on the local site. */
-function ListPage({ item }: RendererProps) {
-  const isLenses = all(item, "firstCommit").length > 0;
-  return (
-    <div className="space-y-3">
-      {isLenses && <NewLens firstCommit={text(item, "firstCommit")} />}
-      <GenericItem item={item} />
-    </div>
-  );
-}
-
-register("page:list", { id: "list", label: "list", component: ListPage });

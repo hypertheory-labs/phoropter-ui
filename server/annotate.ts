@@ -27,7 +27,6 @@ import { repoDir } from "./sites.ts";
 
 export type Target =
   | { kind: "draft"; sha256: string }
-  | { kind: "plan"; file: string }
   // A lens's notes, beside it (cheesecloth); the hash is the lens as the page read it.
   | { kind: "lens"; file: string; sha256: string };
 
@@ -142,20 +141,8 @@ async function open(target: Target): Promise<Opened> {
       fresh: (await sha256Hex(text)) === target.sha256,
     };
   }
-  if (!/^plans\/[^/]+\.md$/.test(target.file) || target.file.endsWith(".as-built.md")) {
-    throw new Refused(`Notes go on a plan in plans/, not ${target.file}.`, 400);
-  }
-  const text = await readIfThere(`${root}/${target.file}`);
-  if (text === undefined) throw new Refused(`No ${target.file} in ${root}.`, 404);
-  const base = target.file.slice("plans/".length);
-  const notesPath = `${root}/drafts/${base.replace(/\.md$/, "")}.notes.md`;
-  return {
-    source: parseSource(text),
-    notes: parseNotes((await readIfThere(notesPath)) ?? ""),
-    notesPath,
-    title: base,
-    name: target.file,
-  };
+  // A landed plan takes no notes: a lens says what matters about it (lisse).
+  throw new Refused("Notes go on the draft or beside a lens.", 400);
 }
 
 async function save(o: Opened) {

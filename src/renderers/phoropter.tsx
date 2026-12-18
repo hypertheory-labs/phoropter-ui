@@ -271,7 +271,7 @@ register("trace", { id: "code", label: "where it went, as code", component: Trac
 
 // plan, in a list
 
-const planRowShown = ["url", "title", "name", "date", "added", "base", "entryCount", "asBuilt", "revisits", "noteCount"];
+const planRowShown = ["url", "title", "name", "date", "added", "base", "entryCount", "asBuilt", "revisits"];
 
 function PlanRow({ item }: RendererProps) {
   const url = first(item, "url");
@@ -287,7 +287,6 @@ function PlanRow({ item }: RendererProps) {
       <span className="text-xs text-stone-500">
         {text(item, "name")} · {text(item, "date")}
         {text(item, "entryCount") && <> · {text(item, "entryCount")} entries</>}
-        {text(item, "noteCount") && <> · {text(item, "noteCount")} notes</>}
       </span>
       <Links item={item} names={["asBuilt", "revisits"]} />
     </div>

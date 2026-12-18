@@ -138,17 +138,11 @@ function Gone({ site, path, status }: { site: string; path: string; status: numb
   );
 }
 
-/** Where notes on a page go: the draft, checked by its hash, or a landed plan by its file. */
+/** Where notes on a page go: the draft, checked by its hash. A landed plan takes none (lisse). */
 function annotateTarget(page: Page): Target | undefined {
-  if (page.kind === "draft") {
-    const sha256 = page.header && text(page.header, "sha256");
-    return sha256 ? { kind: "draft", sha256 } : undefined;
-  }
-  if (page.kind === "plan") {
-    const file = page.main && text(page.main, "file");
-    return file ? { kind: "plan", file } : undefined;
-  }
-  return undefined;
+  if (page.kind !== "draft") return undefined;
+  const sha256 = page.header && text(page.header, "sha256");
+  return sha256 ? { kind: "draft", sha256 } : undefined;
 }
 
 /** Every name a renderer is chosen by on this page. */
