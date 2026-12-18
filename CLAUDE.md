@@ -20,6 +20,11 @@ work. Read both before other work.
   guess that needs use is answered `not tested`, saying how much use it has had. Once
   there's been use, the next plan here restates those guesses and answers them, in its
   own as-built.
+- **The ground, read by hand** (Jeff, 2026-12-18; to see what helps before anything's built):
+  a draft opens with "Stands on" (the views its anchors reach: how far behind, any Against
+  near what it touches) and "Moves" (the views whose claims it would change); an as-built
+  says what the ground turned out to be, in a "Ground:" paragraph (unanchored code worked
+  in, a view the code contradicted, anchors that pointed wrong). For the pair, not a score.
 - **An anchor quotes what the decision adds,** not a stable line near it: a quote on code
   that outlives the decision hides its drift (corduroy, shalloon; views-we-could-take lens).
 - **`phoropter check` gates a commit by its exit code,** never piped through `tail` or
