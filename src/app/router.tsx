@@ -16,7 +16,7 @@ import { PageView } from "./PageView.tsx";
 import { ThemeToggle } from "./theme.tsx";
 import { RefreshButton } from "./refresh.tsx";
 import { KeysProvider } from "./keys.tsx";
-import { NewLensButton, SiteLinks } from "../renderers/session.tsx";
+import { FaceSwitch, NewLensButton, SiteLinks } from "../renderers/session.tsx";
 
 /** A site tab remembers where it was, so switching tabs doesn't lose your place. */
 const lastPath = new Map<string, string>();
@@ -72,6 +72,7 @@ function Shell() {
           </span>
         )}
         <span className="ml-auto flex items-baseline gap-3">
+          {current && data?.sites.find((s) => s.id === current)?.local && <FaceSwitch />}
           {current && <SiteLinks site={current} />}
           {current && data?.sites.find((s) => s.id === current)?.local && <NewLensButton />}
           <RefreshButton />

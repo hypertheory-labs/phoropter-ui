@@ -179,6 +179,10 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     },
     { key: "c", label: "cancel the open editor", insert: true, when: () => !!editor, run: () => editor?.cancel() },
     { key: "h", label: "home", run: () => go("") },
+    // Panel 1's faces (grenadine).
+    { key: "s", label: "the session", run: () => go("") },
+    { key: "v", label: "views to tend", run: () => go("?face=views") },
+    { key: "q", label: "open questions", run: () => go("?face=questions") },
     { key: "r", label: "refresh", insert: true, run: refresh },
     {
       key: "d",
@@ -188,7 +192,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     },
     {
       key: "f",
-      label: "the session",
+      label: "the focus lens, as the session",
       when: () => !!focus.data,
       run: () => go(""),
     },

@@ -13,6 +13,7 @@ import { contextFor, PageBody } from "../app/PageView.tsx";
 import { useKeys } from "../app/keys.tsx";
 import { all, has, type Item, items, text } from "../microdata/microdata.ts";
 import { resolvePath } from "../lens/resolve.ts";
+import { useViews } from "../lens/views.ts";
 import { GenericItem } from "./generic.tsx";
 import {
   lensFileAt,
@@ -262,7 +263,7 @@ function useHeldLook(site: string): string | undefined {
 }
 
 /** What a look shows: the page, scrolled to what the link names; shift+a brings it into the session. */
-function Look({ site, path, focus }: { site: string; path: string; focus: string }) {
+function Look({ site, path, focus }: { site: string; path: string; focus?: string }) {
   const client = useQueryClient();
   const [said, setSaid] = useState<string | undefined>();
   const [where, hash] = path.split("#");
@@ -272,7 +273,7 @@ function Look({ site, path, focus }: { site: string; path: string; focus: string
   const entry = main && hash ? items(main, "entry").find((e) => e.element.id === decodeURIComponent(hash)) : undefined;
   // What a lens line would name: an entry of a plan, a whole plan, a view, a file.
   const kind = q.data?.page.kind;
-  const bring = main && (kind === "plan" || kind === "asBuilt")
+  const bring = !focus ? undefined : main && (kind === "plan" || kind === "asBuilt")
     ? { plan: text(main, "file"), entry: entry ? { kind: text(entry, "kind") ?? "", title: text(entry, "title") ?? "" } : undefined }
     : main && text(main, "file")
     ? { reference: text(main, "file") }
@@ -283,7 +284,7 @@ function Look({ site, path, focus }: { site: string; path: string; focus: string
       if (e.key !== "A" || !e.shiftKey || e.repeat) return;
       e.preventDefault();
       try {
-        const r = await post({ action: "append", lens: { file: focus }, ...bring });
+        const r = await post({ action: "append", lens: { file: focus! }, ...bring });
         client.invalidateQueries({ queryKey: ["page", "local"] });
         setSaid(r.added ? "Brought into the session." : "Already in the session.");
       } catch (err) {
@@ -326,15 +327,20 @@ export function stackFrom(search: unknown): string[] {
 }
 
 /** The session's address with these panels open. */
-export function stackHref(pathname: string, stack: string[]): string {
-  return stack.length ? `${pathname}?p=${encodeURIComponent(JSON.stringify(stack))}` : pathname;
+export function stackHref(pathname: string, stack: string[], face: Face = "session"): string {
+  const q = [
+    ...(face !== "session" ? [`face=${face}`] : []),
+    ...(stack.length ? [`p=${encodeURIComponent(JSON.stringify(stack))}`] : []),
+  ];
+  return q.length ? `${pathname}?${q.join("&")}` : pathname;
 }
 
 function useStack(): [string[], (next: string[]) => void] {
   const router = useRouter();
   const location = useLocation();
   const stack = stackFrom(location.search);
-  return [stack, (next) => router.navigate({ href: stackHref(location.pathname, next) })];
+  const face = faceFrom(location.search);
+  return [stack, (next) => router.navigate({ href: stackHref(location.pathname, next, face) })];
 }
 
 /** One page of the site, drawn in a panel, its links opening panels past it. */
@@ -345,7 +351,8 @@ function PanelPage({ site, path }: { site: string; path: string }) {
   const lensItem = parseItemPanel(path);
   const touches = parseTouchesPanel(path);
   const draftEntry = parseDraftEntry(path);
-  const q = useQuery({ ...pageQuery(site, page), enabled: !lensFile && !lensItem && !touches && !draftEntry });
+  const guess = parseGuess(path);
+  const q = useQuery({ ...pageQuery(site, page), enabled: !lensFile && !lensItem && !touches && !draftEntry && !guess });
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!hash || !q.data) return;
@@ -354,6 +361,7 @@ function PanelPage({ site, path }: { site: string; path: string }) {
     const panel = el?.closest("[data-panel-scroll]");
     if (el && panel) panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top - 40;
   }, [q.data, hash]);
+  if (guess) return <GuessPanel site={site} path={guess} />;
   if (draftEntry) return <DraftEntryPanel site={site} id={draftEntry} />;
   if (lensItem) return <LensItemPanel {...lensItem} />;
   if (touches) return <TouchesPanel file={touches} />;
@@ -379,6 +387,7 @@ function usePanelTitles(site: string, stack: string[]): string[] {
     const item = parseItemPanel(p);
     if (item) return item.reference;
     if (parseTouchesPanel(p)) return "Also touches";
+    if (parseGuess(p)) return `Guess: ${p.split("#")[1]?.replace(/-/g, " ") ?? ""}`;
     const id = parseDraftEntry(p);
     if (id) {
       const e = draft.data?.page.main && items(draft.data.page.main, "entry").find((e) => e.element.id === id);
@@ -440,14 +449,14 @@ function Panel({ index, title, collapsed, current, onFocus, onSpine, onClose, ch
   );
 }
 
-function Panels({ focus, draft }: { focus: string; draft?: Item }) {
+function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Face }) {
   const ctx = usePageContext();
   const [stack, setStack] = useStack();
   const titles = usePanelTitles(ctx.site, stack);
-  const lens = useLensText(focus).data?.lens;
+  const lens = useLensText(focus ?? undefined).data?.lens;
   const scroller = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(0);
-  const lensTitle = lens?.title ?? focus;
+  const lensTitle = lens?.title ?? focus ?? "";
   const keys = useKeys();
   // The panel keys act in: the newest, when one opens (Niri: focus follows the new column).
   const [current, setCurrent] = useState(stack.length);
@@ -492,11 +501,12 @@ function Panels({ focus, draft }: { focus: string; draft?: Item }) {
     return () => keys.setPanels(undefined);
   });
   const trail = [...titles].reverse();
+  const where = face === "session" && focus ? `, for the session "${lensTitle}" (\`${focus}\`)` : `, from ${faceTitle[face].toLowerCase()}`;
   const handOff = stack.length
-    ? `Looking at ${trail[0]}${trail.length > 1 ? `, via ${trail.slice(1).join(", via ")}` : ""}, for the session "${lensTitle}" (\`${focus}\`).`
+    ? `Looking at ${trail[0]}${trail.length > 1 ? `, via ${trail.slice(1).join(", via ")}` : ""}${where}.`
     : undefined;
 
-  const first = draft ? `Draft: ${text(draft, "title")}` : `Session: ${lensTitle}`;
+  const first = face !== "session" ? faceTitle[face] : draft ? `Draft: ${text(draft, "title")}` : `Session: ${lensTitle}`;
   const crumbs = [first, ...titles];
   const looking = useHeldLook(ctx.site);
   return (
@@ -533,7 +543,13 @@ function Panels({ focus, draft }: { focus: string; draft?: Item }) {
       >
         <PanelContext.Provider value={{ open: openFrom(0), next: stack[0] }}>
           <div className="space-y-4">
-            {draft ? <DraftOutline draft={draft} focus={focus} focusTitle={lensTitle} /> : <LensOutline file={focus} />}
+            {face === "views"
+              ? <ViewsFace />
+              : face === "questions"
+              ? <QuestionsFace />
+              : draft && focus
+              ? <DraftOutline draft={draft} focus={focus} focusTitle={lensTitle} />
+              : focus && <LensOutline file={focus} />}
           </div>
         </PanelContext.Provider>
       </Panel>
@@ -566,18 +582,203 @@ function Panels({ focus, draft }: { focus: string; draft?: Item }) {
   );
 }
 
+// faces (grenadine): panel 1 holds the session, the views to tend, or the questions to sort
+
+export type Face = "session" | "views" | "questions";
+
+export function faceFrom(search: unknown): Face {
+  const f = (search as { face?: unknown } | undefined)?.face;
+  return f === "views" || f === "questions" ? f : "session";
+}
+
+const faceTitle: Record<Face, string> = { session: "Session", views: "Views to tend", questions: "Open questions" };
+
+/** The three words in the top bar: the face panel 1 holds, and the others. */
+export function FaceSwitch() {
+  const location = useLocation();
+  const onHome = location.pathname === "/s/local/";
+  const face = onHome ? faceFrom(location.search) : undefined;
+  return (
+    <span className="flex items-baseline gap-1 pb-1.5 text-xs">
+      {(["session", "views", "questions"] as const).map((f, i) => (
+        <span key={f} className="flex items-baseline gap-1">
+          {i > 0 && <span className="text-stone-300">·</span>}
+          <Link
+            to="/s/$site/$"
+            params={{ site: "local", _splat: "" }}
+            search={f === "session" ? {} : { face: f }}
+            className={face === f ? "font-semibold text-stone-900" : "text-sky-700 hover:underline"}
+          >
+            {f}
+          </Link>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Every view, last taken first, each with how far behind it is and the plans that moved it. */
+function ViewsFace() {
+  const ctx = usePageContext();
+  const { views, pending } = useViews(ctx.site);
+  const takes = views.map((v) => v.at ?? "").filter(Boolean);
+  const dated = useQuery({
+    queryKey: ["commits", ...takes],
+    queryFn: async (): Promise<{ commits: { sha: string; date: string }[] }> => {
+      const res = await fetch("/api/commits", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ shas: takes }),
+      });
+      return res.ok ? res.json() : { commits: [] };
+    },
+    enabled: takes.length > 0,
+  });
+  const dateOf = (sha?: string) => (sha && dated.data?.commits.find((c) => c.sha.startsWith(sha))?.date) ?? "";
+  const sorted = [...views].sort((a, b) => dateOf(b.at).localeCompare(dateOf(a.at)));
+  return (
+    <div className="space-y-4">
+      <h1 className="text-xl font-semibold">Views to tend</h1>
+      <p className="text-sm text-stone-600">
+        What we think now, one facet each, last taken first. Behind means entries landed since the take that touch the view;
+        whether we moved on or strayed is the retake's to say.
+      </p>
+      {pending && <p className="text-sm text-stone-400">Reading the views…</p>}
+      <ul className="text-sm">
+        {sorted.map((v) => {
+          const plans = [...new Set(v.sinceEntries.map((s) => /^plans\/([^/]+)\//.exec(s)?.[1]).filter(Boolean))];
+          return (
+            <div key={v.href} className="mb-1">
+              <OutlineRow
+                to={v.path}
+                chip={smallChip("View", "bg-indigo-100 text-indigo-800")}
+                hint={v.sinceEntries.length ? `${v.sinceEntries.length} since: ${plans.join(", ")}` : "up to date"}
+              >
+                <span className="font-medium">{v.title}</span>
+              </OutlineRow>
+              <p className="ml-12 line-clamp-2 text-xs text-stone-500">{v.sentence}</p>
+            </div>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** A guess's panel address: `@guess/<its entry's path on the site>`. */
+const guessPath = (path: string) => `@guess/${path}`;
+const parseGuess = (path: string) => /^@guess\/(.+)$/.exec(path)?.[1];
+
+/** The open guesses, under their plans, newest plan first. */
+function QuestionsFace() {
+  const ctx = usePageContext();
+  const home = useQuery(pageQuery(ctx.site, ""));
+  const plans = useQuery(pageQuery(ctx.site, "plans/"));
+  const dateOf = new Map(
+    (plans.data?.page.main ? items(plans.data.page.main, "plan") : []).map((p) => [text(p, "name"), text(p, "date") ?? ""]),
+  );
+  const guesses = home.data?.page.main ? items(home.data.page.main, "openGuess") : [];
+  const byPlan = new Map<string, Item[]>();
+  for (const g of guesses) {
+    const plan = text(g, "plan") ?? "";
+    byPlan.set(plan, [...(byPlan.get(plan) ?? []), g]);
+  }
+  const order = [...byPlan.keys()].sort((a, b) => (dateOf.get(b) ?? "").localeCompare(dateOf.get(a) ?? "") || b.localeCompare(a));
+  return (
+    <div className="space-y-4">
+      <h1 className="text-xl font-semibold">Open questions</h1>
+      <p className="text-sm text-stone-600">
+        Guesses the landed plans left open, under their plans, newest first. One can start a session.
+      </p>
+      {home.isPending && <p className="text-sm text-stone-400">Reading…</p>}
+      <div className="space-y-3 text-sm">
+        {order.map((plan) => (
+          <div key={plan}>
+            <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-stone-500">{plan}</p>
+            <ul>
+              {byPlan.get(plan)!.map((g, i) => (
+                <OutlineRow key={i} to={guessPath(resolvePath("", text(g, "url") ?? ""))} chip={smallChip("Guess", kindStyle.Guess)}>
+                  {text(g, "title")}
+                </OutlineRow>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** One open guess, as its plan draws it, and "start a session from this". */
+function GuessPanel({ site, path }: { site: string; path: string }) {
+  const [page, hash] = path.split("#");
+  const q = useQuery(pageQuery(site, page));
+  const client = useQueryClient();
+  const router = useRouter();
+  const [direction, setDirection] = useState("");
+  const main = q.data?.page.main;
+  const entry = main && hash ? items(main, "entry").find((e) => e.element.id === decodeURIComponent(hash)) : undefined;
+  const start = useMutation({
+    mutationFn: async () => {
+      const title = text(entry!, "title") ?? "a question";
+      const created = await post({ action: "create", name: title.length > 60 ? `${title.slice(0, 57)}…` : title, intro: direction });
+      await post({ action: "append", lens: { file: created.file }, plan: text(main!, "file"), entry: { kind: "Guess", title } });
+      await post({ action: "focus", file: created.file });
+    },
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ["focus"] });
+      client.invalidateQueries({ queryKey: ["page", "local"] });
+      router.navigate({ href: "/s/local/" });
+    },
+  });
+  if (!q.data) return <p className="text-sm text-stone-500">Reading…</p>;
+  if (!entry) return <p className="text-sm text-rose-700">That guess isn't on its plan's page anymore.</p>;
+  return (
+    <div className="space-y-4">
+      <PageContext.Provider value={contextFor(site, page, q.data.page, true)}>
+        <p className="text-xs text-stone-500">
+          In <HyperLink href={`/${page}`} className="text-sky-800 hover:underline">{text(main!, "name") ?? page}</HyperLink>:
+        </p>
+        <ItemView name="entry" item={entry} />
+      </PageContext.Provider>
+      <form
+        className="space-y-2 rounded-lg border border-amber-300 bg-amber-50/50 p-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          start.mutate();
+        }}
+      >
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">Start a session from this</p>
+        <textarea
+          value={direction}
+          onChange={(e) => setDirection(e.target.value)}
+          rows={3}
+          placeholder="Where we'd head from this question, in a sentence or two."
+          className="w-full rounded border border-stone-300 bg-white p-2 text-sm"
+        />
+        {start.error && <p className="text-xs text-rose-700">{start.error.message}</p>}
+        <button type="submit" className={primary} disabled={start.isPending}>Start the session</button>
+        <span className="ml-2 text-xs text-stone-500">a lens holding this guess, made the focus</span>
+      </form>
+    </div>
+  );
+}
+
 // the home
 
 function Session({ item }: RendererProps) {
   const ctx = usePageContext();
+  const face = faceFrom(useLocation({ select: (l) => l.search }));
   const list = useLensList();
   const draft = useQuery({ ...pageQuery(ctx.site, "draft/"), retry: false, enabled: !!ctx.local });
   if (!ctx.local) return <GenericItem item={item} />;
   if (list.isPending) return <p className="text-sm text-stone-500">Reading your lenses…</p>;
   const focus = list.data?.focus;
   const draftItem = draft.data && draft.data.status < 400 && draft.data.page.kind === "draft" ? draft.data.page.main : undefined;
+  // The views and the questions need no session (grenadine).
+  if (face !== "session") return <Panels focus={focus ?? undefined} draft={draftItem} face={face} />;
   if (!focus) return <Start />;
-  return <Panels focus={focus} draft={draftItem} />;
+  return <Panels focus={focus} draft={draftItem} face={face} />;
 }
 
 register("page:home", { id: "session", label: "the session", component: Session });

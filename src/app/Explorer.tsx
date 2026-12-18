@@ -15,7 +15,7 @@ import { lensPath, post, useLensList } from "../renderers/lenses.tsx";
 import { pageQuery } from "./api.ts";
 import { useKeys } from "./keys.tsx";
 import { withZoom } from "./zoom.tsx";
-import { stackFrom, stackHref } from "../renderers/session.tsx";
+import { faceFrom, stackFrom, stackHref } from "../renderers/session.tsx";
 
 interface Row {
   kind: "plan" | "entry" | "guess" | "lens" | "view" | "file" | "code";
@@ -228,10 +228,12 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
           return;
         }
         // With a session, a thing opens as a panel past what's open; without, as a page.
-        if (local && focus) {
-          const loc = router.state.location;
-          const here = loc.pathname === `/s/${site}/` ? stackFrom(loc.search) : [];
-          router.navigate({ href: stackHref(`/s/${site}/`, [...here, row.path]) });
+        const loc = router.state.location;
+        const onHome = loc.pathname === `/s/${site}/`;
+        const face = onHome ? faceFrom(loc.search) : "session";
+        if (local && (focus || face !== "session")) {
+          const here = onHome ? stackFrom(loc.search) : [];
+          router.navigate({ href: stackHref(`/s/${site}/`, [...here, row.path], face) });
           return;
         }
         router.navigate({ href: `/s/${site}/${row.path}` });

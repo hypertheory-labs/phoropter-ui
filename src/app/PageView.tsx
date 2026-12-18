@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { pageQuery, sitesQuery, useSaveSettings, useSettings } from "./api.ts";
 import { type Item, text } from "../microdata/microdata.ts";
 import type { Target } from "../../server/annotate.ts";
@@ -23,11 +23,16 @@ export function PageView({ site, path }: { site: string; path: string }) {
   });
   const hash = useLocation({ select: (l) => l.hash });
 
+  // Scroll only on arriving at a page, never when it's read again after an answer (grenadine).
+  const arrived = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!data) return;
+    const here = `${site}/${path}${hash}`;
+    if (arrived.current === here) return;
+    arrived.current = here;
     if (hash) document.getElementById(decodeURIComponent(hash))?.scrollIntoView();
     else window.scrollTo(0, 0);
-  }, [data, hash]);
+  }, [data, hash, site, path]);
 
   if (local && path === "lenses/") return <PageContext.Provider value={{ site, path, local }}><LensIndex /></PageContext.Provider>;
   if (lensFile) {

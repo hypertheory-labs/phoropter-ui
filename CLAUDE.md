@@ -69,7 +69,8 @@ work. Read both before other work.
   `SafeHtml`. The home is the session (`src/renderers/session.tsx`): the focus lens as
   panel 1, panels in `?p=` (the router's JSON list), the explorer as the library. Panel 1
   is an outline of the lens by the views that hold its items (`src/lens/views.ts`,
-  marocain); every button lives in panel 2.
+  marocain), or of the draft when one is up (tussah); every button lives in panel 2. It
+  has faces (grenadine, `?face=`): the session, views to tend, open questions.
 - **Keys** (brocade): `src/app/keys.tsx` (leader `space`, `ctrl+space` in a text box,
   which-key; a key acts on the `[data-entry-block]` at the top of the screen by clicking its
   `[data-key-action]` button) and `src/app/Explorer.tsx`. A new action gets a

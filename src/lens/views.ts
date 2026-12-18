@@ -17,6 +17,9 @@ export interface ViewEvidence {
   sentence: string;
   /** Plans landed since its take, from the home page. */
   since?: string;
+  /** The commit it was taken at, and the entries added since that touch it, as site paths (grenadine). */
+  at?: string;
+  sinceEntries: string[];
   /** Its evidence's entries, as site paths with their fragment. */
   entries: Set<string>;
   /** The files its code evidence is at, as file pages' site paths. */
@@ -66,6 +69,8 @@ export function useViews(site: string): { views: ViewEvidence[]; pending: boolea
       entries,
       code,
       files,
+      at: text(main, "at"),
+      sinceEntries: all(main, "since").flatMap((v) => (v.kind === "value" ? [resolvePath(path, v.value)] : [])),
     });
   });
   return { views, pending: list.isPending || pages.some((p) => p.isPending) };
