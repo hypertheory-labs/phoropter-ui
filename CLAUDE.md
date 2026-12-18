@@ -34,7 +34,9 @@ work. Read both before other work.
   on landed plans; they may go. A lens someone hands you, read and pruned, is the core use.
 - **Notes on a lens** (cheesecloth): `drafts/lenses/<name>.notes.md`, the annotating
   agreement's form. One member leaves them, the other dissolves them into the lens (a
-  "Drop this." is carried out) and deletes the file. At a session's start, look for any.
+  "Drop this." is carried out) and deletes the file. At a session's start, look for any,
+  and list the lenses left from earlier sessions: keep going, fold into a view, or let go,
+  decided in chat (a lens lives for a session; snapshots/lenses.md).
   It's a courtesy, not a lock: dissolve a lens's notes before editing it. Dissolving is
   where the reader pushes back, answers or lets a note go; a note let go is said, in the
   lens or in chat, never just deleted. "Agreed, do it" lets the note's writer carry it out.
