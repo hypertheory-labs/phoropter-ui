@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { post } from "../renderers/lenses.tsx";
-import { Explorer } from "./Explorer.tsx";
+import { Explorer, type LibraryStart } from "./Explorer.tsx";
 import { useRefresh } from "./api.ts";
 
 /** Jeff's preference: after a short pause, as nvim's which-key (brocade). */
@@ -127,7 +127,17 @@ export function KeysProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = useLocation({ select: (l) => l.pathname });
   const site = pathname.match(/^\/s\/([^/]+)\//)?.[1] ?? "local";
-  const [explorerOpen, setExplorerOpen] = useState(false);
+  const [explorerOpen, setExplorerOpenRaw] = useState(false);
+  const [libraryStart, setLibraryStart] = useState<LibraryStart | undefined>();
+  const setExplorerOpen = useCallback((open: boolean) => {
+    setLibraryStart(undefined);
+    setExplorerOpenRaw(open);
+  }, []);
+  /** The library, opened on a prefix or on the lenses (space v, space q, space F). */
+  const openLibrary = (start: LibraryStart) => {
+    setLibraryStart(start);
+    setExplorerOpenRaw(true);
+  };
   const [editor, setEditor] = useState<Editor | undefined>();
   const [openLens, setOpenLens] = useState<string | undefined>();
   const panels = useRef<Panels | undefined>(undefined);
@@ -179,10 +189,20 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     },
     { key: "c", label: "cancel the open editor", insert: true, when: () => !!editor, run: () => editor?.cancel() },
     { key: "h", label: "home", run: () => go("") },
-    // Panel 1's faces (grenadine).
+    // Panel 1's faces (grenadine). In a session, v and q gather instead: the library opens on
+    // views or questions, to bring into this session; the top bar's words still turn the face.
     { key: "s", label: "the session", run: () => go("") },
-    { key: "v", label: "views to tend", run: () => go("?face=views") },
-    { key: "q", label: "open questions", run: () => go("?face=questions") },
+    {
+      key: "v",
+      label: focus.data ? "views, to bring into the session" : "views to tend",
+      run: () => (focus.data ? openLibrary({ prefix: "@ " }) : go("?face=views")),
+    },
+    {
+      key: "q",
+      label: focus.data ? "open questions, to bring into the session" : "open questions",
+      run: () => (focus.data ? openLibrary({ prefix: "? " }) : go("?face=questions")),
+    },
+    { key: "F", label: "change the focus", when: () => !!focus.data, run: () => openLibrary({ lenses: true }) },
     { key: "r", label: "refresh", insert: true, run: refresh },
     {
       key: "d",
@@ -319,7 +339,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
           )}
         </div>
       )}
-      {explorerOpen && <Explorer site={site} onClose={() => setExplorerOpen(false)} />}
+      {explorerOpen && <Explorer site={site} start={libraryStart} onClose={() => setExplorerOpen(false)} />}
     </KeysContext.Provider>
   );
 }

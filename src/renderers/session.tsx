@@ -88,6 +88,8 @@ function Start() {
       }}
       onKeyDown={(e) => {
         if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && name.trim()) begin.mutate();
+        // esc leaves the box and keeps what you typed, so the leader keys work (brocade's rule).
+        if (e.key === "Escape") (document.activeElement as HTMLElement | null)?.blur();
       }}
     >
       <h1 className="text-2xl font-semibold">What do you want to work on?</h1>

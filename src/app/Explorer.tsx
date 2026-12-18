@@ -28,8 +28,45 @@ interface Row {
   entry?: { kind: string; title: string };
   /** A reference that needs no server: a lens's file, a file's path. */
   fixed?: string;
-  /** For a plan: its entries' rows. */
+  /** For a plan: its entries' rows; for a view, its evidence. */
   children?: Row[];
+  /** For a view's evidence: the view's file, brought in with it so the entry lands under it. */
+  view?: string;
+}
+
+/** How the library opens (the showboat after grenadine): on a prefix, or on the lenses to change the focus. */
+export interface LibraryStart {
+  prefix?: string;
+  lenses?: boolean;
+}
+
+/** A view's evidence, as rows: its entries, whole plans and code, each to bring in alone. */
+function evidenceRows(viewPath: string, main: import("../microdata/microdata.ts").Item, viewFile?: string): Row[] {
+  return items(main, "evidence").flatMap((ev): Row[] => {
+    const a = items(ev, "anchor")[0];
+    const where = a && text(a, "where");
+    if (!where) return [];
+    const target = text(a, "target");
+    const [file, title] = where.split(" › ");
+    if (file.startsWith("snapshots/")) return [];
+    if (target && title) {
+      const shown = (a.values.find((v) => v.name === "target")?.element.textContent ?? "").trim();
+      const kind = /^(\w+):/.exec(shown)?.[1] ?? "";
+      return [{
+        kind: "entry" as const,
+        label: shown.replace(/^\w+:\s*/, ""),
+        sub: `${kind} · ${file.replace(/^plans\/\d{4}-\d{2}-\d{2}-/, "").replace(/\.md$/, "")}`,
+        path: resolve(viewPath, target),
+        plan: file,
+        entry: { kind, title },
+        view: viewFile,
+      }];
+    }
+    if (file.startsWith("plans/")) {
+      return [{ kind: "plan" as const, label: file, sub: "whole plan", path: resolve(viewPath, target ?? ""), plan: file, view: viewFile }];
+    }
+    return [{ kind: "code" as const, label: file, sub: "code", path: file, fixed: file, view: viewFile }];
+  });
 }
 
 const span = (ref: string) => (ref.includes("`") ? "`` " + ref + " ``" : "`" + ref + "`");
@@ -50,11 +87,11 @@ async function referenceFor(row: Row): Promise<string> {
 /** A path on the site, from an href on the page at `base`. */
 const resolve = (base: string, href: string) => new URL(href, `http://x/${base}`).pathname.slice(1) + new URL(href, `http://x/${base}`).hash;
 
-export function Explorer({ site, onClose }: { site: string; onClose: () => void }) {
+export function Explorer({ site, onClose, start }: { site: string; onClose: () => void; start?: LibraryStart }) {
   const keys = useKeys();
   const router = useRouter();
   const client = useQueryClient();
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState(start?.prefix ?? "");
   const [mode, setMode] = useState<"filter" | "list">("list");
   const [at, setAt] = useState(0);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -85,6 +122,8 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
   const files = useQuery(pageQuery(site, "files/"));
   // `#`: the working tree's files by path, for the repository here only (sendal).
   const isCode = filter.trimStart().startsWith("#");
+  const isViews = filter.trimStart().startsWith("@");
+  const isQuestions = filter.trimStart().startsWith("?");
   const codeTerms = filter.trim().slice(1).trim().toLowerCase().split(/\s+/).filter(Boolean);
   const tracked = useQuery({
     queryKey: ["tracked-files"],
@@ -156,6 +195,7 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
       path,
       fixed: text(main, "file"),
       taken: dateOf(text(main, "at") ?? ""),
+      children: evidenceRows(path, main, text(main, "file")),
     }))
     .sort((a, b) => b.taken.localeCompare(a.taken));
   const fileRows: Row[] = (files.data?.page.main ? items(files.data.page.main, "place") : []).map((f) => ({
@@ -180,19 +220,28 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
       }))
     : [];
 
+  // The library serves the session you're in: in one, no lenses (changing the focus is its
+  // own act, space F), views first, each opening to its evidence to cherry-pick from.
+  const inSession = local && !!focus && !start?.lenses;
+  const fold = (rs: Row[]) => rs.flatMap((r) => [r, ...(open.has(r.path) ? r.children ?? [] : [])]);
   const rows: Row[] = useMemo(() => {
     if (isCode) return codeRows;
-    const q = filter.trim().toLowerCase();
-    if (!q) {
-      return [
-        ...lensRows,
-        ...viewRows,
-        ...plans.flatMap((p) => [p, ...(open.has(p.path) ? p.children ?? [] : [])]),
-        ...guesses,
-      ];
-    }
-    const all = [...lensRows, ...viewRows, ...plans, ...plans.flatMap((p) => p.children ?? []), ...guesses, ...fileRows];
-    return all.filter((r) => `${r.label} ${r.sub}`.toLowerCase().includes(q)).slice(0, 80);
+    const words = filter.trim().replace(/^[@?]/, "").trim().toLowerCase();
+    const match = (r: Row) => `${r.label} ${r.sub}`.toLowerCase().includes(words);
+    if (start?.lenses && !words) return lensRows;
+    if (isViews) return fold(viewRows.filter(match));
+    if (isQuestions) return guesses.filter(match).slice(0, 80);
+    // Out of a session, picking a lens is the job: views are an @ away (Jeff).
+    if (!words) return inSession ? fold(viewRows) : lensRows;
+    const all = [
+      ...(inSession ? [] : lensRows),
+      ...viewRows,
+      ...plans,
+      ...plans.flatMap((p) => p.children ?? []),
+      ...guesses,
+      ...fileRows,
+    ];
+    return all.filter(match).slice(0, 80);
     // Rebuilt from the pages on every render; cheap at this size.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter, open, plans.length, guesses.length, lensRows.length, viewRows.length, taken.data, fileRows.length, planPages.filter((p) => p.data).length, tracked.data]);
@@ -201,7 +250,8 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
   const canInsert = !!keys.editor && !!row && (!!row.plan || !!row.fixed);
   // Bringing in: into the lens that's open, else the session's (matelasse).
   const into = keys.openLens ?? focus;
-  const canAdd = !!into && !!row && (!!row.plan || row.kind === "view" || row.kind === "code");
+  const canAdd = !!into && !!row && !start?.lenses && (!!row.plan || row.kind === "view" || row.kind === "code");
+  const canFold = row?.kind === "view" && !!row.children?.length && !(filter.trim() && !isViews);
   // `f` makes a lens the focus, or on the focus sets it down (fustian).
   const canFocus = row?.kind === "lens";
   const settingDown = canFocus && row?.fixed === focus;
@@ -216,11 +266,29 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
     panel.current?.querySelector(`[data-row="${at}"]`)?.scrollIntoView({ block: "nearest" });
   }, [at]);
 
-  const act = async (what: "open" | "insert" | "add" | "copy" | "focus") => {
+  const act = async (what: "open" | "show" | "insert" | "add" | "copy" | "focus") => {
     if (!row) return;
     setSaid(undefined);
     try {
+      if (what === "show") {
+        // `o`: open it to the right, even a view.
+        onClose();
+        const loc = router.state.location;
+        const onHome = loc.pathname === `/s/${site}/`;
+        const face = onHome ? faceFrom(loc.search) : "session";
+        if (local && (focus || face !== "session")) {
+          router.navigate({ href: stackHref(`/s/${site}/`, [...(onHome ? stackFrom(loc.search) : []), row.path], face) });
+        } else router.navigate({ href: `/s/${site}/${row.path}` });
+        return;
+      }
       if (what === "open") {
+        // A view opens to its evidence, in place: the cherry-pick (Jeff).
+        if (canFold) {
+          const next = new Set(open);
+          next.has(row.path) ? next.delete(row.path) : next.add(row.path);
+          setOpen(next);
+          return;
+        }
         if (row.kind === "plan" && !filter.trim()) {
           const next = new Set(open);
           next.has(row.path) ? next.delete(row.path) : next.add(row.path);
@@ -251,11 +319,13 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
         onClose();
         keys.editor!.insert(span(ref));
       } else if (what === "add" && canAdd) {
+        // Evidence picked from a view brings the view too, so it lands under it.
+        const viewToo = row.view ? await post({ action: "append", lens: { file: into! }, reference: row.view }) : undefined;
         const r = row.plan
           ? await post({ action: "append", lens: { file: into! }, plan: row.plan, entry: row.entry })
           : await post({ action: "append", lens: { file: into! }, reference: row.fixed });
         client.invalidateQueries({ queryKey: ["page", site] });
-        setSaid(r.added ? `Brought into ${into}.` : `Already in ${into}.`);
+        setSaid(`${r.added ? "Brought into" : "Already in"} ${into}${viewToo?.added ? `, with its view ${row.view}` : ""}.`);
       } else if (what === "focus" && canFocus) {
         await post({ action: "focus", file: settingDown ? null : row.fixed });
         client.invalidateQueries({ queryKey: ["focus"] });
@@ -303,12 +373,20 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
         k: () => move(-1),
         i: () => act("insert"),
         a: () => act("add"),
+        o: () => act("show"),
+        l: () => canFold && act("open"),
         f: () => act("focus"),
         y: () => act("copy"),
         "/": () => {
           setMode("filter");
           input.current?.focus();
         },
+        // A prefix starts the filter with itself, as / does (Jeff).
+        ...Object.fromEntries(["@", "?", "#"].map((c) => [c, () => {
+          setFilter(`${c} `);
+          setMode("filter");
+          input.current?.focus();
+        }])),
       };
       if (k[e.key]) {
         e.preventDefault();
@@ -319,7 +397,7 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
 
   const loading = plansList.isPending || planPages.some((p) => p.isPending);
   const hints = [
-    isCode ? "enter open its code" : "enter open",
+    isCode ? "enter open its code" : canFold ? "enter its evidence · o open it" : "enter open",
     ...(canInsert ? ["i insert in the note"] : []),
     ...(canAdd ? [`a bring into ${into === focus ? "the session" : "the lens"}`] : []),
     ...(canFocus ? [settingDown ? "f set the focus down" : "f make it the focus"] : []),
@@ -336,12 +414,13 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
       className="fixed inset-y-0 right-0 z-40 flex w-[30rem] max-w-full flex-col border-l border-stone-300 bg-white shadow-2xl outline-none"
     >
       <div className="border-b border-stone-200 p-2">
+        {start?.lenses && <p className="mb-1 text-xs font-semibold text-stone-600">Change the focus? It ends the session you're in.</p>}
         <input
           ref={input}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           onFocus={() => setMode("filter")}
-          placeholder="Lenses, views, plans, entries, guesses, files… or # and a path, for code"
+          placeholder={start?.lenses ? "Change the focus? Pick a lens…" : "Views, plans, entries, files… @ views · ? questions · # code"}
           className="w-full rounded border border-stone-300 px-2 py-1"
         />
         <p className="mt-1 text-[11px] text-stone-500">
@@ -359,12 +438,14 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
               setAt(i);
             }}
             onDoubleClick={() => act("open")}
-            className={`cursor-default px-3 py-1 ${r.kind === "entry" && !filter ? "pl-8" : ""} ${
+            className={`cursor-default px-3 py-1 ${(r.kind === "entry" && !filter) || r.view ? "pl-8" : ""} ${
               i === at ? (mode === "list" ? "bg-amber-100" : "bg-stone-100") : ""
             }`}
           >
             <div className={`truncate ${r.kind === "code" ? "font-mono text-xs" : ""}`}>
-              {r.kind === "plan" && !filter && <span className="mr-1 text-stone-400">{open.has(r.path) ? "▾" : "▸"}</span>}
+              {((r.kind === "plan" && !filter && !r.view) || (r.kind === "view" && r.children?.length && (!filter.trim() || isViews))) && (
+                <span className="mr-1 text-stone-400">{open.has(r.path) ? "▾" : "▸"}</span>
+              )}
               {r.label}
             </div>
             {r.sub && <div className="truncate text-xs text-stone-500">{r.sub}</div>}
