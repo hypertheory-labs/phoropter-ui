@@ -131,13 +131,20 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
     plan: byName.get(text(g, "plan") ?? ""),
     entry: { kind: "Guess", title: text(g, "title") ?? "" },
   }));
-  const lensRows: Row[] = (local ? lensList.data?.lenses ?? [] : []).map((l) => ({
-    kind: "lens",
-    label: l.title,
-    sub: `lens · ${l.count} items${l.file === focus ? " · the focus" : ""}${l.waiting ? " · notes waiting" : ""}`,
-    path: lensPath(l.file),
-    fixed: l.file,
-  }));
+  // A lens the person here asked to drop leaves the list's top at once, last and marked (fustian).
+  const me = lensList.data?.me;
+  const mine = (l: { dropAskedBy?: string }) => !!l.dropAskedBy && l.dropAskedBy === me;
+  const lensRows: Row[] = [...(local ? lensList.data?.lenses ?? [] : [])]
+    .sort((a, b) => Number(mine(a)) - Number(mine(b)))
+    .map((l) => ({
+      kind: "lens",
+      label: l.title,
+      sub: `lens · ${l.count} items${l.file === focus ? " · the focus" : ""}${
+        l.dropAskedBy ? (mine(l) ? " · asked to drop" : ` · ${l.dropAskedBy} asks to drop`) : l.waiting ? " · notes waiting" : ""
+      }`,
+      path: lensPath(l.file),
+      fixed: l.file,
+    }));
   const dateOf = (sha: string) => taken.data?.commits.find((c) => sha && c.sha.startsWith(sha))?.date ?? "";
   const viewRows: Row[] = viewPaths
     .map((path, i) => ({ path, main: viewPages[i]?.data?.page.main }))
@@ -195,7 +202,9 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
   // Bringing in: into the lens that's open, else the session's (matelasse).
   const into = keys.openLens ?? focus;
   const canAdd = !!into && !!row && (!!row.plan || row.kind === "view" || row.kind === "code");
-  const canFocus = row?.kind === "lens" && row.fixed !== focus;
+  // `f` makes a lens the focus, or on the focus sets it down (fustian).
+  const canFocus = row?.kind === "lens";
+  const settingDown = canFocus && row?.fixed === focus;
 
   useEffect(() => {
     panel.current?.focus();
@@ -248,7 +257,7 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
         client.invalidateQueries({ queryKey: ["page", site] });
         setSaid(r.added ? `Brought into ${into}.` : `Already in ${into}.`);
       } else if (what === "focus" && canFocus) {
-        await post({ action: "focus", file: row.fixed });
+        await post({ action: "focus", file: settingDown ? null : row.fixed });
         client.invalidateQueries({ queryKey: ["focus"] });
         client.invalidateQueries({ queryKey: ["page", site] });
         // A new focus is a new session: the panels close, and it's panel 1 (Jeff).
@@ -313,7 +322,7 @@ export function Explorer({ site, onClose }: { site: string; onClose: () => void 
     isCode ? "enter open its code" : "enter open",
     ...(canInsert ? ["i insert in the note"] : []),
     ...(canAdd ? [`a bring into ${into === focus ? "the session" : "the lens"}`] : []),
-    ...(canFocus ? ["f make it the focus"] : []),
+    ...(canFocus ? [settingDown ? "f set the focus down" : "f make it the focus"] : []),
     "y copy for Claude",
     mode === "list" ? "j/k move · / filter" : "↓ or esc to the list",
     "esc close",

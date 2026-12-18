@@ -795,12 +795,20 @@ export function LensIndex() {
         From <code>drafts/lenses/</code>, last touched first. One is the focus: the session.
       </p>
       <ul className="space-y-2">
-        {(list.data?.lenses ?? []).map((l) => (
+        {[...(list.data?.lenses ?? [])]
+          .sort((a, b) => Number(a.dropAskedBy === list.data?.me) - Number(b.dropAskedBy === list.data?.me))
+          .map((l) => (
           <li key={l.file} className={`rounded p-2 ${l.file === list.data?.focus ? "bg-amber-50 ring-1 ring-amber-300" : ""}`}>
             <div className="flex flex-wrap items-baseline gap-2">
               <HyperLink href={`/${lensPath(l.file)}`} className="font-medium text-sky-800 hover:underline">{l.title}</HyperLink>
               <span className="text-xs text-stone-500">{l.count} items</span>
-              {l.waiting && <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-900">notes waiting</span>}
+              {l.dropAskedBy
+                ? (
+                  <span className="rounded bg-rose-100 px-1.5 text-xs text-rose-800">
+                    {l.dropAskedBy === list.data?.me ? "asked to drop" : `${l.dropAskedBy} asks to drop`}
+                  </span>
+                )
+                : l.waiting && <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-900">notes waiting</span>}
               {l.file === list.data?.focus
                 ? <span className="rounded bg-amber-200 px-1.5 text-xs font-semibold text-amber-900">focus</span>
                 : <button type="button" className={button} onClick={() => setFocus.mutate(l.file)}>make this the focus</button>}

@@ -222,6 +222,9 @@ export function placeOf(text: string, quote: string, headingLine?: number): Plac
 
 export { sha256Hex };
 
+/** A whole-lens note asking for it to be dropped, carried out between sessions (fustian). */
+export const dropLensAsk = "Drop this lens.";
+
 // matelasse: the app reads its lenses itself. A lens, parsed: what phoropter's lens page
 // used to give, from the file.
 

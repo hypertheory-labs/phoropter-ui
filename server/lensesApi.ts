@@ -1,9 +1,10 @@
 // POST /api/lenses (chiffon): append to a lens, or read and save one whole. Only from
 // the app's own page, only into drafts/lenses/.
 
-import { sameOrigin } from "./annotate.ts";
+import { author, sameOrigin } from "./annotate.ts";
 import { safePath } from "./code.ts";
-import { appendTo, lensSlug, newLens, parseLens, reference, sha256Hex } from "./lenses.ts";
+import { appendTo, dropLensAsk, lensSlug, newLens, parseLens, reference, sha256Hex } from "./lenses.ts";
+import { commentOf, parseNotes, quoteOf } from "./notes.ts";
 import { readSettings, writeSettings } from "./settings.ts";
 import { repoDir } from "./sites.ts";
 
@@ -38,6 +39,18 @@ export interface LensSummary {
   /** When the file last changed, for ordering by last touched. */
   modified: number;
   waiting: boolean;
+  /** Who asked, in a whole-lens note, for it to be dropped (fustian). */
+  dropAskedBy?: string;
+}
+
+
+/** Who asked for a lens to be dropped, from its notes beside it. */
+function dropAsker(notesText: string): string | undefined {
+  for (const n of parseNotes(notesText).notes) {
+    if (quoteOf(n) || !commentOf(n).startsWith(dropLensAsk)) continue;
+    return /^(?:L\d+(?:-\d+)?\s*)?—\s*(.*)$/.exec(n.heading)?.[1] ?? n.heading;
+  }
+  return undefined;
 }
 
 const lensFile = /^drafts\/lenses\/[^/]+\.md$/;
@@ -68,13 +81,16 @@ async function listLenses(root: string): Promise<LensSummary[]> {
     const stat = await Deno.lstat(`${root}/${file}`);
     if (!stat.isFile) continue;
     const lens = parseLens(await Deno.readTextFile(`${root}/${file}`));
+    const notesName = name.replace(/\.md$/, ".notes.md");
+    const waiting = names.includes(notesName);
     out.push({
       file,
       title: lens.title || name.replace(/\.md$/, ""),
       direction: lens.intro[0] ?? "",
       count: lens.items.length,
       modified: stat.mtime?.getTime() ?? 0,
-      waiting: names.includes(name.replace(/\.md$/, ".notes.md")),
+      waiting,
+      dropAskedBy: waiting ? dropAsker((await readIfThere(`${root}/drafts/lenses/${notesName}`)) ?? "") : undefined,
     });
   }
   return out.sort((a, b) => b.modified - a.modified);
@@ -174,7 +190,8 @@ export async function handleLenses(req: Request): Promise<Response> {
     }
 
     if (body.action === "list") {
-      return reply({ lenses: await listLenses(root), focus: (await focus(root, undefined)).file });
+      // `me`: who the person at the app signs as, so a drop they asked for can leave their library.
+      return reply({ lenses: await listLenses(root), focus: (await focus(root, undefined)).file, me: await author() });
     }
 
     if (body.action === "append") {

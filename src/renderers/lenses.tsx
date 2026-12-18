@@ -7,7 +7,7 @@ import { useLocation, useRouter } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import type { LensRequest, LensSummary } from "../../server/lensesApi.ts";
 import type { LensNote, NotesRequest } from "../../server/annotate.ts";
-import { type LensItemText, type LensText, parseLens, type Place } from "../../server/lenses.ts";
+import { dropLensAsk, type LensItemText, type LensText, parseLens, type Place } from "../../server/lenses.ts";
 import { holds, meets, near, useViews, type ViewEvidence } from "../lens/views.ts";
 import { md, mdInline } from "../lens/markdown.ts";
 import { type Resolved, useHeadCommit, useResolution } from "../lens/resolve.ts";
@@ -732,8 +732,15 @@ export function LensOutline({ file }: { file: string }) {
   const { arrangement } = useArrangement(lens, resolved);
   const waiting = useWaiting().has(file);
   if (!lens) return <p className="text-sm text-stone-500">Reading {file}…</p>;
+  // An item with no note says so: the why is the note under it (fustian).
   const row = (item: LensItemText, indent = false, h?: string) => (
-    <OutlineRow key={keyOf(item)} to={itemPanelPath(file, item)} chip={itemChip(item, resolved(item.reference))} indent={indent} hint={h}>
+    <OutlineRow
+      key={keyOf(item)}
+      to={itemPanelPath(file, item)}
+      chip={itemChip(item, resolved(item.reference))}
+      indent={indent}
+      hint={[item.note ? "" : "no why", h ?? ""].filter(Boolean).join(" · ")}
+    >
       {titleOf(item, resolved(item.reference))}
     </OutlineRow>
   );
@@ -823,6 +830,33 @@ export function TouchesPanel({ file }: { file: string }) {
   );
 }
 
+/** What a lens item with no note offers (fustian): a question for whoever built the lens. */
+const whyAsk = "Why is this here?";
+function AskWhy({ place }: { place: Place }) {
+  const answering = useContext(AnsweringContext);
+  const [error, setError] = useState<string | undefined>();
+  if (!answering) return null;
+  const asked = answering.notesAt(place).some((n) => n.comment.startsWith(whyAsk));
+  return (
+    <p className="flex flex-wrap items-baseline gap-2 text-sm text-stone-500">
+      Nothing says why it's here.
+      {asked
+        ? <span className="text-xs text-amber-800">asked</span>
+        : (
+          <button
+            type="button"
+            className={button}
+            title="Leaves a note asking whoever built the lens to say why"
+            onClick={() => answering.write({ action: "lens-note", place, text: whyAsk }).catch((e) => setError(e.message))}
+          >
+            ask why
+          </button>
+        )}
+      {error && <span className="text-xs text-rose-700">{error}</span>}
+    </p>
+  );
+}
+
 /** One item of the lens, in a panel: why it's in the session, with its actions; then the thing. */
 export function LensItemPanel({ file, nth, reference }: { file: string; nth: number; reference: string }) {
   const ctx = usePageContext();
@@ -841,6 +875,7 @@ export function LensItemPanel({ file, nth, reference }: { file: string; nth: num
           <CodeShown.Provider value={false}>
             <LensItem item={item} resolved={r} />
           </CodeShown.Provider>
+          {!item.note && <AskWhy place={{ kind: "item", reference: item.reference, nth: item.nth }} />}
         </AnsweringContext.Provider>
       </section>
       <ItemThing resolved={r} item={item} />
@@ -929,7 +964,7 @@ export function useLensText(file: string | undefined) {
 export function useLensList() {
   return useQuery({
     queryKey: ["page", "local", "@lenses"],
-    queryFn: async () => (await post({ action: "list" })) as { lenses: LensSummary[]; focus: string | null },
+    queryFn: async () => (await post({ action: "list" })) as { lenses: LensSummary[]; focus: string | null; me: string },
   });
 }
 
@@ -983,6 +1018,7 @@ export function LensView({ file, compact, footer }: { file: string; compact?: bo
           </span>
         )}
         <CopyAction fixed={file} />
+        {!editing && <LensEnds file={file} answering={answering} />}
       </div>
       {editing
         ? <LensEditor file={file} onDone={() => setEditing(false)} />
@@ -1029,6 +1065,51 @@ export function LensView({ file, compact, footer }: { file: string; compact?: bo
           </AnsweringContext.Provider>
         )}
     </article>
+  );
+}
+
+/**
+ * How a lens ends (fustian): "drop this lens" leaves a note on the whole lens, carried out
+ * between sessions; asking it of the focus sets the focus down too. And the focus can be set
+ * down without dropping anything.
+ */
+function LensEnds({ file, answering }: { file: string; answering: Answering | undefined }) {
+  const list = useLensList();
+  const client = useQueryClient();
+  const router = useRouter();
+  const [error, setError] = useState<string | undefined>();
+  const isFocus = list.data?.focus === file;
+  const asked = list.data?.lenses.find((l) => l.file === file)?.dropAskedBy;
+  const setDown = async () => {
+    await post({ action: "focus", file: null });
+    client.invalidateQueries({ queryKey: ["focus"] });
+    client.invalidateQueries({ queryKey: ["page", "local"] });
+    router.navigate({ href: "/s/local/" });
+  };
+  return (
+    <span className="flex items-baseline gap-2">
+      {isFocus && <button type="button" className={button} onClick={() => setDown().catch((e) => setError(e.message))}>set the focus down</button>}
+      {asked
+        ? <span className="rounded bg-rose-100 px-1.5 text-xs text-rose-800">{asked === list.data?.me ? "asked to drop" : `${asked} asks to drop`}</span>
+        : answering && (
+          <button
+            type="button"
+            className={button}
+            title="Leaves a note on the whole lens; it's carried out between sessions, never mid-session"
+            onClick={async () => {
+              try {
+                await answering.write({ action: "lens-add", label: "", text: dropLensAsk });
+                if (isFocus) await setDown();
+              } catch (e) {
+                setError((e as Error).message);
+              }
+            }}
+          >
+            drop this lens
+          </button>
+        )}
+      {error && <span className="text-xs text-rose-700">{error}</span>}
+    </span>
   );
 }
 
