@@ -1,27 +1,30 @@
 ---
-at: 55f1740
+at: 44862b3
 ---
 
 # Four modes, always named; the work decides which acts there are, never what a key means
 
-**View (Claude, from the plans, the code and a headless pass with Tab, at Jeff's ask: "a place [view] where we can evaluate [whether] there is a real 'method to our madness' here"; retaken in the keys and modes session, after sarcenet, from Jeff's use of the scratch build and the lens's table, and after zibeline and osnaburg; not yet read by Jeff as retaken):**
+**View (Claude, from the plans, the code and a headless pass with Tab, at Jeff's ask: "a place [view] where we can evaluate [whether] there is a real 'method to our madness' here"; retaken in the keys and modes session, after sarcenet, from Jeff's use of the scratch build and the lens's table, and after zibeline, osnaburg and wadmal; not yet read by Jeff as retaken):**
 the keyboard is vim's and Niri's, Jeff's hands first, and it has modes, named on the mode
 line at the bottom: **Normal** (panels or a page), **Insert** (a text box), **Weighing**
 (something raised over an inert ground: the sheet, the library, enhance), and **Looking**
 (shift held, a quasimode: letting go is the way out, and `P` pins the look, which makes
 it Weighing). In Normal a bare key moves you (`j`/`k`
 from stop to stop, `h`/`l` between panels, `ctrl+d`/`ctrl+u` half a screen, `enter` in,
-`backspace` out) or acts on the stop under the cursor; in a list with nothing typed (the
-library, the sheet) bare letters are that list's own acts. The leader, `space`, holds acts
-on a stop and trips somewhere, and which-key says what follows, with the current mode's keys
-beneath, so nothing has to be remembered and no chord the browser or the system owns is
-taken. `esc` steps back towards Normal. A key presses a button that's on the screen, the
+`backspace` out) or acts on the stop under the cursor: shift looks at it, `z` enhances its
+code, `a` brings it in. Bare keys open, look and add; taking away and ending (drop, setting
+the focus down) is never one key. In a list with nothing typed (the library) bare letters
+are that list's own acts. The leader, `space`, holds the rest, and which-key says what
+follows: its letters, then the stop's buttons numbered in the order they're drawn (`space 3`
+presses the third, its label read first), then the current mode's keys, so nothing has to
+be remembered, every button has a key nobody assigned, and no chord the browser or the
+system owns is taken. `esc` steps back towards Normal. A key presses a button that's on the screen, the
 stop's own, so the mouse and the keys reach the same things, and the cursor is the
 browser's focus. Under the mode is the **work**: in a session, tending views, sorting
 questions, or exploring. The line names it too. The work decides which acts exist (`a`
 brings in only where there's a session to bring into); it never changes what a key means.
-Where it does today, the line marks the key in amber: those are the view's Againsts, and
-"one key per act" is the plan they wait for. Assistive technology was never designed for:
+Where it does, the line marks the key in amber; wadmal answered all but one (`enter` on a
+page outside the panels, which does nothing yet). Assistive technology was never designed for:
 our accessibility is poor right now.
 
 Read this when a key feels wrong, before deciding whether to adapt to it or change it.
@@ -41,11 +44,13 @@ is the right direction". The motions and the leader, fairly: six days of daily u
 person whose hands already know vim and Niri, and the same rules have held through every
 plan. The work, less: named today, and the line says "tending" only on the views face, not
 once a view is open from it. `enter` is still the key whose meaning moves most, by place,
-which the view allows, and by work, which it doesn't (the library's `enter` on a view).
+which the view allows; by work no more (wadmal). The numbered buttons, less: an hour of
+use, and "the most genius thing I've seen you do all afternoon" (Jeff).
 Tab now follows the cursor (faille); ARIA and screen readers, nothing designed. A day's use
 can't tell us whether any of this works for anyone who doesn't already think in vim.
 
-Evidence wanted: a key Jeff reaches for that does something the line didn't predict, or an
+Evidence wanted: a number pressed without its label read, or a letter wanted for the same
+button again and again. A key Jeff reaches for that does something the line didn't predict, or an
 amber key that never trips anyone (then it isn't odd, and the line says too much). "When I'm
 weighing" in what the pair say. Jeff's videos teaching it, and where the teaching needs an
 "except". A day of use by someone who doesn't use vim. A pass with a screen reader. The
@@ -76,17 +81,20 @@ cites it.
     `enter` goes in on every stop of panel 1 now, a paragraph as an item: one key, one act.
     And what `j` lands on should be able to be gone to: "what we need is command mode" (Jeff),
     `:` and a number, in the keys-and-modes lens.
-- `plans/2026-12-19-sarcenet.as-built.md`
-    Against: with no focus, the home opens in Insert, its "What do you want to work on?"
-    box taking the focus, so `j` types a "j". The line made it visible.
-- `src/app/modes.tsx`
-    quote: `odd: "means two things, by a context nothing shows",`
-    Against: the library's `enter` on a view weighs it in a session and unfolds it
-    exploring, two plans each right on its own (bayadere, organza). Jeff's `@`.
-- `src/app/keys.tsx`
-    quote: `{ key: "h", label: "home", odd: "s and f do the same", run: () => go("") },`
-    Against: three keys for home, and `space v`/`q` turning the face exploring but opening
-    the library in a session; `a` brings in everywhere but a page, where it's `space l`.
+- `` plans/2026-12-19-wadmal.md › `space` and a number presses one of the stop's buttons, numbered in the order they're drawn ``
+    Ace-jump's way, behind the leader so a number that moves never drops by accident: "what
+    if they are always just numbered in dom rendering order?" (Jeff). Brocade's Decline of a
+    chord per action, kept: no button needed a key of its own.
+- `` plans/2026-12-19-wadmal.md › The faces are rows in the library, and `space v` and `space q` go ``
+    The work's switch moved into the palette: "going to the pallet is the right move" (Jeff).
+- `` plans/2026-12-19-wadmal.md › `z` enhances, bare: on an entry, its first code ``
+    `enter` goes, shift looks, `z` enhances: "Why not just 'z'?" (Jeff).
+- `` plans/2026-12-19-wadmal.md › In the library, `enter` opens a row and `l` unfolds it, in a session or out, and `o` works everywhere ``
+    Answered the Against of bayadere and organza: `enter` meant two things by the work.
+- `` plans/2026-12-19-wadmal.md › `a` brings the stop under the cursor in from the panels, as in the sheet; `space l` goes ``
+    One key for bringing in, wherever there's something to bring.
+- `` plans/2026-12-19-wadmal.md › The home with no focus opens in Normal, and `i` goes into the box ``
+    Answered sarcenet's as-built: the home opened in Insert, so `j` typed a "j".
 
 - `snapshots/seeing-code.md`
     Most of what the keys reach: code from a decision and back, a stop at a time.
@@ -121,7 +129,7 @@ cites it.
     `enter`'s first meanings: open to the right, else enhance, else follow the link.
     "Something feels a little off" (Jeff).
 - `` plans/2026-12-18-bayadere.as-built.md › `enter` on a view unfolds it; `o` opens any row to the right ``
-    `enter` as unfold, out of a session; `o` is looking.
+    `enter` as unfold, out of a session; `o` is looking. Moved: unfolding is `l`'s (wadmal).
 - `` plans/2026-12-18-organza.md › In a session, `enter` on a library row weighs it, and `esc` steps back to the palette ``
     `enter` as weigh, in a session; `esc` steps back out of everything weighed.
 - `` plans/2026-12-19-tabaret.md › `enter` on a lens makes it the focus; `o` opens it to look at ``
@@ -137,7 +145,8 @@ cites it.
     Against: crepon's ownership rule left a decision with nothing for `space z` to press,
     and no plan caught it. Jeff found it the next morning, and it was fixed without a plan
     (5b1c83d). When one rule changes which stop owns a button, every key that presses one
-    can lose its target.
+    can lose its target. Again under wadmal: `space z` on an entry found nothing, its
+    enhance belonging to the code drawn inside it.
 - `` plans/2026-12-18-crepon.md › `ctrl+d` / `ctrl+u` scroll half a screen, in the current panel or the sheet ``
     The second chord the app takes: vim's, and a motion, listed in the table.
 - `plans/2026-12-18-tussah.md › Holding shift looks at what a link names, and letting go puts it away`
