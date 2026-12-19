@@ -25,12 +25,13 @@ directory runs it with Vite; `PHOROPTER_UI_REPO` points either at another reposi
 ## The home: four kinds of work
 
 The work is four kinds, and the home has a face for each, switched by the words in the
-top bar ("session · views · questions"):
+top bar ("session · views · questions"), or from the library, whose first rows are the
+faces:
 
 - **A session:** a lens heading somewhere, the focus. When a draft is up, a line on the
   lens says "A draft answers this", with how many questions it has for you. With no focus
-  and no draft, the home asks one thing: "What do you want to work on?" Your sentence
-  becomes a lens, and the focus.
+  and no draft, the home asks one thing: "What do you want to work on?" `i` goes into the
+  box. Your sentence becomes a lens, and the focus.
 - **Views to tend:** every view, last taken first, each with how many entries landed since
   its take and in which plans. A view far behind is either work waiting or a view nobody
   holds anymore; its page says what changed, and a retake starts there.
@@ -64,15 +65,19 @@ The **work** is what the keys are for: in a session (the focus), tending views, 
 questions, or exploring when none. The work decides which acts there are (`a` brings in
 only in a session), never what a key means. Clicking the mode line lists what the current
 mode's keys do where you are, and what the work adds. A key marked in amber is one that's
-odd now: another key does the same act, or it means something else by the work. Those are
-what "one key per act" will change.
+odd now: another key does the same act, or it means something else by the work. One is
+left: `enter` on a page outside the panels does nothing yet.
 
 `space` is the leader (`ctrl+space` in a text box); after a pause, which-key lists what
-follows, and below them the keys the current mode takes with no leader. Without a leader, outside a text box:
+follows, then **the stop's buttons, numbered** in the order they're drawn (its own and those
+of the stops inside it): `space` and the number presses one, so every button has a key and
+you read its label first. Below them, the keys the current mode takes with no leader.
+Bare keys open, look and add; taking away and ending (drop, set the focus down) is always
+two keys. Without a leader, outside a text box:
 
 - `j`/`k` move between entries in the current panel; `h`/`l` move between panels. In a lens
   item's panel each anchor is a stop too, and in a view each line of code an entry reaches,
-  so `enter` there opens that code in enhance; `space z` on the item itself opens its first
+  so `enter` there opens that code in enhance; `z` on the item itself opens its first
   anchor's. A lens's header, its title and buttons, is its first stop. Entering a panel lands
   on its first stop, or on the one you left there. `ctrl+d`/`ctrl+u` scroll half a screen.
 - The cursor is the browser's focus: Tab goes on from it through that stop's buttons, and
@@ -80,6 +85,11 @@ follows, and below them the keys the current mode takes with no leader. Without 
 - `enter` goes in: a line opens to the right; on code, the code opens in its file (the
   overlay, "enhance"), and `esc` comes back to the same place. On a button Tab has reached,
   `enter` presses that button.
+- `z` enhances the stop's code: on an entry, its first. `enter` goes, shift looks, `z`
+  enhances.
+- `a` brings the stop under the cursor into the session, in the panels and the sheet alike:
+  the entry it links to, or the panel's own page. On a page outside the panels, it asks
+  which lens.
 - `backspace` closes the current panel, or steps back in the sheet.
 - `esc` steps back out of what you're weighing: along the sheet's trail, to the library you
   came from, then to the lens.
@@ -94,18 +104,21 @@ follows, and below them the keys the current mode takes with no leader. Without 
   as a whole: its file, its commit, its notes, and what's done to the whole of it (edit, a
   note, set the focus down, drop). Its contents stay in panel 1; "as a page" shows them whole.
 
-With the leader: `e` the library, `F` change the focus, `s`/`v`/`q` the faces (in a session,
-`v` and `q` open the library on views or questions, to bring things in), `z` enhance, `n`
-note, `x` drop, `y` copy for the other member, `d` the draft, `r` refresh, `h` home.
+With the leader: `e` the library, `F` change the focus, `n` note, `x` drop, `y` copy for the
+other member, `d` the draft, `r` refresh, `h` home, `1`–`9` the stop's buttons. The faces
+are in the library; gathering into a session is the library's `@` and `?`.
 
 ## The library
 
-`space e`: a palette in the middle of the screen. Out of a session it lists the lenses:
+`space e`: a palette in the middle of the screen. Its first rows are the faces, "Views to
+tend" and "Open questions": `enter` turns to one. Out of a session it lists the lenses:
 picking one is the job: `enter` makes a lens the focus, `o` opens it to look at without
 changing the session, and in `space F` `enter` on the focus goes back to it (`f` sets it down). In a session it lists the views, and never the lenses; changing the
 focus is its own act (`space F`: "It ends the session you're in"). In a session, `enter`
 weighs a row in the sheet, with the palette waiting behind it, query and all; `esc` comes
-back to it. `a` brings in the row, or, in the sheet, a view's piece of evidence, which
+back to it. Out of one, `enter` opens it to the right, or as a page. `l` unfolds a view's
+evidence or a plan's entries, and `o` opens a row to the right, in a session or out. `a`
+brings in the row, or, in the sheet, a view's piece of evidence, which
 brings its view along so it lands under it. Prefixes narrow it: `@` views, `?` open questions, `#`
 code by path; plain words find plans, entries, views and files.
 
