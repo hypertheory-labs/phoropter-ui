@@ -59,7 +59,7 @@ export const motions: { key: string; label: string }[] = [
   { key: "enter", label: "go in: open it to the right, or its code in the overlay" },
   { key: "backspace", label: "close this panel" },
   { key: "esc", label: "step back out of what you're weighing" },
-  { key: "a", label: "while weighing: bring it into the session" },
+  { key: "a", label: "while weighing: bring it, or the entry under the cursor, into the session" },
   { key: "hold shift", label: "look at what the link names; shift+a brings it in" },
   { key: "space", label: "the leader: the keys below" },
 ];

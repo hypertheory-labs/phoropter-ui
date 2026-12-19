@@ -45,6 +45,8 @@ const heading = "text-xs font-semibold uppercase tracking-wide text-stone-500";
 /** A panel's width, and how much of a covered one still shows: its spine. */
 const panelWidth = 640;
 const spine = 40;
+/** The floor showing between panels (Niri's gap), and around them. */
+const gap = 8;
 
 // the focus
 
@@ -80,8 +82,9 @@ function Start() {
     },
   });
   return (
+    <div className="-mx-6 h-[calc(100vh-2.6rem)] overflow-y-auto bg-stone-300 p-2">
     <form
-      className="mx-auto mt-16 max-w-2xl space-y-3"
+      className="mx-auto mt-16 max-w-2xl space-y-3 rounded-lg bg-white p-6 shadow-lg ring-1 ring-stone-300"
       onSubmit={(e) => {
         e.preventDefault();
         if (name.trim()) begin.mutate();
@@ -117,6 +120,7 @@ function Start() {
         </span>
       </div>
     </form>
+    </div>
   );
 }
 
@@ -291,33 +295,63 @@ export function Sheet({ label = "weighing", trail, hints, wide, passive, z = "z-
   );
 }
 
-/** What bringing the thing at `path` into the session would append, and doing it. */
+type Bring = { plan: string; entry?: { kind: string; title: string } } | { reference: string };
+
+/** What bringing a page (and the entry its `#hash` names) into a lens would append. */
+function bringFor(data: Awaited<ReturnType<NonNullable<ReturnType<typeof pageQuery>["queryFn"]>>> | undefined, hash?: string): Bring | undefined {
+  const main = data?.page.main;
+  if (!main) return undefined;
+  const kind = data.page.kind;
+  const entry = hash ? items(main, "entry").find((e) => e.element.id === decodeURIComponent(hash)) : undefined;
+  if (kind === "plan" || kind === "asBuilt") {
+    return { plan: text(main, "file")!, entry: entry ? { kind: text(entry, "kind") ?? "", title: text(entry, "title") ?? "" } : undefined };
+  }
+  const file = text(main, "file");
+  return file ? { reference: file } : undefined;
+}
+
+/** What bringing the thing at `path` into the session would append, and doing it: `path`'s
+    own, or another's (the entry under the cursor), read when asked. */
 function useBring(site: string, path: string, focus?: string) {
   const client = useQueryClient();
   const [said, setSaid] = useState<string | undefined>();
   const [where, hash] = path.split("#");
   const page = where.split("?")[0];
-  const q = useQuery({ ...pageQuery(site, page), enabled: !page.startsWith("@") && !lensFileAt(page) });
+  const bringable = (p: string) => !!focus && !p.startsWith("@") && !lensFileAt(p);
+  const q = useQuery({ ...pageQuery(site, page), enabled: bringable(page) });
   const main = q.data?.page.main;
   const entry = main && hash ? items(main, "entry").find((e) => e.element.id === decodeURIComponent(hash)) : undefined;
-  const kind = q.data?.page.kind;
-  const bring = !focus || page.startsWith("@") ? undefined : main && (kind === "plan" || kind === "asBuilt")
-    ? { plan: text(main, "file"), entry: entry ? { kind: text(entry, "kind") ?? "", title: text(entry, "title") ?? "" } : undefined }
-    : main && text(main, "file")
-    ? { reference: text(main, "file") }
-    : undefined;
+  const bring = bringable(page) ? bringFor(q.data, hash) : undefined;
   useEffect(() => setSaid(undefined), [path]);
-  const run = async () => {
-    if (!bring) return;
+  const run = async (other?: string) => {
     try {
-      const r = await post({ action: "append", lens: { file: focus! }, ...bring });
+      let b = bring;
+      if (other) {
+        const [w, h] = other.split("#");
+        const p = w.split("?")[0];
+        b = bringable(p) ? bringFor(await client.fetchQuery(pageQuery(site, p)), h) : undefined;
+      }
+      if (!b) return setSaid("That can't be brought into a lens.");
+      // Evidence picked from a view brings the view too, so it lands under it (as the library does).
+      const viewToo = other && bring && q.data?.page.kind === "snapshot"
+        ? await post({ action: "append", lens: { file: focus! }, ...bring })
+        : undefined;
+      const r = await post({ action: "append", lens: { file: focus! }, ...b });
       client.invalidateQueries({ queryKey: ["page", "local"] });
-      setSaid(r.added ? "Brought into the session." : "Already in the session.");
+      setSaid(`${r.added ? "Brought in" : "Already in the session"}: ${r.reference}${viewToo?.added ? `, with its view ${viewToo.reference}` : ""}`);
     } catch (err) {
       setSaid((err as Error).message);
     }
   };
   return { q, main, entry, page, can: !!bring, run, said };
+}
+
+/** The path the entry under the cursor, inside the sheet, links to on this site. */
+function cursorPath(site: string): string | undefined {
+  const a = document.querySelector<HTMLAnchorElement>("[data-sheet] .key-cursor a[href]");
+  const href = a?.getAttribute("href");
+  const onSite = `/s/${site}/`;
+  return href?.startsWith(onSite) ? href.slice(onSite.length) : undefined;
 }
 
 /** The raised trail, kept in the address as `r`, as the panels are in `p`. */
@@ -352,9 +386,9 @@ function RaisedSheet({ site, trail, setTrail, focus }: { site: string; trail: st
       if (e.key === "Escape") {
         e.preventDefault();
         setTrail(trail.slice(0, -1));
-      } else if (e.key === "a" && !e.shiftKey && b.can) {
+      } else if (e.key === "a" && !e.shiftKey && focus) {
         e.preventDefault();
-        b.run();
+        b.run(cursorPath(site));
       }
     };
     addEventListener("keydown", onKey);
@@ -364,7 +398,7 @@ function RaisedSheet({ site, trail, setTrail, focus }: { site: string; trail: st
   return (
     <>
       <Backdrop onClick={() => setTrail([])} />
-      <Sheet trail={titles} hints={b.said ?? [b.can ? "a brings it into the session" : "", "hold shift to look", back].filter(Boolean).join(" · ")}>
+      <Sheet trail={titles} hints={b.said ?? [focus ? "a brings it (or the entry under the cursor) into the session" : "", "hold shift to look", back].filter(Boolean).join(" · ")}>
         <div className="min-h-0 flex-1 overflow-y-auto p-4" data-panel-scroll data-panel-current>
           <PanelContext.Provider value={{ open: (p) => setTrail([...trail, p]) }}>
             <PanelPage key={top} site={site} path={top} />
@@ -588,8 +622,8 @@ function Panel({ index, title, collapsed, current, onFocus, onSpine, onClose, ch
 }) {
   return (
     <section
-      style={{ left: index * spine, width: panelWidth }}
-      className="sticky flex h-full shrink-0 flex-col overflow-hidden border-l border-stone-300 bg-stone-50 shadow-[-6px_0_12px_-8px_rgba(0,0,0,0.25)]"
+      style={{ left: index * (spine + gap), width: panelWidth }}
+      className={`sticky flex h-full shrink-0 flex-col overflow-hidden rounded-lg bg-white shadow-lg ring-1 ${current ? "ring-sky-400" : "ring-stone-300"}`}
       data-panel={index}
       data-panel-current={current ? "" : undefined}
       onMouseDown={onFocus}
@@ -598,7 +632,7 @@ function Panel({ index, title, collapsed, current, onFocus, onSpine, onClose, ch
         <button
           type="button"
           onClick={onSpine}
-          className="absolute inset-y-0 left-0 z-10 w-10 border-r border-stone-200 bg-stone-100 text-left hover:bg-stone-200"
+          className="absolute inset-y-0 left-0 z-10 w-10 border-r border-stone-200 bg-stone-50 text-left hover:bg-stone-100"
           title={title}
         >
           <span className="block origin-top-left translate-x-7 translate-y-3 rotate-90 whitespace-nowrap text-xs text-stone-600">
@@ -608,7 +642,7 @@ function Panel({ index, title, collapsed, current, onFocus, onSpine, onClose, ch
       )}
       <div
         className={`flex items-baseline gap-2 border-b px-4 py-1 text-xs ${
-          current ? "border-sky-300 bg-sky-100 text-sky-900" : "border-stone-200 bg-stone-100 text-stone-500"
+          current ? "border-sky-200 bg-sky-50 text-sky-900" : "border-stone-200 bg-stone-50 text-stone-500"
         }`}
       >
         <span className="truncate">{title}</span>
@@ -694,7 +728,8 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
       inert={up}
       ref={scroller}
       onScroll={(e) => setScrolled(e.currentTarget.scrollLeft)}
-      className="flex min-h-0 flex-1 overflow-x-auto overflow-y-hidden"
+      style={{ gap, padding: gap }}
+      className="flex min-h-0 flex-1 overflow-x-auto overflow-y-hidden bg-stone-300"
     >
       <Panel
         index={0}

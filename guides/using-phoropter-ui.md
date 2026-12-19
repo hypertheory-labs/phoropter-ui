@@ -43,7 +43,8 @@ the right, where the detail and every button are. That's the ground: what you're
 Everything you weigh is raised over it, in one sheet, while the ground dims and stops
 taking clicks: the library's results, the draft, code (enhance), and any link followed out
 of panel 2. Links followed inside the sheet go on there, each step on its header's trail;
-`esc` steps back, and `a` brings what it shows into the session. "copy this path", in panel
+`esc` steps back, and `a` brings what it shows into the session, or, with an entry picked by
+`j`/`k`, what that entry names (a view's evidence brings its view along). "copy this path", in panel
 1's header, copies what's open in words and the address that opens the same screen: paste
 it to the other member and you're looking at the same thing.
 
