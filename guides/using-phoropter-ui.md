@@ -89,7 +89,10 @@ follows, and below them the keys the current mode takes with no leader. Without 
   too wide for panel 1 gets read. `shift+a`, while looking, brings it into the session.
   `P`, while looking, pins it: a page is raised in the sheet, a stop stays, scrolled with
   `j`/`k` and `ctrl+d`/`ctrl+u`, until `esc`. Never in a text box.
-- In panel 1, each of the lens's paragraphs (a note, a list, a table) is a stop.
+- In panel 1, each of the lens's paragraphs (a note, a list, a table) is a stop, and `enter`
+  opens it to the right, where it's replied to or dropped. The lens's heading opens the lens
+  as a whole: its file, its commit, its notes, and what's done to the whole of it (edit, a
+  note, set the focus down, drop). Its contents stay in panel 1; "as a page" shows them whole.
 
 With the leader: `e` the library, `F` change the focus, `s`/`v`/`q` the faces (in a session,
 `v` and `q` open the library on views or questions, to bring things in), `z` enhance, `n`
@@ -159,7 +162,7 @@ A lens lives for a session. When the session ends, in a plan, a view taken or re
 nothing, what's worth keeping goes into a view, a plan or a guide, or into your own notes,
 and the lens goes. "Drop this lens." is a note on the whole lens: the lens leaves the
 asker's library at once, and goes between sessions, never mid-session. "set the focus down"
-ends the session and keeps the lens.
+ends the session and keeps the lens. Both are on the lens as a whole: `enter` on its heading.
 
 ## Answering a draft
 
