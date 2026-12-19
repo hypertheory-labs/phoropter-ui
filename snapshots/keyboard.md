@@ -4,7 +4,7 @@ at: b7c3e98
 
 # Bare keys move, the leader acts, and `enter` does what the place is for
 
-**View (Claude, from the plans, the code and a headless pass with Tab, at Jeff's ask: "a place (view) where we can evaluate [whether] there is a real 'method to our madness' here"; not yet read by Jeff):**
+**View (Claude, from the plans, the code and a headless pass with Tab, at Jeff's ask: "a place [view] where we can evaluate [whether] there is a real 'method to our madness' here"; not yet read by Jeff):**
 the keyboard is vim's and Niri's, Jeff's hands first. Outside a text box a bare key moves
 you: `j`/`k` from stop to stop in the current panel, `h`/`l` between panels, `ctrl+d`/`ctrl+u`
 half a screen, `enter` in, `backspace` and `esc` back out. An act on what you're on (note,
