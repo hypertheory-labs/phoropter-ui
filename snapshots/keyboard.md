@@ -1,14 +1,15 @@
 ---
-at: 821a011
+at: 2f14497
 ---
 
 # Four modes, always named; the work decides which acts there are, never what a key means
 
-**View (Claude, from the plans, the code and a headless pass with Tab, at Jeff's ask: "a place [view] where we can evaluate [whether] there is a real 'method to our madness' here"; retaken in the keys and modes session, after sarcenet, from Jeff's use of the scratch build and the lens's table; not yet read by Jeff as retaken):**
+**View (Claude, from the plans, the code and a headless pass with Tab, at Jeff's ask: "a place [view] where we can evaluate [whether] there is a real 'method to our madness' here"; retaken in the keys and modes session, after sarcenet, from Jeff's use of the scratch build and the lens's table, and after zibeline; not yet read by Jeff as retaken):**
 the keyboard is vim's and Niri's, Jeff's hands first, and it has modes, named on the mode
 line at the bottom: **Normal** (panels or a page), **Insert** (a text box), **Weighing**
 (something raised over an inert ground: the sheet, the library, enhance), and **Looking**
-(shift held, a quasimode: letting go is the way out). In Normal a bare key moves you (`j`/`k`
+(shift held, a quasimode: letting go is the way out, and `P` pins the look, which makes
+it Weighing). In Normal a bare key moves you (`j`/`k`
 from stop to stop, `h`/`l` between panels, `ctrl+d`/`ctrl+u` half a screen, `enter` in,
 `backspace` out) or acts on the stop under the cursor; in a list with nothing typed (the
 library, the sheet) bare letters are that list's own acts. The leader, `space`, holds acts
@@ -62,6 +63,15 @@ cites it.
 - `plans/2026-12-19-sarcenet.md › Each mode's keys are one table, which the line and which-key list, the odd ones marked`
     The weirdness "front and center" (Jeff). Against, still: the handlers don't read the
     table; marocain's Against, narrowed.
+- `` plans/2026-12-19-zibeline.md › `P` while looking pins the look, and a pinned look is weighed ``
+    Looking's way into Weighing, a mode change by a key, not a fifth mode. "ooh 'a pinned
+    look is weighing'" (Jeff).
+- `plans/2026-12-19-zibeline.md › Shift on a stop that names nothing on the site looks at the stop itself, wide`
+    The look answers what a column can't hold, so nothing is resized.
+- `plans/2026-12-19-zibeline.md › Whichever moved last, the pointer or the keys, decides what shift looks at`
+    Against, maybe: "that is clever, but it caught me by surprise" (Jeff).
+- `plans/2026-12-19-zibeline.md › In panel 1, each of a lens's paragraphs is a stop`
+    More stops before the items: if `j` wades, a motion between sections, not fewer stops.
 - `plans/2026-12-19-sarcenet.as-built.md`
     Against: with no focus, the home opens in Insert, its "What do you want to work on?"
     box taking the focus, so `j` types a "j". The line made it visible.
