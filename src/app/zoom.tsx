@@ -60,7 +60,7 @@ export function EnhanceButton({ target }: { target: ZoomTarget }) {
   const button = "rounded border border-stone-300 bg-white px-1.5 py-0 text-xs text-stone-600 hover:bg-stone-100";
   if (ctx.local) {
     return (
-      <button type="button" className={button} onClick={() => open(target)} data-key-action="zoom" title="The code in its file (space z)">
+      <button type="button" className={button} onClick={() => open(target)} data-key-action="zoom" title="The code in its file (z)">
         enhance
       </button>
     );

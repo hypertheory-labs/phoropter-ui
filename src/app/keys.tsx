@@ -165,11 +165,25 @@ function zoomAfter(block: HTMLElement): HTMLElement | undefined {
   return all.slice(all.indexOf(block) + 1).map((b) => own<HTMLElement>(b, '[data-key-action="zoom"]')).find(Boolean);
 }
 
+/**
+ * The stop's buttons, in the order they're drawn (wadmal, ace-jump's way): `space` then a
+ * number presses one. Nobody assigns them; which-key shows them, labelled, before you press.
+ */
+function stopButtons(block: HTMLElement | undefined): { el: HTMLElement; label: string }[] {
+  if (!block?.isConnected) return [];
+  return Array.from(block.querySelectorAll<HTMLElement>("button, summary, [role=button]"))
+    .filter((el) => !(el as HTMLButtonElement).disabled && el.getClientRects().length > 0)
+    .map((el) => ({ el, label: (el.innerText.trim().length > 1 ? el.innerText.trim() : el.title || el.innerText.trim()).replace(/\s+/g, " ") }))
+    .filter((b) => b.label)
+    .slice(0, 9);
+}
+
 /** A key's target: the current entry's own action, or the page's own when there's no entry. */
 function press(action: string): boolean {
   const block = currentBlock();
   const button = (block && (own<HTMLElement>(block, `[data-key-action="${action}"]`) ??
-    (action === "zoom" ? zoomAfter(block) : undefined))) ??
+    // An entry's code is drawn as stops inside it: z on the entry enhances the first (wadmal).
+    (action === "zoom" ? block.querySelector<HTMLElement>('[data-key-action="zoom"]') ?? zoomAfter(block) : undefined))) ??
     document.querySelector<HTMLElement>(`[data-page-actions] [data-key-action="${action}"]`);
   button?.click();
   return !!button;
@@ -185,7 +199,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     setLibraryStart(undefined);
     setLibraryOpenRaw(open);
   }, []);
-  /** The library, opened on a prefix or on the lenses (space v, space q, space F). */
+  /** The library, opened on the lenses (space F). */
   const openLibrary = (start: LibraryStart) => {
     setLibraryStart(start);
     setLibraryOpenRaw(true);
@@ -216,19 +230,6 @@ export function KeysProvider({ children }: { children: ReactNode }) {
       run: () => press("note"),
     },
     {
-      key: "l",
-      label: "add the current entry to a lens",
-      odd: "a, in the sheet and the library",
-      when: () => !!document.querySelector('[data-key-action="lens"]'),
-      run: () => press("lens"),
-    },
-    {
-      key: "z",
-      label: "enhance: the current entry's code in its file",
-      when: () => !!document.querySelector('[data-key-action="zoom"]'),
-      run: () => press("zoom"),
-    },
-    {
       key: "x",
       label: "drop the current item from the lens",
       when: () => !!document.querySelector('[data-key-action="drop"]'),
@@ -241,22 +242,9 @@ export function KeysProvider({ children }: { children: ReactNode }) {
       run: () => press("copy"),
     },
     { key: "c", label: "cancel the open editor", insert: true, when: () => !!editor, run: () => editor?.cancel() },
-    { key: "h", label: "home", odd: "s and f do the same", run: () => go("") },
-    // Panel 1's faces (grenadine). In a session, v and q gather instead: the library opens on
-    // views or questions, to bring into this session; the top bar's words still turn the face.
-    { key: "s", label: "the session", odd: "h and f do the same", run: () => go("") },
-    {
-      key: "v",
-      label: focus.data ? "views, to bring into the session" : "views to tend",
-      odd: "exploring, it turns the face instead",
-      run: () => (focus.data ? openLibrary({ prefix: "@ " }) : go("?face=views")),
-    },
-    {
-      key: "q",
-      label: focus.data ? "open questions, to bring into the session" : "open questions",
-      odd: "exploring, it turns the face instead",
-      run: () => (focus.data ? openLibrary({ prefix: "? " }) : go("?face=questions")),
-    },
+    // One key home (wadmal): s and f did the same; the faces are rows in the library, where
+    // gathering is too (@ views, ? questions), so v and q are gone.
+    { key: "h", label: focus.data ? "home: the session" : "home", run: () => go("") },
     { key: "F", label: "change the focus", when: () => !!focus.data, run: () => openLibrary({ lenses: true }) },
     { key: "r", label: "refresh", insert: true, run: refresh },
     {
@@ -265,13 +253,6 @@ export function KeysProvider({ children }: { children: ReactNode }) {
       when: () => !!document.querySelector('a[title^="The draft"]'),
       // The draft is weighed, raised over the lens.
       run: () => router.navigate({ href: `/s/local/?r=${encodeURIComponent(JSON.stringify(["@draft"]))}` }),
-    },
-    {
-      key: "f",
-      label: "the focus lens, as the session",
-      odd: "h and s do the same",
-      when: () => !!focus.data,
-      run: () => go(""),
     },
   ];
   const latest = useRef(bindings);
@@ -306,6 +287,12 @@ export function KeysProvider({ children }: { children: ReactNode }) {
       if (!pending && document.querySelector("[data-pinned]")) return;
       if (pending) {
         e.preventDefault();
+        if (!pending.insert && /^[1-9]$/.test(e.key)) {
+          const b = stopButtons(outlined.current)[Number(e.key) - 1];
+          clear();
+          b?.el.click();
+          return;
+        }
         const binding = latest.current.find((b) =>
           b.key === e.key && (!pending.insert || b.insert) && (!b.when || b.when())
         );
@@ -356,6 +343,17 @@ export function KeysProvider({ children }: { children: ReactNode }) {
             setCursor(undefined);
           }
         }
+        return;
+      }
+      // z enhances the stop's code, bare (wadmal): enter goes, shift looks, z enhances.
+      if (bare && e.key === "z" && !document.querySelector("[data-zoom]")) {
+        if (press("zoom")) e.preventDefault();
+        return;
+      }
+      // a on a page (no panels): into a lens, by the stop's "+ lens", which asks which (wadmal).
+      // The panels and the sheet bring into the session themselves.
+      if (bare && e.key === "a" && !panels.current && !document.querySelector("[data-sheet], [data-zoom]")) {
+        if (press("lens")) e.preventDefault();
         return;
       }
       if (bare && panels.current && e.key === "Backspace") {
@@ -409,6 +407,19 @@ export function KeysProvider({ children }: { children: ReactNode }) {
               </li>
             ))}
           </ul>
+          {!pending.insert && stopButtons(outlined.current).length > 0 && (
+            <div className="mt-2 border-t border-stone-200 pt-2">
+              <p className="mb-1 text-xs text-stone-400">This stop's buttons:</p>
+              <ul className="space-y-1 text-sm">
+                {stopButtons(outlined.current).map((b, i) => (
+                  <li key={i} className="flex gap-3">
+                    <kbd className="w-5 rounded bg-stone-200 text-center font-mono text-xs leading-5">{i + 1}</kbd>
+                    <span>{b.label}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {pending.insert ? <p className="mt-2 text-xs text-stone-400">esc closes</p> : (
             <div className="mt-2 border-t border-stone-200 pt-2">
               <p className="mb-1 text-xs text-stone-400">{readMode(libraryOpen).mode}, with no leader:</p>

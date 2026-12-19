@@ -990,7 +990,7 @@ export function LensItemPanel({ file, nth, reference }: { file: string; nth: num
   if (!item) return <p className="text-sm text-rose-700">That item isn't in {file} anymore.</p>;
   const r = resolution.get(item.reference) ?? { kind: "pending" as const };
   return (
-    // space z on the item, with no code of its own, opens its first anchor's (keys.tsx).
+    // z on the item, with no code of its own, opens its first anchor's (keys.tsx).
     <div className="space-y-4" data-zoom-falls-through>
       <section className="rounded-lg border border-amber-200 bg-amber-50/40 p-3">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">In this session</p>

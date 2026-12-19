@@ -18,7 +18,7 @@ import { withZoom } from "./zoom.tsx";
 import { Backdrop, faceFrom, raisedFrom, stackFrom, stackHref } from "../renderers/session.tsx";
 
 interface Row {
-  kind: "plan" | "entry" | "guess" | "lens" | "view" | "file" | "code";
+  kind: "plan" | "entry" | "guess" | "lens" | "view" | "file" | "code" | "face";
   label: string;
   sub: string;
   /** The page, as a path on the site. */
@@ -187,6 +187,14 @@ export function Library({ site, onClose, start }: { site: string; onClose: () =>
       path: lensPath(l.file),
       fixed: l.file,
     }));
+  // The home's faces, as rows (wadmal): the work's switch from the keyboard, now that
+  // space v and space q are gone; enter turns the face.
+  const faceRows: Row[] = local
+    ? [
+      { kind: "face", label: "Views to tend", sub: "a face of the home · since, behind, ahead", path: "?face=views" },
+      { kind: "face", label: "Open questions", sub: "a face of the home · the open guesses, by plan", path: "?face=questions" },
+    ]
+    : [];
   const dateOf = (sha: string) => taken.data?.commits.find((c) => sha && c.sha.startsWith(sha))?.date ?? "";
   const viewRows: Row[] = viewPaths
     .map((path, i) => ({ path, main: viewPages[i]?.data?.page.main }))
@@ -235,8 +243,9 @@ export function Library({ site, onClose, start }: { site: string; onClose: () =>
     if (isViews) return fold(viewRows.filter(match));
     if (isQuestions) return guesses.filter(match).slice(0, 80);
     // Out of a session, picking a lens is the job: views are an @ away (Jeff).
-    if (!words) return inSession ? fold(viewRows) : lensRows;
+    if (!words) return [...faceRows, ...(inSession ? fold(viewRows) : lensRows)];
     const all = [
+      ...faceRows,
       ...(inSession ? [] : lensRows),
       ...viewRows,
       ...plans,
@@ -254,7 +263,9 @@ export function Library({ site, onClose, start }: { site: string; onClose: () =>
   // Bringing in: into the lens that's open, else the session's (matelasse).
   const into = keys.openLens ?? focus;
   const canAdd = !!into && !!row && !start?.lenses && (!!row.plan || row.kind === "view" || row.kind === "code");
-  const canFold = !inSession && row?.kind === "view" && !!row.children?.length && !(filter.trim() && !isViews);
+  // `l` unfolds a view's evidence or a plan's entries, in a session or out (wadmal): enter
+  // never does, it opens.
+  const canFold = (row?.kind === "view" || (row?.kind === "plan" && !filter.trim())) && !!row.children?.length && !(filter.trim() && !isViews);
   // `f` makes a lens the focus, or on the focus sets it down (fustian).
   const canFocus = row?.kind === "lens";
   const settingDown = canFocus && row?.fixed === focus;
@@ -269,7 +280,7 @@ export function Library({ site, onClose, start }: { site: string; onClose: () =>
     panel.current?.querySelector(`[data-row="${at}"]`)?.scrollIntoView({ block: "nearest" });
   }, [at]);
 
-  const act = async (what: "open" | "show" | "insert" | "add" | "copy" | "focus") => {
+  const act = async (what: "open" | "show" | "fold" | "insert" | "add" | "copy" | "focus") => {
     if (!row) return;
     setSaid(undefined);
     try {
@@ -284,18 +295,17 @@ export function Library({ site, onClose, start }: { site: string; onClose: () =>
         } else router.navigate({ href: `/s/${site}/${row.path}` });
         return;
       }
+      if (what === "fold") {
+        // A view opens to its evidence, in place: the cherry-pick (Jeff); `l`, never enter.
+        const next = new Set(open);
+        next.has(row.path) ? next.delete(row.path) : next.add(row.path);
+        setOpen(next);
+        return;
+      }
       if (what === "open") {
-        // A view opens to its evidence, in place: the cherry-pick (Jeff).
-        if (canFold) {
-          const next = new Set(open);
-          next.has(row.path) ? next.delete(row.path) : next.add(row.path);
-          setOpen(next);
-          return;
-        }
-        if (row.kind === "plan" && !filter.trim() && !inSession) {
-          const next = new Set(open);
-          next.has(row.path) ? next.delete(row.path) : next.add(row.path);
-          setOpen(next);
+        if (row.kind === "face") {
+          onClose();
+          router.navigate({ href: `/s/${site}/${row.path}` });
           return;
         }
         if (row.kind === "code") {
@@ -392,7 +402,8 @@ export function Library({ site, onClose, start }: { site: string; onClose: () =>
         k: () => move(-1),
         i: () => act("insert"),
         a: () => act("add"),
-        ...(inSession ? {} : { o: () => act("show"), l: () => canFold && act("open") }),
+        o: () => row?.kind !== "face" && act("show"),
+        l: () => canFold && act("fold"),
         f: () => act("focus"),
         y: () => act("copy"),
         "/": () => {
@@ -415,13 +426,14 @@ export function Library({ site, onClose, start }: { site: string; onClose: () =>
 
   const loading = plansList.isPending || planPages.some((p) => p.isPending);
   const hints = [
-    isCode ? "enter its code" : inSession ? "enter weigh it" : canFold ? "enter its evidence · o open it"
-      : canFocus ? (settingDown ? "enter back to the session · o look at it" : "enter make it the focus · o look at it")
+    isCode ? "enter its code" : row?.kind === "face" ? "enter turn the face" : inSession ? "enter weigh it" : canFocus ? (settingDown ? "enter back to the session · o look at it" : "enter make it the focus · o look at it")
       : "enter open",
+    ...(canFold ? [open.has(row.path) ? "l fold it" : "l unfold it"] : []),
+    ...(row && row.kind !== "face" && !canFocus && !isCode ? ["o open it to the right"] : []),
     ...(canInsert ? ["i insert in the note"] : []),
     ...(canAdd ? [`a bring into ${into === focus ? "the session" : "the lens"}`] : []),
     ...(settingDown ? ["f set the focus down"] : []),
-    "y copy for Claude",
+    ...(row?.kind === "face" ? [] : ["y copy for Claude"]),
     mode === "list" ? "j/k move · / filter" : "↓ or esc to the list",
     "esc close",
   ];
@@ -469,7 +481,7 @@ export function Library({ site, onClose, start }: { site: string; onClose: () =>
             }`}
           >
             <div className={`truncate ${r.kind === "code" ? "font-mono text-xs" : ""}`}>
-              {!inSession && ((r.kind === "plan" && !filter && !r.view) || (r.kind === "view" && r.children?.length && (!filter.trim() || isViews))) && (
+              {((r.kind === "plan" && !filter && !r.view) || (r.kind === "view" && r.children?.length && (!filter.trim() || isViews))) && (
                 <span className="mr-1 text-stone-400">{open.has(r.path) ? "▾" : "▸"}</span>
               )}
               {r.label}

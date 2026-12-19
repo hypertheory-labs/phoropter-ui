@@ -75,6 +75,18 @@ function Start() {
   const client = useQueryClient();
   const [name, setName] = useState("");
   const [direction, setDirection] = useState("");
+  // The home opens in Normal, not Insert (wadmal): `i` goes into the box, as in vim.
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "i" || e.ctrlKey || e.metaKey || e.altKey || typingNow() || keys.libraryOpen) return;
+      if (document.querySelector("[data-sheet], [data-zoom]")) return;
+      e.preventDefault();
+      box.current?.focus();
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
   const begin = useMutation({
     mutationFn: async () => {
       const created = await post({ action: "create", name, intro: direction });
@@ -100,8 +112,9 @@ function Start() {
       }}
     >
       <h1 className="text-2xl font-semibold">What do you want to work on?</h1>
+      <p className="text-xs text-stone-400">i to write here · space e the library</p>
       <textarea
-        autoFocus
+        ref={box}
         value={direction}
         onChange={(e) => setDirection(e.target.value)}
         rows={3}
@@ -351,8 +364,8 @@ function useBring(site: string, path: string, focus?: string) {
 }
 
 /** The path the entry under the cursor, inside the sheet, links to on this site. */
-function cursorPath(site: string): string | undefined {
-  const a = document.querySelector<HTMLAnchorElement>("[data-sheet] .key-cursor a[href]");
+function cursorPath(site: string, within = "[data-sheet]"): string | undefined {
+  const a = document.querySelector<HTMLAnchorElement>(`${within} .key-cursor a[href]`);
   const href = a?.getAttribute("href");
   const onSite = `/s/${site}/`;
   return href?.startsWith(onSite) ? href.slice(onSite.length) : undefined;
@@ -410,6 +423,31 @@ function RaisedSheet({ site, trail, setTrail, focus }: { site: string; trail: st
         </div>
       </Sheet>
     </>
+  );
+}
+
+/**
+ * `a` in the panels (wadmal), as in the sheet: brings the stop under the cursor into the
+ * session, or with no link of its own, the panel's page. Panel 1 is the lens already.
+ */
+function BringKey({ site, path, focus }: { site: string; path: string; focus: string }) {
+  const b = useBring(site, path, focus);
+  const keys = useKeys();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "a" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || typingNow() || keys.libraryOpen) return;
+      if (document.querySelector("[data-sheet], [data-zoom], [data-pinned]")) return;
+      e.preventDefault();
+      b.run(cursorPath(site, "[data-panel-current]"));
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+  if (!b.said) return null;
+  return (
+    <p className="fixed bottom-3 left-1/2 z-[60] -translate-x-1/2 rounded bg-white/95 px-3 py-1 font-mono text-xs text-emerald-700 shadow">
+      {b.said}
+    </p>
   );
 }
 
@@ -572,6 +610,12 @@ function StopLook({ stop, pinned, onClose }: { stop: HTMLElement; pinned?: boole
 /** What a look shows: the page, scrolled to what the link names; shift+a brings it into the session. */
 function Look({ site, path, focus }: { site: string; path: string; focus?: string }) {
   const b = useBring(site, path, focus);
+  // The look reads its own page: bringing in reads only with a focus, and a look needs none.
+  const [where, hash] = path.split("#");
+  const page = where.split("?")[0];
+  const q = useQuery({ ...pageQuery(site, page), enabled: !page.startsWith("@") && !lensFileAt(page) });
+  const main = q.data?.page.main;
+  const entry = main && hash ? items(main, "entry").find((e) => e.element.id === decodeURIComponent(hash)) : undefined;
   useEffect(() => {
     if (!b.can) return;
     const onKey = (e: KeyboardEvent) => {
@@ -594,10 +638,10 @@ function Look({ site, path, focus }: { site: string; path: string; focus?: strin
         hints={b.said ?? (b.can ? "shift+a brings it into the session · let go of shift to put it away" : "let go of shift to put it away")}
       >
         <div className="max-h-full overflow-hidden p-4" data-look>
-          {!b.main && <p className="text-sm text-stone-500">Reading…</p>}
-          {b.main && b.q.data && (
-            <PageContext.Provider value={contextFor(site, b.page, b.q.data.page, true)}>
-              {b.entry ? <ItemView name="entry" item={b.entry} /> : <PageBody page={b.q.data.page} />}
+          {!main && <p className="text-sm text-stone-500">{q.isError ? `Couldn't read ${page}.` : "Reading…"}</p>}
+          {main && q.data && (
+            <PageContext.Provider value={contextFor(site, page, q.data.page, true)}>
+              {entry ? <ItemView name="entry" item={entry} /> : <PageBody page={q.data.page} />}
             </PageContext.Provider>
           )}
         </div>
@@ -881,6 +925,9 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
       {/* Room past the last panel, so it can slide fully into view. */}
       <div className="shrink-0" style={{ width: spine }} />
     </div>
+    {focus && current > 0 && stack[current - 1] && !raised.length && (
+      <BringKey key={stack[current - 1]} site={ctx.site} path={stack[current - 1]} focus={focus} />
+    )}
     {raised.length > 0 && <RaisedSheet site={ctx.site} trail={raised} setTrail={setRaised} focus={focus} />}
     {looking && ("path" in looking
       ? <Look site={ctx.site} path={looking.path} focus={focus} />

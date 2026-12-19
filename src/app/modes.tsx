@@ -27,35 +27,36 @@ export const modeKeys: Record<Place, ModeKey[]> = {
     { key: "backspace", label: "close this panel" },
     { key: "tab", label: "on through the stop's buttons; enter presses one" },
     { key: "hold shift", label: "look at what a link names, or with none, the stop itself, wide" },
-    { key: "a", label: "nothing", odd: "bringing in is space l here, a everywhere else" },
+    { key: "z", label: "enhance: the stop's code in its file" },
+    { key: "a", label: "bring the stop under the cursor into the session (or the open lens)" },
     { key: "esc", label: "nothing: already Normal" },
     { key: "space", label: "the leader" },
   ],
   "a page": [
     move,
     { key: "enter", label: "nothing: a page has no going in", odd: "it goes in, in panels" },
-    { key: "a", label: "nothing", odd: "bringing in is space l here" },
+    { key: "a", label: "the stop under the cursor into a lens: it asks which" },
+    { key: "z", label: "enhance: the stop's code in its file" },
+    { key: "i", label: "into the box, on the home with no focus" },
     { key: "esc", label: "nothing: already Normal" },
     { key: "space", label: "the leader" },
   ],
   "the sheet": [
     move,
     { key: "esc", label: "back one step" },
-    { key: "backspace", label: "back one step", odd: "the same as esc" },
+    { key: "backspace", label: "back one step: it closes the top thing, as in panels" },
     { key: "a", label: "bring it in (in a session)" },
     { key: "h / l", label: "nothing while weighing" },
     { key: "hold shift", label: "look at what a link names" },
+    { key: "z", label: "enhance: the stop's code in its file" },
   ],
   "the library": [
     { key: "j / k", label: "next / previous row" },
-    {
-      key: "enter",
-      label: "a view: weigh it, in a session; unfold its evidence, exploring",
-      odd: "means two things, by a context nothing shows",
-    },
+    { key: "enter", label: "open it: weighed, in a session; to the right or as a page, exploring" },
     { key: "enter", label: "a lens: make it the focus (on the focus: back to the session)" },
-    { key: "l", label: "unfold a view's evidence", odd: "exploring only" },
-    { key: "o", label: "open it as a page", odd: "exploring only" },
+    { key: "enter", label: "a face (views to tend, open questions): turn to it" },
+    { key: "l", label: "unfold a view's evidence, or a plan's entries" },
+    { key: "o", label: "open it to the right" },
     { key: "a", label: "bring into the session, or the open lens" },
     { key: "i", label: "insert in the note being written" },
     { key: "f", label: "make it the focus" },
@@ -142,10 +143,10 @@ export function useWork(focus: string | null | undefined): { work: Work; words: 
 
 /** What each kind of work adds to the keys: acts that exist only there, never a key changed. */
 export const workAdds: Record<Work, string> = {
-  session: "a brings in; space v / q gather into the session",
+  session: "a brings in; space e, then @ or ?, to gather",
   tending: "nothing of its own yet (a retake could live here)",
   sorting: "nothing of its own yet",
-  exploring: "nothing to bring into: a and the gathering keys are absent",
+  exploring: "nothing to bring into, unless a lens is open: a brings into it",
 };
 
 const tone: Record<Mode, string> = {
