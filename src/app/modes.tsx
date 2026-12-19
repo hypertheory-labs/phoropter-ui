@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 
 export type Mode = "Normal" | "Insert" | "Weighing" | "Looking";
-export type Place = "panels" | "a page" | "the sheet" | "the library" | "enhance" | "a text box" | "the library's filter" | "a look";
+export type Place = "panels" | "a page" | "a pinned look" | "the sheet" | "the library" | "enhance" | "a text box" | "the library's filter" | "a look";
 
 export interface ModeKey {
   key: string;
@@ -26,7 +26,7 @@ export const modeKeys: Record<Place, ModeKey[]> = {
     { key: "enter", label: "go in: open it to the right, or its code in enhance" },
     { key: "backspace", label: "close this panel" },
     { key: "tab", label: "on through the stop's buttons; enter presses one" },
-    { key: "hold shift", label: "look at what a link names" },
+    { key: "hold shift", label: "look at what a link names, or with none, the stop itself, wide" },
     { key: "a", label: "nothing", odd: "bringing in is space l here, a everywhere else" },
     { key: "esc", label: "nothing: already Normal" },
     { key: "space", label: "the leader" },
@@ -75,8 +75,14 @@ export const modeKeys: Record<Place, ModeKey[]> = {
     { key: "↓ · tab · esc", label: "to the list" },
     { key: "enter", label: "as in the list" },
   ],
+  "a pinned look": [
+    { key: "j / k · ctrl+d / u", label: "scroll · half a screen" },
+    { key: "esc", label: "put it away" },
+  ],
   "a look": [
     { key: "let go of shift", label: "put it away" },
+    { key: "P", label: "pin it: a page is raised in the sheet, a stop stays, weighed" },
+    { key: "", label: "a stop with no link shows itself, wide" },
     { key: "shift+a", label: "bring it in" },
   ],
 };
@@ -91,6 +97,7 @@ export function readMode(libraryOpen: boolean): { mode: Mode; place: Place } {
   if (typing(document.activeElement)) {
     return { mode: "Insert", place: libraryOpen && !sheet ? "the library's filter" : "a text box" };
   }
+  if (document.querySelector("[data-pinned]")) return { mode: "Weighing", place: "a pinned look" };
   if (document.querySelector("[data-look]")) return { mode: "Looking", place: "a look" };
   if (document.querySelector("[data-zoom]")) return { mode: "Weighing", place: "enhance" };
   if (sheet) return { mode: "Weighing", place: "the sheet" };

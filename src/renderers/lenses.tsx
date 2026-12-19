@@ -752,7 +752,14 @@ export function LensOutline({ file }: { file: string }) {
         </OutlineRow>
       </ul>
       {lens.intro.length > 0 && (
-        <div className="space-y-2 text-stone-700">{lens.intro.map((b, i) => <LabelledBlock key={i} block={b} />)}</div>
+        <div className="space-y-1 text-stone-700">
+          {/* Each of the lens's paragraphs is a stop: the app owns its lenses, notes and all (zibeline). */}
+          {lens.intro.map((b, i) => (
+            <div key={i} className="-mx-1.5 rounded px-1.5 py-0.5" data-entry-block>
+              <LabelledBlock block={b} />
+            </div>
+          ))}
+        </div>
       )}
       {!arrangement && <p className="text-sm text-stone-400">Reading the views…</p>}
       {arrangement && (

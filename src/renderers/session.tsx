@@ -446,14 +446,46 @@ function lookTarget(pointer: { x: number; y: number } | undefined): HTMLAnchorEl
   return document.querySelector<HTMLAnchorElement>(".key-cursor a[href]") ?? undefined;
 }
 
-function useHeldLook(site: string): string | undefined {
-  const [looking, setLooking] = useState<string | undefined>();
+/** What a held shift looks at: a page the link names, or, with no link, the stop itself, wide. */
+type Looked = { path: string } | { stop: HTMLElement; pinned?: boolean };
+
+/** The stop under the pointer, else the cursor's. */
+function stopTarget(pointer: { x: number; y: number } | undefined): HTMLElement | undefined {
+  const under = pointer && document.elementFromPoint(pointer.x, pointer.y)?.closest<HTMLElement>("[data-panel] [data-entry-block]");
+  return under ?? document.querySelector<HTMLElement>("[data-panel] .key-cursor") ?? undefined;
+}
+
+/** A held look; `P` while looking pins it, and a pinned look is weighed: a page is raised in
+ * the sheet, a stop stays until `esc` (zibeline). */
+function useHeldLook(site: string, raise: (path: string) => void): [Looked | undefined, (l: Looked | undefined) => void] {
+  const [looking, setLookingRaw] = useState<Looked | undefined>();
+  const now = useRef<Looked | undefined>(undefined);
+  const setLooking = (l: Looked | undefined) => {
+    now.current = l;
+    setLookingRaw(l);
+  };
+  const pinned = () => !!now.current && "pinned" in now.current && !!now.current.pinned;
   const pointer = useRef<{ x: number; y: number } | undefined>(undefined);
+  const raiseNow = useRef(raise);
+  raiseNow.current = raise;
   useEffect(() => {
+    // Whichever moved last, the pointer or the keys, says what shift looks at (zibeline).
     const onMove = (e: MouseEvent) => {
       pointer.current = { x: e.clientX, y: e.clientY };
     };
     const onDown = (e: KeyboardEvent) => {
+      if (e.key !== "Shift") pointer.current = undefined;
+      if (e.key === "P" && now.current && !pinned()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const l = now.current;
+        if ("path" in l) {
+          setLooking(undefined);
+          raiseNow.current(l.path);
+        } else setLooking({ stop: l.stop, pinned: true });
+        return;
+      }
+      if (pinned()) return;
       if (e.key !== "Shift" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const el = document.activeElement;
       // A capital letter in a note is never a look.
@@ -462,12 +494,16 @@ function useHeldLook(site: string): string | undefined {
       const a = lookTarget(pointer.current);
       const href = a?.getAttribute("href") ?? "";
       const onSite = `/s/${site}/`;
-      if (href.startsWith(onSite)) setLooking(href.slice(onSite.length));
+      if (href.startsWith(onSite)) return setLooking({ path: href.slice(onSite.length) });
+      // Nothing on the site to look at: the stop itself, in the wide sheet (zibeline).
+      if (document.querySelector("[data-sheet]")) return;
+      const stop = stopTarget(pointer.current);
+      if (stop) setLooking({ stop });
     };
     const onUp = (e: KeyboardEvent) => {
-      if (e.key === "Shift") setLooking(undefined);
+      if (e.key === "Shift" && !pinned()) setLooking(undefined);
     };
-    const away = () => setLooking(undefined);
+    const away = () => !pinned() && setLooking(undefined);
     addEventListener("mousemove", onMove);
     addEventListener("keydown", onDown);
     addEventListener("keyup", onUp);
@@ -479,7 +515,54 @@ function useHeldLook(site: string): string | undefined {
       removeEventListener("blur", away);
     };
   }, [site]);
-  return looking;
+  return [looking, setLooking];
+}
+
+/** A look at a stop itself, wide: a copy of what's drawn, with nothing in it the keys could press. */
+function StopLook({ stop, pinned, onClose }: { stop: HTMLElement; pinned?: boolean; onClose: () => void }) {
+  const into = useRef<HTMLDivElement>(null);
+  // Pinned, it's weighed: j/k and ctrl+d/u scroll it, esc puts it away.
+  useEffect(() => {
+    if (!pinned) return;
+    const onKey = (e: KeyboardEvent) => {
+      const pane = into.current;
+      if (!pane) return;
+      const half = pane.clientHeight / 2;
+      const by = e.key === "Escape" ? 0
+        : e.ctrlKey && e.key === "d" ? half : e.ctrlKey && e.key === "u" ? -half
+        : !e.ctrlKey && e.key === "j" ? 80 : !e.ctrlKey && e.key === "k" ? -80 : undefined;
+      if (by === undefined) return;
+      e.preventDefault();
+      if (e.key === "Escape") onClose();
+      else pane.scrollBy({ top: by, behavior: "smooth" });
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+  useEffect(() => {
+    const copy = stop.cloneNode(true) as HTMLElement;
+    for (const el of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) {
+      for (const a of ["data-entry-block", "data-key-action", "data-page-actions", "data-panel", "data-panel-scroll", "id", "tabindex"]) el.removeAttribute(a);
+      el.classList.remove("key-cursor", "key-target");
+    }
+    into.current?.replaceChildren(copy);
+  }, [stop]);
+  const said = (stop.innerText ?? "").trim().split("\n")[0].slice(0, 90);
+  return (
+    <>
+      <Backdrop passive={!pinned} onClick={pinned ? onClose : undefined} />
+      <Sheet
+        label={pinned ? "weighing" : "looking"}
+        passive={!pinned}
+        wide
+        z="z-50"
+        trail={[said]}
+        hints={pinned ? "j/k, ctrl+d/u scroll · esc back" : "P pins it · let go of shift to put it away"}
+      >
+        <div className="max-h-full overflow-auto p-6" data-look={pinned ? undefined : ""} data-pinned={pinned ? "" : undefined} ref={into} />
+      </Sheet>
+    </>
+  );
 }
 
 /** What a look shows: the page, scrolled to what the link names; shift+a brings it into the session. */
@@ -722,7 +805,7 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
   }\n${globalThis.location?.href ?? ""}`;
 
 
-  const looking = useHeldLook(ctx.site);
+  const [looking, setLooking] = useHeldLook(ctx.site, (path) => setRaised([...raised, path]));
   const up = raised.length > 0 || keys.libraryOpen;
   return (
     <div className="-mx-6 flex h-[calc(100vh-2.6rem)] flex-col">
@@ -783,7 +866,9 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
       <div className="shrink-0" style={{ width: spine }} />
     </div>
     {raised.length > 0 && <RaisedSheet site={ctx.site} trail={raised} setTrail={setRaised} focus={focus} />}
-    {looking && <Look site={ctx.site} path={looking} focus={focus} />}
+    {looking && ("path" in looking
+      ? <Look site={ctx.site} path={looking.path} focus={focus} />
+      : <StopLook stop={looking.stop} pinned={looking.pinned} onClose={() => setLooking(undefined)} />)}
     </div>
   );
 }

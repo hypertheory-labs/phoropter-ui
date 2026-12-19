@@ -302,6 +302,8 @@ export function KeysProvider({ children }: { children: ReactNode }) {
         latestRefresh.current();
         return;
       }
+      // A pinned look takes its own keys (zibeline).
+      if (!pending && document.querySelector("[data-pinned]")) return;
       if (pending) {
         e.preventDefault();
         const binding = latest.current.find((b) =>

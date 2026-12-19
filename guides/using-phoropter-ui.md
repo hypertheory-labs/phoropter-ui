@@ -57,7 +57,8 @@ and what the work is (sarcenet):
 - **Insert**: a text box. `esc` leaves it and keeps what's typed.
 - **Weighing**: something raised over an inert ground: the sheet, the library, enhance.
   `esc` steps back out.
-- **Looking**: shift held. Letting go is the way out.
+- **Looking**: shift held. Letting go is the way out, and `P` pins the look, which makes it
+  Weighing.
 
 The **work** is what the keys are for: in a session (the focus), tending views, sorting
 questions, or exploring when none. The work decides which acts there are (`a` brings in
@@ -83,8 +84,12 @@ follows, and below them the keys the current mode takes with no leader. Without 
 - `esc` steps back out of what you're weighing: along the sheet's trail, to the library you
   came from, then to the lens.
 - **Holding shift** looks at what a link names (the one under the pointer, or the first in
-  the entry under the cursor) over the panels; let go and it's gone, with nothing opened.
-  `shift+a`, while looking, brings it into the session. Never in a text box.
+  the entry under the cursor, whichever moved last) over the panels; let go and it's gone,
+  with nothing opened. A stop with no link into the site shows itself, wide: how a table
+  too wide for panel 1 gets read. `shift+a`, while looking, brings it into the session.
+  `P`, while looking, pins it: a page is raised in the sheet, a stop stays, scrolled with
+  `j`/`k` and `ctrl+d`/`ctrl+u`, until `esc`. Never in a text box.
+- In panel 1, each of the lens's paragraphs (a note, a list, a table) is a stop.
 
 With the leader: `e` the library, `F` change the focus, `s`/`v`/`q` the faces (in a session,
 `v` and `q` open the library on views or questions, to bring things in), `z` enhance, `n`
