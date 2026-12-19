@@ -48,7 +48,7 @@ interface Keys {
 /** What the session's panels do for keys, Niri's way: a row of columns, one current. */
 export interface Panels {
   move(d: 1 | -1): void;
-  /** Closes the current panel and those past it; false at panel 1. */
+  /** Closes the second panel; false at panel 1. */
   close(): boolean;
 }
 

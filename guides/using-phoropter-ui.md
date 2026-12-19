@@ -38,8 +38,9 @@ faces:
 - **Open questions:** the guesses landed plans left open, under their plans. One can start
   a session: a lens holding the guess, made the focus.
 
-Panel 1 is an outline: a line per thing, no buttons, taken in at a glance. A line opens to
-the right, where the detail and every button are. That's the ground: what you're shaping.
+Panel 1 is an outline: a line per thing, no buttons, taken in at a glance. A line opens in
+the second column, beside it, where the detail and every button are; each column is half the
+window, the second waiting empty until something opens. That's the ground: what you're shaping.
 
 Everything you weigh is raised over it, in one sheet, while the ground dims and stops
 taking clicks: the library's results, the draft, code (enhance), and any link followed out

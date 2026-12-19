@@ -75,7 +75,7 @@ work. Read both before other work.
   `lenses/<name>/`, is drawn by the app. Its references are resolved by walking
   phoropter's lists (`src/lens/resolve.ts`), its prose rendered with `marked` into
   `SafeHtml`. The home is the session (`src/renderers/session.tsx`): the focus lens as
-  panel 1, panels in `?p=` (the router's JSON list), the library (`src/app/Library.tsx`, tabaret). Panel 1
+  panel 1, panel 2 beside it, two half-width columns (tiretaine; `?p=` is the router's JSON list, its last shown), the library (`src/app/Library.tsx`, tabaret). Panel 1
   is an outline of the lens by the views that hold its items (`src/lens/views.ts`,
   marocain); every button lives in panel 2. What's weighed, not shaped, is raised in one
   sheet over an inert ground (organza): the draft, the library (a palette), enhance,

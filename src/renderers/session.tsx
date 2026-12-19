@@ -47,9 +47,6 @@ const button = "rounded border border-stone-300 bg-white px-2 py-0.5 text-xs tex
 const primary = "rounded bg-stone-800 px-2 py-0.5 text-xs text-white hover:bg-stone-700 disabled:opacity-50";
 const heading = "text-xs font-semibold uppercase tracking-wide text-stone-500";
 
-/** A panel's width, and how much of a covered one still shows: its spine. */
-const panelWidth = 640;
-const spine = 40;
 /** The floor showing between panels (Niri's gap), and around them. */
 const gap = 8;
 
@@ -719,7 +716,7 @@ function PanelPage({ site, path }: { site: string; path: string }) {
   );
 }
 
-/** A panel's title, for its spine and the trail: the page's own, read from the cache. */
+/** A panel's title, for its header and the hand-off: the page's own, read from the cache. */
 function usePanelTitles(site: string, stack: string[]): string[] {
   const draft = useQuery({ ...pageQuery(site, "draft/"), retry: false, enabled: stack.some((p) => !!parseDraftEntry(p) || p === "@draft") });
   const pages = useQueries({
@@ -747,38 +744,23 @@ function usePanelTitles(site: string, stack: string[]): string[] {
   });
 }
 
-function Panel({ index, title, collapsed, current, onFocus, onSpine, onClose, children, tools }: {
+function Panel({ index, title, current, onFocus, onClose, children, tools }: {
   index: number;
   title: string;
-  collapsed: boolean;
   /** The panel keys act in. */
   current: boolean;
   onFocus: () => void;
-  onSpine: () => void;
   onClose?: () => void;
   children: ReactNode;
   tools?: ReactNode;
 }) {
   return (
     <section
-      style={{ left: index * (spine + gap), width: panelWidth }}
-      className={`sticky flex h-full shrink-0 flex-col overflow-hidden rounded-lg bg-white shadow-lg ring-1 ${current ? "ring-sky-400" : "ring-stone-300"}`}
+      className={`flex h-full min-w-0 flex-1 basis-0 flex-col overflow-hidden rounded-lg bg-white shadow-lg ring-1 ${current ? "ring-sky-400" : "ring-stone-300"}`}
       data-panel={index}
       data-panel-current={current ? "" : undefined}
       onMouseDown={onFocus}
     >
-      {collapsed && (
-        <button
-          type="button"
-          onClick={onSpine}
-          className="absolute inset-y-0 left-0 z-10 w-10 border-r border-stone-200 bg-stone-50 text-left hover:bg-stone-100"
-          title={title}
-        >
-          <span className="block origin-top-left translate-x-7 translate-y-3 rotate-90 whitespace-nowrap text-xs text-stone-600">
-            {title}
-          </span>
-        </button>
-      )}
       <div
         className={`flex items-baseline gap-2 border-b px-4 py-1 text-xs ${
           current ? "border-sky-200 bg-sky-50 text-sky-900" : "border-stone-200 bg-stone-50 text-stone-500"
@@ -787,7 +769,7 @@ function Panel({ index, title, collapsed, current, onFocus, onSpine, onClose, ch
         <span className="truncate">{title}</span>
         <span className="ml-auto flex shrink-0 gap-2">
           {tools}
-          {onClose && <button type="button" className="hover:text-stone-900" onClick={onClose} title="Close this panel and those past it"><Icon name="close" /></button>}
+          {onClose && <button type="button" className="hover:text-stone-900" onClick={onClose} title="Close this panel"><Icon name="close" /></button>}
         </span>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-4" data-panel-scroll>{children}</div>
@@ -800,36 +782,18 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
   const [stack, setStack] = useStack();
   const titles = usePanelTitles(ctx.site, stack);
   const lens = useLensText(focus ?? undefined).data?.lens;
-  const scroller = useRef<HTMLDivElement>(null);
-  const [scrolled, setScrolled] = useState(0);
   const lensTitle = lens?.title ?? focus ?? "";
   const keys = useKeys();
   const [raised, setRaised] = useRaised();
-  // The panel keys act in: the newest, when one opens (Niri: focus follows the new column).
-  const [current, setCurrent] = useState(stack.length);
-
-  useEffect(() => {
-    const el = scroller.current;
-    if (el) el.scrollTo({ left: el.scrollWidth, behavior: "smooth" });
-    setCurrent(stack.length);
-  }, [stack.length]);
-
-  // Panel i is covered by the next once that one has slid over all but its spine.
-  const collapsed = (i: number) => i < stack.length && scrolled >= (i + 1) * (panelWidth - spine) - 1;
-  const show = (i: number) => scroller.current?.scrollTo({ left: Math.max(0, i * (panelWidth - spine)), behavior: "smooth" });
-  const openFrom = (i: number) => (path: string) => {
-    setStack([...stack.slice(0, i), path]);
-    setCurrent(i + 1);
-  };
-  const last = stack.length;
-  const reveal = (i: number) => {
-    const el = scroller.current;
-    if (!el) return;
-    // Bring panel i fully into view, as little scrolling as it takes.
-    const left = i * (panelWidth - spine);
-    const right = (i + 1) * panelWidth - el.clientWidth + spine;
-    if (el.scrollLeft > left) el.scrollTo({ left, behavior: "smooth" });
-    else if (el.scrollLeft < right) el.scrollTo({ left: right, behavior: "smooth" });
+  // Two columns, half the width each (tiretaine): panel 1 and what it opens. `?p=` stays a list, so a
+  // stack in the second column can come later; for now the second shows the list's last.
+  const second = stack.length ? stack[stack.length - 1] : undefined;
+  // The panel keys act in: the second, when something opens there (Niri: focus follows it).
+  const [current, setCurrent] = useState(second ? 1 : 0);
+  useEffect(() => setCurrent(second ? 1 : 0), [second]);
+  const open = (path: string) => {
+    setStack([path]);
+    setCurrent(1);
   };
   // Arriving at the panels, the cursor lands in the current one, on its first stop.
   useEffect(() => landSoon(), []);
@@ -837,15 +801,13 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
     keys.setPanels({
       move: (d) => {
         if (raised.length) return;
-        const next = Math.max(0, Math.min(last, current + d));
-        setCurrent(next);
-        reveal(next);
+        setCurrent(Math.max(0, Math.min(second ? 1 : 0, current + d)));
       },
       close: () => {
         if (raised.length) return (setRaised(raised.slice(0, -1)), true);
         if (current === 0) return false;
-        setStack(stack.slice(0, current - 1));
-        setCurrent(current - 1);
+        setStack([]);
+        setCurrent(0);
         return true;
       },
     });
@@ -867,21 +829,17 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
     <div className="-mx-6 flex h-[calc(100vh-2.6rem)] flex-col">
     <div
       inert={up}
-      ref={scroller}
-      onScroll={(e) => setScrolled(e.currentTarget.scrollLeft)}
       style={{ gap, padding: gap }}
-      className="flex min-h-0 flex-1 overflow-x-auto overflow-y-hidden bg-stone-300"
+      className="flex min-h-0 flex-1 overflow-hidden bg-stone-300"
     >
       <Panel
         index={0}
         title={first}
-        collapsed={collapsed(0)}
         current={!up && current === 0}
         onFocus={() => setCurrent(0)}
-        onSpine={() => show(0)}
         tools={<CopyAction fixed={handOff} label="copy this path" />}
       >
-        <PanelContext.Provider value={{ open: openFrom(0), next: stack[0] }}>
+        <PanelContext.Provider value={{ open, next: second }}>
           <div className="space-y-4">
             {face === "views"
               ? <ViewsFace />
@@ -896,20 +854,18 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
           </div>
         </PanelContext.Provider>
       </Panel>
-      {stack.map((path, i) => (
+      {second ? (
         <Panel
-          key={`${i}:${path}`}
-          index={i + 1}
-          title={titles[i]}
-          collapsed={collapsed(i + 1)}
-          current={!up && current === i + 1}
-          onFocus={() => setCurrent(i + 1)}
-          onSpine={() => show(i + 1)}
-          onClose={() => setStack(stack.slice(0, i))}
+          key={second}
+          index={1}
+          title={titles[titles.length - 1]}
+          current={!up && current === 1}
+          onFocus={() => setCurrent(1)}
+          onClose={() => setStack([])}
           tools={
             <>
               <HyperLink
-                href={`/${parseParagraphPanel(path) ? lensPath(parseParagraphPanel(path)!.file) : parseWholePanel(path) ? lensPath(parseWholePanel(path)!) : path}`}
+                href={`/${parseParagraphPanel(second) ? lensPath(parseParagraphPanel(second)!.file) : parseWholePanel(second) ? lensPath(parseWholePanel(second)!) : second}`}
                 className="hover:text-stone-900"
               >
                 <Icon name="as-a-page" className="mr-1" />as a page
@@ -919,15 +875,18 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
         >
           {/* A link followed out of the lens's item leaves the work: it's weighed, raised. */}
           <PanelContext.Provider value={{ open: (p) => setRaised([p]), next: undefined }}>
-            <PanelPage site={ctx.site} path={path} />
+            <PanelPage site={ctx.site} path={second} />
           </PanelContext.Provider>
         </Panel>
-      ))}
-      {/* Room past the last panel, so it can slide fully into view. */}
-      <div className="shrink-0" style={{ width: spine }} />
+      ) : (
+        // The second column waits, so panel 1 never changes width when something opens.
+        <div className="flex min-w-0 flex-1 basis-0 items-center justify-center rounded-lg border border-dashed border-stone-400 text-sm text-stone-500">
+          enter on a line opens it here
+        </div>
+      )}
     </div>
-    {focus && current > 0 && stack[current - 1] && !raised.length && (
-      <BringKey key={stack[current - 1]} site={ctx.site} path={stack[current - 1]} focus={focus} />
+    {focus && current > 0 && second && !raised.length && (
+      <BringKey key={second} site={ctx.site} path={second} focus={focus} />
     )}
     {raised.length > 0 && <RaisedSheet site={ctx.site} trail={raised} setTrail={setRaised} focus={focus} />}
     {looking && ("path" in looking
