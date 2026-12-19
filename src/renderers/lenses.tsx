@@ -17,7 +17,7 @@ import { HyperLink, PageContext, PanelContext, usePageContext } from "../app/lin
 import { contextFor, PageBody } from "../app/PageView.tsx";
 import { pageQuery } from "../app/api.ts";
 import { items } from "../microdata/microdata.ts";
-import { ItemView } from "./registry.tsx";
+import { AnchorStops, ItemView } from "./registry.tsx";
 import { SafeHtml } from "../app/SafeHtml.tsx";
 import { type Item, text } from "../microdata/microdata.ts";
 import { CopyAction } from "./copy.tsx";
@@ -426,7 +426,8 @@ function LensItem({ item, resolved, why, alsoUnder, asHead }: {
       {item.note && <SafeHtml element={md(item.note)} className="ml-4 border-l-2 border-amber-300 pl-2 text-sm" />}
       {codeShown && resolved.kind === "entry" && <EntryCode href={resolved.href} />}
       <div className="flex flex-wrap items-baseline gap-2">
-        <code className="font-mono text-[11px] text-stone-400">{item.reference}</code>
+        {/* Under its own heading, the entry's title says it already; "copy" still carries it. */}
+        {!(asHead && resolved.kind === "entry") && <code className="font-mono text-[11px] text-stone-400">{item.reference}</code>}
         {resolved.kind === "problem" && !item.isNew && <span className="text-[11px] text-rose-600">{resolved.problem}</span>}
         <CopyAction fixed={item.reference} label="copy" />
         {answering && <PlaceActions place={place} noteLabel="note" onNote={() => setNoting(true)} />}
@@ -871,12 +872,14 @@ export function LensItemPanel({ file, nth, reference }: { file: string; nth: num
         <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">In this session</p>
         <AnsweringContext.Provider value={answering}>
           <CodeShown.Provider value={false}>
-            <LensItem item={item} resolved={r} />
+            <LensItem item={item} resolved={r} asHead={r.kind === "entry"} />
           </CodeShown.Provider>
           {!item.note && <AskWhy place={{ kind: "item", reference: item.reference, nth: item.nth }} />}
         </AnsweringContext.Provider>
       </section>
-      <ItemThing resolved={r} item={item} />
+      <AnchorStops.Provider value>
+        <ItemThing resolved={r} item={item} />
+      </AnchorStops.Provider>
     </div>
   );
 }

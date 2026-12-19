@@ -5,6 +5,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { pageQuery } from "../app/api.ts";
 import { HyperLink, sitePath, usePageContext, withFrom } from "../app/links.tsx";
+import { EnhanceButton } from "../app/zoom.tsx";
+import { useHeadCommit } from "../lens/resolve.ts";
 import { SafeHtml } from "../app/SafeHtml.tsx";
 import { all, type Item, items, text } from "../microdata/microdata.ts";
 import { CopyAction, SnapshotPage } from "./copy.tsx";
@@ -48,8 +50,15 @@ function Prose({ item, name }: { item: Item; name: string }) {
 
 const isAgainst = (ev: Item) => /^\s*Against:/.test(all(ev, "note")[0]?.element.textContent ?? "");
 
+/** The lines "line 26" or "lines 10–12" name, as phoropter writes where code is now. */
+function linesIn(now: string): { start?: number; end?: number } {
+  const m = /lines? (\d+)(?:\s*[–-]\s*(\d+))?/.exec(now);
+  return m ? { start: Number(m[1]), end: Number(m[2] ?? m[1]) } : {};
+}
+
 function Evidence({ item }: { item: Item }) {
   const ctx = usePageContext();
+  const head = useHeadCommit(ctx.site);
   const anchor = items(item, "anchor")[0];
   const where = anchor ? text(anchor, "where") : undefined;
   const target = anchor ? all(anchor, "target")[0] : undefined;
@@ -123,8 +132,10 @@ function Evidence({ item }: { item: Item }) {
           {reaches.map((r, i) => {
             if (r.kind !== "value") return null;
             const now = beside(r.element);
+            // Code it reaches is a stop of its own, and enhance opens it at HEAD, at its line.
+            const file = /\/files\//.test(r.value) ? r.element.textContent?.trim() : undefined;
             return (
-              <li key={i} className="flex flex-wrap items-baseline gap-2">
+              <li key={i} className="flex flex-wrap items-baseline gap-2" data-entry-block>
                 <span className="text-stone-400">↳</span>
                 <HyperLink
                   href={target?.kind === "value" ? withFrom(r.value, sitePath(ctx, target.value)) : r.value}
@@ -134,6 +145,11 @@ function Evidence({ item }: { item: Item }) {
                 </HyperLink>
                 {now && (
                   <span className={`text-xs ${drifted(now) ? "rounded bg-amber-100 px-1 text-amber-900" : "text-stone-500"}`}>{now}</span>
+                )}
+                {file && head && (
+                  <EnhanceButton
+                    target={{ file, commit: head, ...linesIn(now), entry: target?.kind === "value" ? sitePath(ctx, target.value) : undefined }}
+                  />
                 )}
               </li>
             );

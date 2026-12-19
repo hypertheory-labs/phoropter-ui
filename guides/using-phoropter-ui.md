@@ -53,7 +53,9 @@ it to the other member and you're looking at the same thing.
 `space` is the leader (`ctrl+space` in a text box); after a pause, which-key lists what
 follows, and the keys that need no leader. Without a leader, outside a text box:
 
-- `j`/`k` move between entries in the current panel; `h`/`l` move between panels.
+- `j`/`k` move between entries in the current panel; `h`/`l` move between panels. In a lens
+  item's panel each anchor is a stop too, and in a view each line of code an entry reaches,
+  so `enter` there opens that code in enhance. `ctrl+d`/`ctrl+u` scroll half a screen.
 - `enter` goes in: a line opens to the right; on code, the code opens in its file (the
   overlay, "enhance"), and `esc` comes back to the same place.
 - `backspace` closes the current panel, or steps back in the sheet.

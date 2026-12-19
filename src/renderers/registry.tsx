@@ -3,7 +3,7 @@
 // several; the one chosen is remembered in settings. The page's own item is keyed
 // `page:<kind>`, and the header's `(header)`, as the profile writes it.
 
-import type { ComponentType } from "react";
+import { type ComponentType, createContext } from "react";
 import type { Item } from "../microdata/microdata.ts";
 import { useSaveSettings, useSettings } from "../app/api.ts";
 
@@ -34,6 +34,10 @@ export function registerFallback(renderer: Renderer) {
 export function renderersFor(name: string): Renderer[] {
   return [...(registry.get(name) ?? []), ...(fallback ? [fallback] : [])];
 }
+
+/** Anchors are `j`/`k` stops of their own here (a lens item's panel): the code under an
+    entry is reached a step at a time, and `enter` enhances it. */
+export const AnchorStops = createContext(false);
 
 export function ItemView({ item, name }: RendererProps) {
   const { data: settings } = useSettings();

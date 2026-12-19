@@ -55,6 +55,7 @@ export interface Panels {
  */
 export const motions: { key: string; label: string }[] = [
   { key: "j / k", label: "next / previous entry, in the current panel" },
+  { key: "ctrl+d / ctrl+u", label: "half a screen down / up, in the current panel" },
   { key: "h / l", label: "the panel to the left / right" },
   { key: "enter", label: "go in: open it to the right, or its code in the overlay" },
   { key: "backspace", label: "close this panel" },
@@ -118,8 +119,14 @@ function step(d: 1 | -1) {
 }
 
 /** A key's target: the current entry's action, or the page's own when there's no entry. */
+/** What's in a block and not in a block inside it: a stop's own, never a nested stop's. */
+function own<T extends Element>(block: HTMLElement, selector: string): T | undefined {
+  return Array.from(block.querySelectorAll<T>(selector)).find((el) => el.closest("[data-entry-block]") === block);
+}
+
 function press(action: string): boolean {
-  const button = currentBlock()?.querySelector<HTMLElement>(`[data-key-action="${action}"]`) ??
+  const block = currentBlock();
+  const button = (block && own<HTMLElement>(block, `[data-key-action="${action}"]`)) ??
     document.querySelector<HTMLElement>(`[data-page-actions] [data-key-action="${action}"]`);
   button?.click();
   return !!button;
@@ -260,6 +267,15 @@ export function KeysProvider({ children }: { children: ReactNode }) {
       // The library has its own keys, unless it's waiting behind a sheet.
       if (explorerOpen && !document.querySelector("[data-sheet]")) return;
       const bare = !inBox && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+      // ctrl+d / ctrl+u: half a screen down or up, in the current panel or the sheet (vim's).
+      if (!inBox && e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "d" || e.key === "u") && !document.querySelector("[data-zoom]")) {
+        e.preventDefault();
+        const pane = document.querySelector<HTMLElement>("[data-sheet] [data-panel-scroll]") ??
+          document.querySelector<HTMLElement>("[data-panel-current] [data-panel-scroll], [data-panel-current][data-panel-scroll]");
+        const by = (pane ? pane.clientHeight : innerHeight) / 2 * (e.key === "d" ? 1 : -1);
+        (pane ?? window).scrollBy({ top: by, behavior: "smooth" });
+        return;
+      }
       if (bare && (e.key === "j" || e.key === "k")) {
         e.preventDefault();
         step(e.key === "j" ? 1 : -1);
@@ -282,7 +298,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
         } else if (press("zoom")) {
           e.preventDefault();
         } else {
-          const link = cursor.querySelector<HTMLElement>("a[href]");
+          const link = own<HTMLElement>(cursor, "a[href]");
           if (link) {
             e.preventDefault();
             link.click();

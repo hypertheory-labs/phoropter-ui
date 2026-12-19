@@ -7,7 +7,7 @@ import { all, type Item, items, text, type Value } from "../microdata/microdata.
 import { HyperLink, usePageContext, withFrom } from "../app/links.tsx";
 import { SafeHtml } from "../app/SafeHtml.tsx";
 import { GenericItem, ValueView } from "./generic.tsx";
-import { ItemView, register, type RendererProps } from "./registry.tsx";
+import { AnchorStops, ItemView, register, type RendererProps } from "./registry.tsx";
 import { NoteAction } from "./annotating.tsx";
 import { LensAction } from "./lenses.tsx";
 import { CopyAction } from "./copy.tsx";
@@ -129,8 +129,9 @@ function Anchor({ item }: RendererProps) {
   const generated = views.findIndex((v) => text(v, "role") === "generated");
   const [shown, setShown] = useState(generated >= 0 ? generated : views.length - 1);
   const isNew = text(item, "new") === "true";
+  const stop = useContext(AnchorStops);
   return (
-    <div className="space-y-1 rounded border border-stone-200 bg-stone-50 p-2 text-sm">
+    <div className="space-y-1 rounded border border-stone-200 bg-stone-50 p-2 text-sm" data-entry-block={stop ? "" : undefined}>
       <div className="flex flex-wrap items-baseline gap-2">
         <span className="font-mono text-xs text-stone-400">{isNew ? "where (new)" : "where"}</span>
         <code className="font-mono">{text(item, "where")}</code>
