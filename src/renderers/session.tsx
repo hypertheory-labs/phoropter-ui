@@ -970,6 +970,8 @@ function ViewsFace() {
               >
                 <span className="font-medium">{v.title}</span>
               </OutlineRow>
+              {/* which file it is, so a view named in talk is found by its name (fearnought) */}
+              <p className="ml-12 font-mono text-[11px] text-stone-400">{v.path.replace(/\/$/, ".md")}</p>
               <p className="ml-12 line-clamp-2 text-xs text-stone-500">{v.sentence}</p>
             </div>
           );

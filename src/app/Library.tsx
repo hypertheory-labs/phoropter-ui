@@ -207,7 +207,7 @@ export function Library({ site, onClose, start }: { site: string; onClose: () =>
     .map(({ path, main }) => ({
       kind: "view" as const,
       label: text(main, "title") ?? path,
-      sub: `view · ${text(main, "snapshotView") ?? ""}`,
+      sub: `view · ${(text(main, "file") ?? "").replace(/^snapshots\//, "")} · ${text(main, "snapshotView") ?? ""}`,
       path,
       fixed: text(main, "file"),
       taken: dateOf(text(main, "at") ?? ""),
