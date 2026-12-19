@@ -5,6 +5,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { pageQuery } from "./api.ts";
 
 export type Mode = "Normal" | "Insert" | "Weighing" | "Looking";
 export type Place = "panels" | "a page" | "a pinned look" | "the sheet" | "the library" | "enhance" | "a text box" | "the library's filter" | "a look";
@@ -130,19 +132,24 @@ export function useMode(libraryOpen: boolean) {
 }
 
 /** The work: what the hands are doing it for. A face of the home, else the focus, else none. */
-export type Work = "session" | "tending" | "sorting" | "exploring";
+export type Work = "drafting" | "session" | "tending" | "sorting" | "exploring";
 
 export function useWork(focus: string | null | undefined): { work: Work; words: string } {
   const { pathname, search } = useRouterState({ select: (s) => s.location });
   const face = pathname === "/s/local/" ? (search as { face?: string }).face : undefined;
+  // A draft up turns the home to it: the home is the draft (drugget).
+  const draft = useQuery({ ...pageQuery("local", "draft/"), retry: false });
+  const up = draft.data && draft.data.status < 400 && draft.data.page.kind === "draft";
   if (face === "views") return { work: "tending", words: "tending views" };
   if (face === "questions") return { work: "sorting", words: "sorting questions" };
+  if (up && pathname === "/s/local/") return { work: "drafting", words: "drafting" };
   if (focus) return { work: "session", words: `in a session · ${focus.replace(/^.*\//, "").replace(/\.md$/, "")}` };
   return { work: "exploring", words: "exploring" };
 }
 
 /** What each kind of work adds to the keys: acts that exist only there, never a key changed. */
 export const workAdds: Record<Work, string> = {
+  drafting: "enter opens an entry beside it, to answer; its line for the session opens the lens",
   session: "a brings in; space e, then @ or ?, to gather",
   tending: "nothing of its own yet (a retake could live here)",
   sorting: "nothing of its own yet",

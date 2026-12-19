@@ -28,8 +28,8 @@ The work is four kinds, and the home has a face for each, switched by the words 
 top bar ("session · views · questions"), or from the library, whose first rows are the
 faces:
 
-- **A session:** a lens heading somewhere, the focus. When a draft is up, a line on the
-  lens says "A draft answers this", with how many questions it has for you. With no focus
+- **A session:** a lens heading somewhere, the focus. When a draft is up, the home is the
+  draft instead (see "Answering a draft"), and the mode line says "drafting". With no focus
   and no draft, the home asks one thing: "What do you want to work on?" `i` goes into the
   box. Your sentence becomes a lens, and the focus.
 - **Views to tend:** every view, last taken first, each with how many entries landed since
@@ -43,7 +43,7 @@ the second column, beside it, where the detail and every button are; each column
 window, the second waiting empty until something opens. That's the ground: what you're shaping.
 
 Everything you weigh is raised over it, in one sheet, while the ground dims and stops
-taking clicks: the library's results, the draft, code (enhance), and any link followed out
+taking clicks: the library's results, code (enhance), and any link followed out
 of panel 2. Links followed inside the sheet go on there, each step on its header's trail;
 `esc` steps back, and `a` brings what it shows into the session, or, with an entry picked by
 `j`/`k`, what that entry names (a view's evidence brings its view along). "copy this path", in panel
@@ -106,7 +106,7 @@ two keys. Without a leader, outside a text box:
   note, set the focus down, drop). Its contents stay in panel 1; "as a page" shows them whole.
 
 With the leader: `e` the library, `F` change the focus, `n` note, `x` drop, `y` copy for the
-other member, `d` the draft, `r` refresh, `h` home, `1`–`9` the stop's buttons. The faces
+other member, `r` refresh, `h` home (the draft, when one is up), `1`–`9` the stop's buttons. The faces
 are in the library; gathering into a session is the library's `@` and `?`.
 
 ## The library
@@ -180,11 +180,13 @@ ends the session and keeps the lens. Both are on the lens as a whole: `enter` on
 
 ## Answering a draft
 
-The draft is the agent's proposal, answering the session: you weigh it, so it opens raised
-over the lens (the lens's "A draft answers this" line, the top bar's draft chip, or `space
-d`). The sheet shows it as an outline, each entry marked "? asks you" while it has a
-question open. An entry opens further into the sheet with its questions first, each with
-its fallback, then the entry, where you note it or bring it into a lens. Answer a question,
+The draft is the agent's proposal, answering the session, and while one is up it's what
+you're dealing with: the home is the draft (drugget), and the top bar's draft chip and
+`space h` go there. Panel 1 is its outline, each entry marked "? asks you" while it has a
+question open, and its last line the session's lens. An entry opens beside it with its
+questions first, each with its fallback, then the entry, where you note it or bring it into
+a lens. The title opens the draft as a whole: its files, a note on the whole, copy for
+Claude, the intro in full. Answer a question,
 or say "fallback's good": either way the outline marks it attended to ("✓ answered", "✓
 fallback stands"), so none is missed. Silence still means the fallback stands. Holding
 shift over what it cites looks without losing your place.

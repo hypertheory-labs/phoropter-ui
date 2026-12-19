@@ -38,7 +38,7 @@ import {
 } from "./lenses.tsx";
 import { register, type RendererProps } from "./registry.tsx";
 import { CopyAction } from "./copy.tsx";
-import { bodyOf, BodyPart } from "./phoropter.tsx";
+import { bodyOf, BodyPart, DocWhole } from "./phoropter.tsx";
 import { ItemView } from "./registry.tsx";
 import { SafeHtml } from "../app/SafeHtml.tsx";
 import { Icon } from "../app/Icon.tsx";
@@ -141,6 +141,9 @@ function Start() {
 
 // the draft (tussah, raised by organza): its outline in the sheet, each entry answered further in
 
+/** The draft as a whole's panel address: its facts and acts, never its entries (drugget). */
+const draftWholePath = "@draftwhole";
+
 /** A draft entry's panel address: `@draft/<entry id>`. */
 const draftEntryPath = (id: string) => `@draft/${id}`;
 const parseDraftEntry = (path: string) => /^@draft\/(.+)$/.exec(path)?.[1];
@@ -196,7 +199,7 @@ function DraftOutline({ draft, focus, focusTitle }: { draft: Item; focus?: strin
     <div className="space-y-4">
       <p className={heading}>The draft: the agent's proposal, waiting on you</p>
       <ul>
-        <OutlineRow to="draft/">
+        <OutlineRow to={draftWholePath}>
           <span className="text-xl font-semibold">{text(draft, "title")}</span>
           {(wholePrompts.length > 0 || wholeNotes > 0) && (
             <span className="ml-2 text-xs text-stone-500">
@@ -232,6 +235,21 @@ function DraftOutline({ draft, focus, focusTitle }: { draft: Item; focus?: strin
         </div>
       )}
     </div>
+  );
+}
+
+/** The draft as a whole, in panel 2: what's done to the whole of it, and what it is. */
+function DraftWholePanel({ site }: { site: string }) {
+  const q = useQuery({ ...pageQuery(site, "draft/"), retry: false });
+  if (q.isPending) return <p className="text-sm text-stone-500">Reading the draft…</p>;
+  const page = q.data?.page;
+  if (!page?.main || page.kind !== "draft") return <p className="text-sm text-stone-500">There's no draft now.</p>;
+  return (
+    <PageContext.Provider value={contextFor(site, "draft/", page, true)}>
+      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-500">The draft as a whole</p>
+      <p className="mb-3 font-mono text-xs text-stone-500">drafts/plan.draft.md · its notes, drafts/plan.draft.notes.md</p>
+      <DocWhole item={page.main} />
+    </PageContext.Provider>
   );
 }
 
@@ -458,25 +476,6 @@ function DraftSheet({ site }: { site: string }) {
   return <DraftOutline draft={main} focusTitle="" />;
 }
 
-/** On the lens, a line saying a draft is up, answering it: it opens raised. */
-function DraftUp({ draft, onOpen }: { draft: Item; onOpen: () => void }) {
-  const open = items(draft, "prompt").filter((p) => !has(p, "answer")).length;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex w-full items-baseline gap-2 rounded border border-amber-300 bg-amber-50 px-3 py-1.5 text-left text-sm hover:bg-amber-100"
-    >
-      <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-amber-800">A draft answers this</span>
-      <span className="min-w-0 flex-1 truncate">{text(draft, "title")}</span>
-      <span className="shrink-0 text-xs text-amber-800">
-        {open > 0 && <span className="mr-2 rounded bg-violet-200 px-1.5 py-0.5 font-semibold text-violet-900">? {open} for you</span>}
-        weigh it (space d)
-      </span>
-    </button>
-  );
-}
-
 // the held look (tussah): while shift is held, what a link names, over the panels; let go and it's gone
 
 /** The link a look is of: the one under the pointer, else the first link of the entry under the cursor. */
@@ -698,6 +697,7 @@ function PanelPage({ site, path }: { site: string; path: string }) {
     if (el && panel) panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top - 40;
   }, [q.data, hash]);
   if (path === "@draft") return <DraftSheet site={site} />;
+  if (path === draftWholePath) return <DraftWholePanel site={site} />;
   if (guess) return <GuessPanel site={site} path={guess} />;
   if (draftEntry) return <DraftEntryPanel site={site} id={draftEntry} />;
   if (lensItem) return <LensItemPanel {...lensItem} />;
@@ -718,7 +718,7 @@ function PanelPage({ site, path }: { site: string; path: string }) {
 
 /** A panel's title, for its header and the hand-off: the page's own, read from the cache. */
 function usePanelTitles(site: string, stack: string[]): string[] {
-  const draft = useQuery({ ...pageQuery(site, "draft/"), retry: false, enabled: stack.some((p) => !!parseDraftEntry(p) || p === "@draft") });
+  const draft = useQuery({ ...pageQuery(site, "draft/"), retry: false, enabled: stack.some((p) => !!parseDraftEntry(p) || p === "@draft" || p === draftWholePath) });
   const pages = useQueries({
     queries: stack.map((p) => ({ ...pageQuery(site, p.split("#")[0].split("?")[0]), enabled: !lensFileAt(p) && !p.startsWith("@") })),
   });
@@ -730,6 +730,7 @@ function usePanelTitles(site: string, stack: string[]): string[] {
     if (para) return `A paragraph of the lens (${para.index + 1})`;
     if (parseWholePanel(p)) return "The lens as a whole";
     if (p === "@draft") return draft.data?.page.main ? `Draft: ${text(draft.data.page.main, "title")}` : "The draft";
+    if (p === draftWholePath) return "The draft as a whole";
     if (parseGuess(p)) return `Guess: ${p.split("#")[1]?.replace(/-/g, " ") ?? ""}`;
     const id = parseDraftEntry(p);
     if (id) {
@@ -815,7 +816,7 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
   });
   const trail = [...titles].reverse();
   const where = face === "session" && focus ? `, for the session "${lensTitle}" (\`${focus}\`)` : `, from ${faceTitle[face].toLowerCase()}`;
-  const first = face !== "session" ? faceTitle[face] : focus ? `Session: ${lensTitle}` : "No session";
+  const first = face === "draft" && draft ? `Draft: ${text(draft, "title")}` : face !== "session" ? faceTitle[face] : focus ? `Session: ${lensTitle}` : "No session";
   // One hand-off for the whole row (etamine): the trail in words, and the address that opens
   // the same panels, so a paste puts the pair on the same screen.
   const handOff = `${
@@ -845,9 +846,10 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
               ? <ViewsFace />
               : face === "questions"
               ? <QuestionsFace />
+              : face === "draft" && draft
+              ? <DraftOutline draft={draft} focus={focus} focusTitle={lensTitle} />
               : (
                 <>
-                  {draft && <DraftUp draft={draft} onOpen={() => setRaised(["@draft"])} />}
                   {focus ? <LensOutline file={focus} /> : <p className="text-sm text-stone-500">No focus lens: the draft answers no session.</p>}
                 </>
               )}
@@ -865,7 +867,7 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
           tools={
             <>
               <HyperLink
-                href={`/${parseParagraphPanel(second) ? lensPath(parseParagraphPanel(second)!.file) : parseWholePanel(second) ? lensPath(parseWholePanel(second)!) : second}`}
+                href={`/${parseParagraphPanel(second) ? lensPath(parseParagraphPanel(second)!.file) : parseWholePanel(second) ? lensPath(parseWholePanel(second)!) : second === draftWholePath || parseDraftEntry(second) ? "draft/" : second}`}
                 className="hover:text-stone-900"
               >
                 <Icon name="as-a-page" className="mr-1" />as a page
@@ -898,14 +900,14 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
 
 // faces (grenadine): panel 1 holds the session, the views to tend, or the questions to sort
 
-export type Face = "session" | "views" | "questions";
+export type Face = "session" | "views" | "questions" | "draft";
 
 export function faceFrom(search: unknown): Face {
   const f = (search as { face?: unknown } | undefined)?.face;
-  return f === "views" || f === "questions" ? f : "session";
+  return f === "views" || f === "questions" || f === "draft" ? f : "session";
 }
 
-const faceTitle: Record<Face, string> = { session: "Session", views: "Views to tend", questions: "Open questions" };
+const faceTitle: Record<Face, string> = { session: "Session", views: "Views to tend", questions: "Open questions", draft: "The draft" };
 
 /** The three words in the top bar: the face panel 1 holds, and the others. */
 export function FaceSwitch() {
@@ -1092,10 +1094,12 @@ function Session({ item }: RendererProps) {
   const focus = list.data?.focus;
   const draftItem = draft.data && draft.data.status < 400 && draft.data.page.kind === "draft" ? draft.data.page.main : undefined;
   // The views and the questions need no session (grenadine).
-  if (face !== "session") return <Panels focus={focus ?? undefined} draft={draftItem} face={face} />;
-  // A draft is the thing on the table, with a session or without one (tussah).
-  if (!focus && !draftItem) return <Start />;
-  return <Panels focus={focus ?? undefined} draft={draftItem} face={face} />;
+  if (face === "views" || face === "questions") return <Panels focus={focus ?? undefined} draft={draftItem} face={face} />;
+  // A draft up is what you're dealing with: the home is the draft, in panel 1, answered in
+  // panel 2, and the session's lens is one line of it (drugget).
+  if (draftItem) return <Panels focus={focus ?? undefined} draft={draftItem} face="draft" />;
+  if (!focus) return <Start />;
+  return <Panels focus={focus} face="session" />;
 }
 
 register("page:home", { id: "session", label: "the session", component: Session });

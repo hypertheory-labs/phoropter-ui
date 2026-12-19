@@ -78,9 +78,9 @@ work. Read both before other work.
   panel 1, panel 2 beside it, two half-width columns (tiretaine; `?p=` is the router's JSON list, its last shown), the library (`src/app/Library.tsx`, tabaret). Panel 1
   is an outline of the lens by the views that hold its items (`src/lens/views.ts`,
   marocain); every button lives in panel 2. What's weighed, not shaped, is raised in one
-  sheet over an inert ground (organza): the draft, the library (a palette), enhance,
+  sheet over an inert ground (organza): the library (a palette), enhance,
   links followed out of panel 2, its trail in `?r=`. It has faces (grenadine, `?face=`):
-  the session, views to tend, open questions.
+  the session, views to tend, open questions; with a draft up, the home is the draft (drugget).
 - **Keys** (brocade): `src/app/keys.tsx` (leader `space`, `ctrl+space` in a text box,
   which-key; a key acts on the `[data-entry-block]` at the top of the screen by clicking its
   `[data-key-action]` button; the cursor is the browser's focus, so Tab goes on from it, faille) and `src/app/Library.tsx`. A new action gets a

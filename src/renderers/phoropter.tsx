@@ -324,6 +324,37 @@ export function BodyPart({ v }: { v: Extract<Value, { kind: "item" }> }) {
   );
 }
 
+/**
+ * A document as a whole, never its entries (drugget): its facts, its intro in full,
+ * the acts on the whole, and the prompts and notes that come before any entry.
+ */
+export function DocWhole({ item }: { item: Item }) {
+  const body = bodyOf(item);
+  const first = body.findIndex((v) => v.name === "entry");
+  const before = first < 0 ? body : body.slice(0, first);
+  return (
+    <article className="space-y-4">
+      <h1 className="text-xl font-semibold"><Rich item={item} name="title" as="span" /></h1>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        {docFacts.flatMap((name) =>
+          all(item, name).map((v, i) => (
+            <div key={`${name}${i}`} className="contents">
+              <dt className="font-mono text-xs text-stone-400">{name}</dt>
+              <dd>{v.kind === "value" ? <ValueView value={v} /> : <ItemView name={name} item={v.item} />}</dd>
+            </div>
+          ))
+        )}
+      </dl>
+      <div className="flex flex-wrap gap-2" data-page-actions>
+        <NoteAction />
+        <CopyAction label="copy for Claude (the whole draft)" />
+      </div>
+      <Rich item={item} name="intro" className="text-stone-700" />
+      {before.length > 0 && <div className="space-y-3">{before.map((v, i) => <BodyPart key={i} v={v} />)}</div>}
+    </article>
+  );
+}
+
 function PlanPage({ item }: RendererProps) {
   const body = bodyOf(item);
   return (

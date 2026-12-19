@@ -247,13 +247,6 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     { key: "h", label: focus.data ? "home: the session" : "home", run: () => go("") },
     { key: "F", label: "change the focus", when: () => !!focus.data, run: () => openLibrary({ lenses: true }) },
     { key: "r", label: "refresh", insert: true, run: refresh },
-    {
-      key: "d",
-      label: "the draft",
-      when: () => !!document.querySelector('a[title^="The draft"]'),
-      // The draft is weighed, raised over the lens.
-      run: () => router.navigate({ href: `/s/local/?r=${encodeURIComponent(JSON.stringify(["@draft"]))}` }),
-    },
   ];
   const latest = useRef(bindings);
   latest.current = bindings;
