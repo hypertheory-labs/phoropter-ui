@@ -118,15 +118,27 @@ function step(d: 1 | -1) {
   setCursor(all[Math.max(0, Math.min(all.length - 1, next))]);
 }
 
-/** A key's target: the current entry's action, or the page's own when there's no entry. */
 /** What's in a block and not in a block inside it: a stop's own, never a nested stop's. */
 function own<T extends Element>(block: HTMLElement, selector: string): T | undefined {
   return Array.from(block.querySelectorAll<T>(selector)).find((el) => el.closest("[data-entry-block]") === block);
 }
 
+/**
+ * Enhance for a stop with none of its own, where its code is drawn as stops after it (a lens
+ * item's panel, whose anchors are stops, crepon): the first of them, the first place it touches.
+ */
+function zoomAfter(block: HTMLElement): HTMLElement | undefined {
+  const panel = block.closest("[data-zoom-falls-through]");
+  if (!panel) return undefined;
+  const all = Array.from(panel.querySelectorAll<HTMLElement>("[data-entry-block]"));
+  return all.slice(all.indexOf(block) + 1).map((b) => own<HTMLElement>(b, '[data-key-action="zoom"]')).find(Boolean);
+}
+
+/** A key's target: the current entry's own action, or the page's own when there's no entry. */
 function press(action: string): boolean {
   const block = currentBlock();
-  const button = (block && own<HTMLElement>(block, `[data-key-action="${action}"]`)) ??
+  const button = (block && (own<HTMLElement>(block, `[data-key-action="${action}"]`) ??
+    (action === "zoom" ? zoomAfter(block) : undefined))) ??
     document.querySelector<HTMLElement>(`[data-page-actions] [data-key-action="${action}"]`);
   button?.click();
   return !!button;
