@@ -1,10 +1,10 @@
 ---
-at: f126ed0
+at: a081b16
 ---
 
 # The workshop where the record gets made
 
-**View (Jeff and Claude, from the lens "what is the app for", Jeff's morning after sleeping on it, and the plans; written by Claude, read by Jeff, retaken after gardening the two views it contradicted, after matelasse built the session, from the views face nine entries later, at Jeff's "are we standing on solid ground here?", and after organza, by Claude on Jeff's "I totally trust you if you want to retake any views", read by Jeff):**
+**View (Jeff and Claude, from the lens "what is the app for", Jeff's morning after sleeping on it, and the plans; written by Claude, read by Jeff, retaken after gardening the two views it contradicted, after matelasse built the session, from the views face nine entries later, at Jeff's "are we standing on solid ground here?", after organza, by Claude on Jeff's "I totally trust you if you want to retake any views", read by Jeff; and after moire, crepon and tabaret, by Claude at Jeff's ask, not yet read by Jeff):**
 phoropter is the record: read-only, kept beside the code, worth more as it grows.
 Phoropter-ui is the workshop where that record gets made, and it owns what only the
 workshop needs: lenses, and the notes the pair answer each other with. The work is four
@@ -14,7 +14,8 @@ what you're shaping, the ground; everything put in front of you to weigh (the re
 the draft) is raised over it, and you step back to the lens. Everything else is the
 library, surveyed and brought in. A session ends in one of three ways: a plan, when the
 code changes or use answers what was guessed; a view taken or retaken, when the pair's
-understanding does; or nothing, the lens let go. Whatever it ends in is grounded only when
+understanding does; or nothing, the lens let go, and whatever Jeff wants to keep goes to
+his own vault, outside the repository ("if it comes back, it comes back"). Whatever it ends in is grounded only when
 something is manifest in the code, a guide, or the use the record quotes.
 
 Read this when deciding whether something belongs to the app or to phoropter, when the
@@ -29,7 +30,11 @@ sessions begun from the home and ended, four in plans (tussah, grenadine, pique,
 and one let go (a showboat), and two retakes done in conversation, the lenses view's and
 this one's. Then a second day's session, with a fresh instance of Claude, ended in a plan
 (organza) after a scratch build Jeff used, and said so: its lens, "ui refinements", let go
-once the plan landed. Its "doing stuff" and "looking at stuff" became shaping and weighing
+once the plan landed. The same instance went on to moire and crepon, each a scratch build
+Jeff used first, each ending in a plan written from that build, with an as-built whose
+Ground paragraph a later instance could read. The next morning, the first thing Jeff found
+in that work was a key that had lost its target (see the keyboard view). That's a seam
+between two instances' rules, not a gap in the record. Its "doing stuff" and "looking at stuff" became shaping and weighing
 when the old words sorted the draft wrong (Jeff: "the draft itself seems like a 'raised'
 thing to me"). The shape is Jeff's, from using it: the faces came from "I don't have that list
 of snapshots/views sitting in front of me any longer", and pique came from a lens he
@@ -97,6 +102,9 @@ view cites it and keeps only the line.
     counts the use the record quotes.
 - `plans/2026-12-18-fustian.md › Dropping a lens is a note on the whole lens, carried out between sessions`
     The third ending, "nothing, the lens let go", given its move.
+- `snapshots/keyboard.md`
+    How the workshop is driven: bare keys move, the leader acts. Taken when Jeff caught
+    himself saying "but let's make an exception here" once too often.
 - `src/lens/resolve.ts`
     quote: `export function useResolution(site: string, refs: string[]): Map<string, Resolved> {`
     Research through the record: a lens's references found by walking phoropter's lists,

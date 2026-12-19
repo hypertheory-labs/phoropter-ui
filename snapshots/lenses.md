@@ -1,19 +1,21 @@
 ---
-at: ed5970e
+at: a081b16
 ---
 
 # A lens lives for a session, and holds what a draft would weigh
 
-**View (Jeff and Claude, from the plans, a day of sessions begun and ended, and the lens "How a lens ends"; retaken after marocain, tussah, grenadine and pique, at Jeff's ask):**
+**View (Jeff and Claude, from the plans, a day of sessions begun and ended, and the lens "How a lens ends"; retaken after marocain, tussah, grenadine and pique, at Jeff's ask; and after fustian, cretonne, organza and moire, by Claude at Jeff's ask, not yet read by Jeff):**
 a lens is the pair's whiteboard for one session, never testimony, and it belongs to the
 app. It says where the pair is heading and holds the evidence a draft would weigh, each
 item with a why. The app arranges it by the views that hold its items; what no view holds
 is the bucket, the gap a draft is about, and either of the pair can take a thing out
-before "LGTM, create a draft". A lens lives for the session: when a plan lands, what the
-plan didn't take is carried into the next lens, folded into a view, or let go, said in
-chat. What should outlive it goes into a view, a plan or a guide, since `drafts/` isn't in
-git. Nothing in a lens changes behind anyone's back: the other answers with notes beside
-it, and a lens goes only when the pair agrees, never mid-session.
+before "LGTM, create a draft". In the session it's the ground: what you're shaping, with
+everything weighed raised over it. A lens lives for the session: when a plan lands, what
+the plan didn't take is carried into the next lens, folded into a view, or let go, said
+in chat. What should outlive it goes into a view, a plan or a guide, since `drafts/` isn't
+in git, or into Jeff's own vault ("if it comes back, it comes back"). Nothing in a lens changes behind anyone's back: the other answers with notes beside
+it, asks "why?" of an item with none, and asks for the lens to go with a note on the
+whole of it, carried out between sessions, never mid-session.
 
 Read this when a change touches lenses: a new button, a key, an agent's habit, a panel.
 When a session ends and its lens is still there. Or when a lens has turned into a drawer,
@@ -24,8 +26,10 @@ started and ended on 2026-12-18: one by Jeff from the empty home ("AND IT WAS AN
 FEELING"), one from the questions face the day it landed, two seeded from another's
 remainders. Two ended in plans (tussah, pique), their remainders carried or let go in
 chat; a showboat was deleted when "its time has come". The whiteboard and the notes,
-fairly: two rounds each way, and a collision caught. What a day doesn't settle: whether
-the habit holds across sessions with a fresh instance of Claude, who has only the files.
+fairly: two rounds each way, and a collision caught. Then a fresh instance of Claude, with only the files and the guide (cretonne), worked from
+Jeff's lens "ui refinements" and let it go once its plan landed (organza). That's one
+session, by one instance. Nobody has yet handed a lens senior to junior, or started one
+from an Against.
 The compost found its own place: Jeff keeps a junk drawer of his own, outside `drafts/`
 and outside git (`junk-drawer.md`, ignored), to point Claude at.
 
@@ -33,10 +37,10 @@ Evidence wanted: a week of sessions begun at the home and ended in a plan, a ret
 nothing, with no lens outliving its session unasked. And a lens handed over, senior to
 junior ("here's a starter lens"), with a why on every item.
 
-What it's for: knowing what a lens may hold, who writes it, and how it ends. The next
-plan builds on it ("why?" on an item with no note, a lens dropped by a note, clearing the
-focus), and so does the conversation about who signs what Claude writes. It may graduate
-into a guide once it stops changing shape; it changed three times on 2026-12-18.
+What it's for: knowing what a lens may hold, who writes it, and how it ends. Fustian built
+on it, and the conversation about who signs what Claude writes will too. Much of it is
+already taught in the guide (cretonne), which didn't graduate it: it may graduate once it
+stops changing shape. It changed three times on 2026-12-18, and only in its details since.
 
 - `snapshots/what-the-app-is-for.md`
     The larger view this one was retaken under: the app owns what only the workshop needs.
@@ -56,10 +60,27 @@ into a guide once it stops changing shape; it changed three times on 2026-12-18.
 - `plans/2026-12-18-pique.md`
     A whole plan from one session's lens: twelve guesses gathered from the questions face,
     answered, and the lens let go with "no excess".
-- `plans/2026-12-18-tussah.md › A "why?" on items with no note, a lens dropped by a note, and the agent's own signature, in this plan`
-    Against: none of it built. The why on every item and the end between sessions are
-    habits, not yet the app's; notes Claude writes through the app's API are signed as
-    Jeff, the app's author.
+- `plans/2026-12-18-fustian.md › An item with no why says so, and the other member can ask for one`
+    The why on every item, made the app's: "no why" shows, and "ask why" is a note.
+- `plans/2026-12-18-fustian.md › Dropping a lens is a note on the whole lens, carried out between sessions`
+    The end between sessions, made the app's: "Drop this lens." is asked, never done.
+- `plans/2026-12-18-fustian.md › The focus can be set down without picking another`
+    A session can end without the next one being named.
+- `plans/2026-12-18-fustian.md › No lens outlives its session unasked`
+    Against: three lenses sit in `drafts/lenses/` past their sessions, none asked to go:
+    "How routing works" since 2026-12-17, kept on purpose as evidence for a view not yet
+    taken; Jeff's lens of what to tell phoropter, whose job issue #19 did; and a demo
+    session named "delete me". The drop note exists, and nobody wrote one.
+- `plans/2026-12-18-fustian.md › Who signs what Claude writes through the app, in this plan`
+    Against: still declined. Notes Claude writes through the app's API are signed as
+    Jeff, the app's author, so Claude writes its notes to the file directly.
+- `` plans/2026-12-18-cretonne.md › `guides/using-phoropter-ui.md` teaches the app, to a person and to an agent ``
+    The habits written down for any agent, in any repository: what to look for at a
+    session's start, and how a lens ends.
+- `plans/2026-12-18-organza.md › The ground is what you're shaping; what you weigh is raised over it`
+    The lens is the ground; the draft that answers it is raised over it.
+- `` plans/2026-12-18-moire.md › In the sheet, `a` brings in the entry under the cursor, and a view comes with its evidence ``
+    Bringing things in, one entry at a time, landing under the view that holds it.
 - `plans/2026-12-18-matelasse.md › Ending a session from the app`
     "Absence is *really* doing something behind your back": a lens's end is said, never done.
 - `plans/2026-12-13-chiffon.md › "+ lens" on every entry and every whole plan, on the local site`

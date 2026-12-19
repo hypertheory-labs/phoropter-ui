@@ -1,15 +1,17 @@
 ---
-at: f126ed0
+at: a081b16
 ---
 
 # Seeing where code stands
 
-**View (Jeff and Claude, from the plans, the lens "where does code fit" and the conversation that shaped them; retaken after Jeff read it, after sendal, after a day of panels, matelasse to fustian, and after organza, by Claude on Jeff's "I totally trust you if you want to retake any views", read by Jeff):**
+**View (Jeff and Claude, from the plans, the lens "where does code fit" and the conversation that shaped them; retaken after Jeff read it, after sendal, after a day of panels, matelasse to fustian, after organza, by Claude on Jeff's "I totally trust you if you want to retake any views", read by Jeff; and after crepon and tabaret, by Claude at Jeff's ask, beside the new keyboard view, not yet read by Jeff):**
 code and the decisions on it are reached from each other, never through a file tree:
 decisions first, by name when you know where you're going. From a decision, a lens or a
 view, you reach its code as it is now: a lens's item to its right, and anything past it
 weighed in a sheet over the session, a step at a time, or looked at with shift held,
-without moving at all. From code, by selecting lines, you reach every
+without moving at all. The keyboard gets to the code the way the eye does: in a lens
+item's panel each anchor is a stop of its own, and so is each line of code a view's
+evidence reaches, and `enter` there is enhance. From code, by selecting lines, you reach every
 decision standing on them, with its reason and when its work began and landed. A file
 you can name is a `#` away, with no folders to browse, and can be a lens's item. Everything phoropter says is shared ground, read by both of the pair.
 The file itself is the app's own reading of git, weighed in the same sheet as everything
@@ -32,7 +34,9 @@ and the held look shows a cited decision, code and all, over whatever you're ans
 Jeff on `enter`: "I *think* that's good but something feels a little off ... leave it as
 is." Organza then put enhance in the one sheet everything weighed shares, over the same
 dimmed ground, and made `esc` step back everywhere; whether that was what felt off, nobody
-has said. What it doesn't settle: it has been used on one young repository, by one person, for
+has said. Crepon, built the same evening by another instance of Claude from a scratch
+Jeff used ("that feels amazing!"), took the last mouse-only step out: the code under an
+entry. What it doesn't settle: it has been used on one young repository, by one person, for
 two days; it shows code only as well as the anchors pin it, and
 selecting lines showed how badly that can go (see Against); and another project's site
 gets only a link to its forge.
@@ -95,6 +99,14 @@ not. haha").
     Digging in, by keys: `enter` goes in, to the right or, on code, into the overlay;
     `backspace` comes back, and since organza `esc` steps back out of whatever's weighed.
     Something in it "feels a little off" to Jeff, not yet named.
+- `` plans/2026-12-18-crepon.md › In a lens item's panel, each anchor is a stop, and `enter` enhances its code ``
+    The keyboard reaches the code under an entry: "I can't j/k keyboard to it the way it
+    is" (Jeff), and then it could.
+- `` plans/2026-12-18-crepon.md › A view's "reaches" lines are stops, and code they reach has enhance, at HEAD ``
+    From a view's evidence to the code it reaches now, a key away.
+- `snapshots/keyboard.md`
+    How the keys are meant to work, and where they don't yet: Tab and the `j`/`k` cursor
+    are two cursors, and `enter`'s meaning moves with the place.
 - `plans/2026-12-18-organza.md › A link followed out of the lens's item is weighed, with a trail in the sheet`
     Digging in past the lens's item is no longer more panels to the right: a sheet, its
     trail in the address.

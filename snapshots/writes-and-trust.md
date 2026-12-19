@@ -1,10 +1,10 @@
 ---
-at: bd03549
+at: a081b16
 ---
 
 # The app writes only its own material, and reads git without changing it
 
-**View (Claude, from the plans and the code; retaken after the read endpoints and the guards test, under the view of what the app is for, after matelasse, and after a day of panels to fustian; not yet read by Jeff):**
+**View (Claude, from the plans and the code; retaken after the read endpoints and the guards test, under the view of what the app is for, after matelasse, after a day of panels to fustian, and after lisse to tabaret; not yet read by Jeff):**
 in the repository, the app writes only into `drafts/`, notes, lenses and the focus link,
 and never a draft, a plan or git; outside it, only its own settings file. It deletes no
 lens: a lens is asked to go with a note, and goes by hand, between sessions. Past
@@ -31,7 +31,11 @@ a lens is only checked to be a file in the repository, outside `drafts/` and `.g
 the guards test tries both. A day of panels added no endpoint: asking why, asking to drop
 a lens and bringing a thing into the session from a look all go through the notes and
 lens writes already guarded, and the lens list reads the notes beside each lens only by
-the lens's own name. What it doesn't settle: who a write says wrote it (see Against).
+the lens's own name. Lisse took a write away (a landed plan's notes), and the plans since
+added none: "fallback's good" writes the agreement's `**Skipped.**` through the draft's
+note write (organza); a view's evidence opens its code at HEAD through the same guarded
+read (crepon); `enter` on a lens sets the focus through the same focus write (tabaret).
+What it doesn't settle: who a write says wrote it (see Against).
 
 Evidence wanted: a plan that needs a write this view forbids, which would be the moment
 to retake it, not to make an exception. Or a read that wants more than an exact path.
@@ -73,6 +77,8 @@ software-center's sign-in guide is.
 - `plans/2026-12-18-lisse.md › "+ matters now" goes, and the app stops writing a landed plan's notes`
     The notes it writes now are the draft's and a lens's; a landed plan takes none, as
     phoropter reads none (barathea).
+- `plans/2026-12-18-organza.md › "fallback's good" replaces "skip", and the outline shows the question was attended to`
+    A new button, the same write: the agreement's word, through the draft's notes.
 - `plans/2026-12-13-chiffon.md › Lens writes follow the notes' rules`
 - `server/lensesApi.ts`
     quote: `const lensFile = /^drafts\/lenses\/[^/]+\.md$/;`
