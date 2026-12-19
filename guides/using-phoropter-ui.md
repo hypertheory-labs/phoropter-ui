@@ -50,8 +50,24 @@ it to the other member and you're looking at the same thing.
 
 ## Keys
 
+The keys have four modes, and the mode line at the bottom left always says which, where,
+and what the work is (sarcenet):
+
+- **Normal**: the panels or a page. Keys move, and act on the cursor.
+- **Insert**: a text box. `esc` leaves it and keeps what's typed.
+- **Weighing**: something raised over an inert ground: the sheet, the library, enhance.
+  `esc` steps back out.
+- **Looking**: shift held. Letting go is the way out.
+
+The **work** is what the keys are for: in a session (the focus), tending views, sorting
+questions, or exploring when none. The work decides which acts there are (`a` brings in
+only in a session), never what a key means. Clicking the mode line lists what the current
+mode's keys do where you are, and what the work adds. A key marked in amber is one that's
+odd now: another key does the same act, or it means something else by the work. Those are
+what "one key per act" will change.
+
 `space` is the leader (`ctrl+space` in a text box); after a pause, which-key lists what
-follows, and the keys that need no leader. Without a leader, outside a text box:
+follows, and below them the keys the current mode takes with no leader. Without a leader, outside a text box:
 
 - `j`/`k` move between entries in the current panel; `h`/`l` move between panels. In a lens
   item's panel each anchor is a stop too, and in a view each line of code an entry reaches,

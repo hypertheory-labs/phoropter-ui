@@ -8,6 +8,7 @@ import { useLocation, useRouter } from "@tanstack/react-router";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { post } from "../renderers/lenses.tsx";
 import { Library, type LibraryStart } from "./Library.tsx";
+import { KeyList, modeKeys, ModeLine, readMode } from "./modes.tsx";
 import { useRefresh } from "./api.ts";
 
 /** Jeff's preference: after a short pause, as nvim's which-key (brocade). */
@@ -21,6 +22,8 @@ export interface Binding {
   /** Whether it applies right now; absent means always. */
   when?: () => boolean;
   run: () => void;
+  /** Why this one's odd: another key does the same, or it means something else by the work (sarcenet). */
+  odd?: string;
 }
 
 /** A text box that can take a reference: the note or lens being written. */
@@ -49,21 +52,7 @@ export interface Panels {
   close(): boolean;
 }
 
-/**
- * The keys that need no leader, in one table: what the which-key popup lists, and what a
- * later settings file would rebind. Outside a text box only.
- */
-export const motions: { key: string; label: string }[] = [
-  { key: "j / k", label: "next / previous entry, in the current panel" },
-  { key: "ctrl+d / ctrl+u", label: "half a screen down / up, in the current panel" },
-  { key: "h / l", label: "the panel to the left / right" },
-  { key: "enter", label: "go in: open it to the right, or its code in the overlay" },
-  { key: "backspace", label: "close this panel" },
-  { key: "esc", label: "step back out of what you're weighing" },
-  { key: "a", label: "while weighing: bring it, or the entry under the cursor, into the session" },
-  { key: "hold shift", label: "look at what the link names; shift+a brings it in" },
-  { key: "space", label: "the leader: the keys below" },
-];
+/** The keys with no leader, by mode and place, are `modeKeys` in modes.tsx (sarcenet). */
 
 const KeysContext = createContext<Keys | undefined>(undefined);
 
@@ -229,6 +218,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     {
       key: "l",
       label: "add the current entry to a lens",
+      odd: "a, in the sheet and the library",
       when: () => !!document.querySelector('[data-key-action="lens"]'),
       run: () => press("lens"),
     },
@@ -251,18 +241,20 @@ export function KeysProvider({ children }: { children: ReactNode }) {
       run: () => press("copy"),
     },
     { key: "c", label: "cancel the open editor", insert: true, when: () => !!editor, run: () => editor?.cancel() },
-    { key: "h", label: "home", run: () => go("") },
+    { key: "h", label: "home", odd: "s and f do the same", run: () => go("") },
     // Panel 1's faces (grenadine). In a session, v and q gather instead: the library opens on
     // views or questions, to bring into this session; the top bar's words still turn the face.
-    { key: "s", label: "the session", run: () => go("") },
+    { key: "s", label: "the session", odd: "h and f do the same", run: () => go("") },
     {
       key: "v",
       label: focus.data ? "views, to bring into the session" : "views to tend",
+      odd: "exploring, it turns the face instead",
       run: () => (focus.data ? openLibrary({ prefix: "@ " }) : go("?face=views")),
     },
     {
       key: "q",
       label: focus.data ? "open questions, to bring into the session" : "open questions",
+      odd: "exploring, it turns the face instead",
       run: () => (focus.data ? openLibrary({ prefix: "? " }) : go("?face=questions")),
     },
     { key: "F", label: "change the focus", when: () => !!focus.data, run: () => openLibrary({ lenses: true }) },
@@ -277,6 +269,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     {
       key: "f",
       label: "the focus lens, as the session",
+      odd: "h and s do the same",
       when: () => !!focus.data,
       run: () => go(""),
     },
@@ -399,7 +392,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     <KeysContext.Provider value={{ libraryOpen, setLibraryOpen, editor, setEditor, openLens, setOpenLens, setPanels }}>
       {children}
       {pending && showWhichKey && (
-        <div className="fixed bottom-4 right-4 z-50 w-72 rounded-lg border border-stone-300 bg-white p-3 shadow-xl">
+        <div className="fixed bottom-4 right-4 z-50 w-96 rounded-lg border border-stone-300 bg-white p-3 shadow-xl">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-500">
             {pending.insert ? "ctrl+space" : "space"} …
           </p>
@@ -407,19 +400,24 @@ export function KeysProvider({ children }: { children: ReactNode }) {
             {offered.map((b) => (
               <li key={b.key} className="flex gap-3">
                 <kbd className="w-5 rounded bg-stone-200 text-center font-mono text-xs leading-5">{b.key}</kbd>
-                <span>{b.label}</span>
+                <span>
+                  {b.label}
+                  {b.odd && <span className="text-xs italic text-amber-700"> · {b.odd}</span>}
+                </span>
               </li>
             ))}
           </ul>
           {pending.insert ? <p className="mt-2 text-xs text-stone-400">esc closes</p> : (
-            <ul className="mt-2 space-y-0.5 border-t border-stone-200 pt-2 text-xs text-stone-400">
-              {motions.map((m) => <li key={m.key}><kbd className="font-mono">{m.key}</kbd> {m.label}</li>)}
-              <li>esc closes</li>
-            </ul>
+            <div className="mt-2 border-t border-stone-200 pt-2">
+              <p className="mb-1 text-xs text-stone-400">{readMode(libraryOpen).mode}, with no leader:</p>
+              <KeyList keys={modeKeys[readMode(libraryOpen).place]} />
+              <p className="mt-1 text-xs text-stone-400">esc closes</p>
+            </div>
           )}
         </div>
       )}
       {libraryOpen && <Library site={site} start={libraryStart} onClose={() => setLibraryOpen(false)} />}
+      <ModeLine libraryOpen={libraryOpen} focus={focus.data} />
     </KeysContext.Provider>
   );
 }
