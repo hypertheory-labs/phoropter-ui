@@ -4,7 +4,7 @@ at: a081b16
 
 # The workshop where the record gets made
 
-**View (Jeff and Claude, from the lens "what is the app for", Jeff's morning after sleeping on it, and the plans; written by Claude, read by Jeff, retaken after gardening the two views it contradicted, after matelasse built the session, from the views face nine entries later, at Jeff's "are we standing on solid ground here?", after organza, by Claude on Jeff's "I totally trust you if you want to retake any views", read by Jeff; and after moire, crepon and tabaret, by Claude at Jeff's ask, not yet read by Jeff):**
+**View (Jeff and Claude, from the lens "what is the app for", Jeff's morning after sleeping on it, and the plans; written by Claude, read by Jeff, retaken after gardening the two views it contradicted, after matelasse built the session, from the views face nine entries later, at Jeff's "are we standing on solid ground here?", after organza, by Claude on Jeff's "I totally trust you if you want to retake any views", read by Jeff; and after moire, crepon and tabaret, by Claude at Jeff's ask, not yet read by Jeff; and with Jeff's dream for it, quoted at his yes):**
 phoropter is the record: read-only, kept beside the code, worth more as it grows.
 Phoropter-ui is the workshop where that record gets made, and it owns what only the
 workshop needs: lenses, and the notes the pair answer each other with. The work is four
@@ -46,6 +46,22 @@ question, and contradictions are usually good news - they show you where you've 
 from the view, and that might mean the view needs to change just as much - and maybe
 more - than the code". Its first test was the next hour: the two views below that
 contradicted this one were retaken, in conversation, with no plan.
+
+Where it may be heading, bigger than the claim above (Jeff, 2026-12-19, in the keys and
+modes session): "My 'dream' is that this tool becomes almost the primary 'IDE-like' tool
+for a developer. ... developers relating with you directly through the raw source code is
+a counter productive habit we have to break. It needs to be available, close at hand, but
+so much of it is just aesthetics ... if I'm in some code and I say to you 'Do this thing'
+what options to you have? There is no consent there ... the idea that we are in shared
+understanding before work is done seems really important functionally and frankly
+ethically. (My theory: a lot of what is called 'AI Slop' is just the result of forcing AI
+to work in one's shitty code without making the effort to get shared understanding)."
+Claude, from its side: in raw code its choices are guessing or asking a question of taste,
+and either way it continues what the code already does, chosen or not; here a question
+points at a decision or a view, and the answer joins the record. If the dream holds, the
+workshop is where a developer works, not only where the record gets made, and the keys
+are part of it: the shared ground has to be where the hands go, or habit goes back to the
+source.
 
 Evidence wanted: sessions across days, with a fresh instance of Claude, each saying at its
 end which of the three ways it ended; one that wants a fourth moves this view. A first
