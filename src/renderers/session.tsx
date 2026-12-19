@@ -41,6 +41,7 @@ import { CopyAction } from "./copy.tsx";
 import { bodyOf, BodyPart } from "./phoropter.tsx";
 import { ItemView } from "./registry.tsx";
 import { SafeHtml } from "../app/SafeHtml.tsx";
+import { Icon } from "../app/Icon.tsx";
 
 const button = "rounded border border-stone-300 bg-white px-2 py-0.5 text-xs text-stone-600 hover:bg-stone-100";
 const primary = "rounded bg-stone-800 px-2 py-0.5 text-xs text-white hover:bg-stone-700 disabled:opacity-50";
@@ -446,7 +447,7 @@ function BringKey({ site, path, focus }: { site: string; path: string; focus: st
   if (!b.said) return null;
   return (
     <p className="fixed bottom-3 left-1/2 z-[60] -translate-x-1/2 rounded bg-white/95 px-3 py-1 font-mono text-xs text-emerald-700 shadow">
-      {b.said}
+      <Icon name="bring-in" className="mr-1" />{b.said}
     </p>
   );
 }
@@ -786,7 +787,7 @@ function Panel({ index, title, collapsed, current, onFocus, onSpine, onClose, ch
         <span className="truncate">{title}</span>
         <span className="ml-auto flex shrink-0 gap-2">
           {tools}
-          {onClose && <button type="button" className="hover:text-stone-900" onClick={onClose} title="Close this panel and those past it">×</button>}
+          {onClose && <button type="button" className="hover:text-stone-900" onClick={onClose} title="Close this panel and those past it"><Icon name="close" /></button>}
         </span>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-4" data-panel-scroll>{children}</div>
@@ -911,7 +912,7 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
                 href={`/${parseParagraphPanel(path) ? lensPath(parseParagraphPanel(path)!.file) : parseWholePanel(path) ? lensPath(parseWholePanel(path)!) : path}`}
                 className="hover:text-stone-900"
               >
-                as a page
+                <Icon name="as-a-page" className="mr-1" />as a page
               </HyperLink>
             </>
           }
@@ -1192,7 +1193,7 @@ export function SiteLinks({ site }: { site: string }) {
       {guide && (
         <Link to="/s/$site/$" params={{ site, _splat: resolvePath("", guide.href) }} className={link}>guide</Link>
       )}
-      {repository && <a href={repository.href} target="_blank" rel="noreferrer" className={link}>repository ↗</a>}
+      {repository && <a href={repository.href} target="_blank" rel="noreferrer" className={link}>repository <Icon name="external" /></a>}
     </span>
   );
 }
@@ -1222,7 +1223,7 @@ export function NewLensButton() {
   });
   return (
     <span className="relative pb-1">
-      <button type="button" className={button} onClick={() => setOpen(!open)}>+ new lens</button>
+      <button type="button" className={button} onClick={() => setOpen(!open)}><Icon name="new-lens" className="mr-1" />new lens</button>
       {open && (
         <form
           className="absolute right-0 z-40 mt-1 w-96 space-y-2 rounded border border-stone-300 bg-white p-3 shadow-xl"

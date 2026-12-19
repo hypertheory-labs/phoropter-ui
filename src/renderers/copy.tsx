@@ -7,6 +7,7 @@ import { usePageContext } from "../app/links.tsx";
 import { type Item, text } from "../microdata/microdata.ts";
 import { GenericItem } from "./generic.tsx";
 import type { RendererProps } from "./registry.tsx";
+import { Icon } from "../app/Icon.tsx";
 
 const button = "rounded border border-stone-300 bg-white px-2 py-0.5 text-xs text-stone-600 hover:bg-stone-100";
 
@@ -54,7 +55,7 @@ export function CopyAction({ entry, fixed, label = "copy for Claude" }: { entry?
         data-key-action="copy"
         title="A reference Claude can resolve, with no host or port"
       >
-        {label}
+        <Icon name="copy" className="mr-1" />{label}
       </button>
       {shown && (
         shown.copied

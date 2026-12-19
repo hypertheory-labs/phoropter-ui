@@ -12,6 +12,7 @@ import { HyperLink, sitePath, usePageContext } from "./links.tsx";
 import { SafeHtml } from "./SafeHtml.tsx";
 import { useKeys } from "./keys.tsx";
 import { useLensList } from "../renderers/lenses.tsx";
+import { Icon } from "./Icon.tsx";
 
 export interface ZoomTarget {
   file: string;
@@ -61,7 +62,7 @@ export function EnhanceButton({ target }: { target: ZoomTarget }) {
   if (ctx.local) {
     return (
       <button type="button" className={button} onClick={() => open(target)} data-key-action="zoom" title="The code in its file (z)">
-        enhance
+        <Icon name="enhance" className="mr-1" />enhance
       </button>
     );
   }
@@ -69,7 +70,7 @@ export function EnhanceButton({ target }: { target: ZoomTarget }) {
   const lines = target.start ? `#L${target.start}${target.end && target.end !== target.start ? `-L${target.end}` : ""}` : "";
   return (
     <a href={`${ctx.repository}/blob/${target.commit}/${target.file}${lines}`} target="_blank" rel="noreferrer" className={button}>
-      enhance ↗
+      <Icon name="enhance" className="mr-1" />enhance <Icon name="external" />
     </a>
   );
 }
@@ -344,7 +345,7 @@ function Card({ s, pinned, active, onActive, touched }: {
           <button type="button" className="text-sky-300 hover:underline" onClick={() => setOpen(!open)}>{open ? "hide why" : "why"}</button>
         )}
         <HyperLink href={all(s.item, "url")[0]?.kind === "value" ? (all(s.item, "url")[0] as { value: string }).value : ""} className="hover:text-white">
-          its plan ↗
+          its plan <Icon name="external" />
         </HyperLink>
         <button
           type="button"
@@ -677,7 +678,7 @@ function Cart({ onLeave }: { onLeave: () => void }) {
           <li key={n} className="flex items-baseline gap-2">
             <span className="text-stone-500">{i.kind === "entry" ? "entry" : "code"}</span>
             <code className="flex-1 truncate">{i.kind === "entry" ? i.reference : codeLine(i)}</code>
-            <button type="button" className="text-stone-500 hover:text-white" onClick={() => setCart(items_.filter((_, m) => m !== n))}>×</button>
+            <button type="button" className="text-stone-500 hover:text-white" onClick={() => setCart(items_.filter((_, m) => m !== n))}><Icon name="close" /></button>
           </li>
         ))}
       </ul>
@@ -722,7 +723,7 @@ function Cart({ onLeave }: { onLeave: () => void }) {
           </span>
         )}
         <button type="button" className="rounded bg-stone-700 px-2 py-0.5 text-stone-100 hover:bg-stone-600" onClick={copy}>
-          copy for Claude
+          <Icon name="copy" className="mr-1" />copy for Claude
         </button>
         <button type="button" className="text-stone-400 hover:text-white" onClick={() => setCart([])}>empty</button>
         <button type="button" className="text-stone-400 hover:text-white" onClick={onLeave}>leave</button>
@@ -755,12 +756,12 @@ export function Zoom() {
     // The same sheet as every weighing, over the same ground: wide, for code, and dark inside.
     <div className="fixed inset-0 z-50 flex flex-col bg-stone-900/45 p-6 pt-12 backdrop-blur-[2px] backdrop-grayscale-[70%]" data-zoom>
       <div className="mx-auto flex min-h-0 w-[min(110rem,100%)] flex-1 flex-col overflow-hidden rounded-lg border border-sky-300 bg-stone-900 text-stone-100 shadow-2xl">
-        <header className="flex flex-wrap items-baseline gap-2 border-b border-sky-200 bg-sky-50 px-4 py-1.5 text-xs text-sky-900">
+        <header className="flex flex-wrap items-baseline gap-2 border-b border-sky-800 bg-sky-950 px-4 py-1.5 text-xs text-sky-100">
           <span className="font-semibold">weighing</span>
           <code>{t.file}</code>
-          <code className="text-sky-800/70">@{t.commit.slice(0, 7)}</code>
-          <span className="text-sky-800/70">the app's reading of git, nobody's claim</span>
-          <button type="button" className="ml-auto text-sky-800/80 hover:text-sky-950" onClick={leave}>esc back</button>
+          <code className="text-sky-200/70">@{t.commit.slice(0, 7)}</code>
+          <span className="text-sky-200/70">the app's reading of git, nobody's claim</span>
+          <button type="button" className="ml-auto text-sky-200/80 hover:text-sky-50" onClick={leave}>esc back</button>
         </header>
         <Inside key={t.file} t={t} />
         <footer className="border-t border-stone-700 px-4 py-2">

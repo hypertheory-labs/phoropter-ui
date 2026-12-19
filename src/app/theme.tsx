@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { type Settings, useSaveSettings, useSettings } from "./api.ts";
+import { Icon } from "./Icon.tsx";
 
 type Theme = NonNullable<Settings["theme"]>;
 const order: Theme[] = ["system", "light", "dark"];
@@ -35,7 +36,8 @@ export function ThemeToggle() {
       title={`Theme: ${theme}. Click for ${next}.`}
       className="mb-1 rounded px-2 py-0.5 text-xs text-stone-500 hover:bg-stone-200"
     >
-      {theme === "dark" ? "☾ dark" : theme === "light" ? "☀ light" : "◐ system"}
+      <Icon name={theme === "dark" ? "theme-dark" : theme === "light" ? "theme-light" : "theme-system"} className="mr-1" />
+      {theme}
     </button>
   );
 }

@@ -93,6 +93,11 @@ work. Read both before other work.
   app's reading of git, nobody's claim. Its cart lives in memory until it's a lens.
 - **Prose goes through `SafeHtml`**, an allowlist, never `innerHTML`: a public site's
   markup would otherwise run beside the endpoints that write `drafts/`.
+- **Icons** (lockram): `<Icon name>` (`src/app/Icon.tsx`) draws `src/icons/<name>.svg` as a
+  CSS mask, in the text's colour; a file is named for what it means, and a name with no
+  file draws a loud magenta square on purpose. Beside words, never in their place. The
+  set's licence (NoviAir, CC BY 4.0) is `src/icons/LICENSE.md`. Enhance flips the scales
+  back inside itself, so it follows the theme.
 - **Fixtures** in `testdata/` are served pages saved with curl (software-center from
   :4173, phoropter from :4174, a draft from this repository). Save fresh ones when the
   profile changes.

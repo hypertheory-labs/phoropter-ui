@@ -16,6 +16,11 @@ import { pageQuery } from "./api.ts";
 import { useKeys } from "./keys.tsx";
 import { withZoom } from "./zoom.tsx";
 import { Backdrop, faceFrom, raisedFrom, stackFrom, stackHref } from "../renderers/session.tsx";
+import { Icon } from "./Icon.tsx";
+
+// Each row's kind as an icon, beside its words (lockram).
+const rowIcon = (r: { kind: string; path: string }) =>
+  r.kind === "face" ? (r.path === "?face=views" ? "views-to-tend" : "question") : r.kind === "guess" ? "question" : r.kind;
 
 interface Row {
   kind: "plan" | "entry" | "guess" | "lens" | "view" | "file" | "code" | "face";
@@ -476,17 +481,27 @@ export function Library({ site, onClose, start }: { site: string; onClose: () =>
               setAt(i);
             }}
             onDoubleClick={() => act("open")}
-            className={`cursor-default px-3 py-1 ${(r.kind === "entry" && !filter) || r.view ? "pl-8" : ""} ${
-              i === at ? (mode === "list" ? "bg-amber-100" : "bg-stone-100") : ""
+            className={`flex cursor-default items-center gap-2.5 border-l-[3px] py-1.5 pr-3 ${(r.kind === "entry" && !filter) || r.view ? "pl-8" : "pl-2"} ${
+              i === at ? (mode === "list" ? "border-sky-500 bg-sky-50" : "border-stone-400 bg-stone-100") : "border-transparent"
             }`}
           >
-            <div className={`truncate ${r.kind === "code" ? "font-mono text-xs" : ""}`}>
+            {/* the fold's caret in a gutter of its own, so every row's icon lines up (lockram) */}
+            <span className="w-3 shrink-0 text-stone-400">
               {((r.kind === "plan" && !filter && !r.view) || (r.kind === "view" && r.children?.length && (!filter.trim() || isViews))) && (
-                <span className="mr-1 text-stone-400">{open.has(r.path) ? "▾" : "▸"}</span>
+                <Icon name={open.has(r.path) ? "fold" : "unfold"} size="0.9em" />
               )}
-              {r.label}
+            </span>
+            <Icon
+              name={rowIcon(r)}
+              size="1.6em"
+              className={i === at && mode === "list" ? "text-sky-600" : "text-stone-400"}
+            />
+            <div className="min-w-0 flex-1">
+              <div className={`truncate ${r.kind === "code" ? "font-mono text-xs" : ""} ${i === at ? "text-stone-900" : "text-stone-800"}`}>
+                {r.label}
+              </div>
+              {r.sub && <div className="truncate text-xs text-stone-500">{r.sub}</div>}
             </div>
-            {r.sub && <div className="truncate text-xs text-stone-500">{r.sub}</div>}
           </li>
         ))}
         {isCode && !local && (

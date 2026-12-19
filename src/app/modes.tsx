@@ -195,7 +195,7 @@ export function ModeLine({ libraryOpen, focus }: { libraryOpen: boolean; focus: 
         className="flex items-center gap-2 rounded-full border border-stone-300 bg-white/95 py-0.5 pl-0.5 pr-3 text-xs shadow"
         title="What this mode's keys do, and what the work adds"
       >
-        <span className={`rounded-full px-2 py-0.5 font-semibold uppercase tracking-wide ${tone[mode]}`}>{mode}</span>
+        <span className={`rounded-full px-2 py-0.5 font-semibold uppercase tracking-wide ${tone[mode]}`}><span className="mr-1.5 inline-block rounded border border-current px-1 leading-tight">{mode[0]}</span>{mode}</span>
         <span className="text-stone-500">{place}</span>
         <span className="text-stone-300">·</span>
         <span className={work === "exploring" ? "italic text-stone-500" : "font-semibold text-stone-800"} data-work={work}>

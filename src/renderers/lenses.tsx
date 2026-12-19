@@ -24,6 +24,7 @@ import { CopyAction } from "./copy.tsx";
 import { insertAt, useEditor, useKeys } from "../app/keys.tsx";
 import { NoteEditor } from "./annotating.tsx";
 import { EntryCode } from "./tour.tsx";
+import { Icon } from "../app/Icon.tsx";
 
 /** Whether a lens shows its items' code (bengaline): on, with a switch to read it as a list. */
 const CodeShown = createContext(false);
@@ -187,7 +188,7 @@ function PlacedNotes({ notes }: { notes: LensNote[] }) {
                 <span className="font-medium">{n.author}</span>
                 {asksToDrop(n.comment) && <span className="rounded bg-rose-100 px-1 text-rose-800">asks to drop</span>}
                 <span className="ml-auto flex gap-1">
-                  <button type="button" className={button} onClick={() => setEditing(i)}>edit</button>
+                  <button type="button" className={button} onClick={() => setEditing(i)}><Icon name="edit" className="mr-1" />edit</button>
                   <button type="button" className={button} onClick={() => answering.write({ action: "delete", note })}>
                     remove
                   </button>
@@ -216,7 +217,7 @@ function PlaceActions({ place, noteLabel, onNote, className }: {
   const asked = answering.notesAt(place).some((n) => asksToDrop(n.comment));
   return (
     <span className={`flex items-baseline gap-1 ${className ?? ""}`}>
-      <button type="button" className={button} onClick={onNote} data-key-action="note">{noteLabel}</button>
+      <button type="button" className={button} onClick={onNote} data-key-action="note"><Icon name="note" className="mr-1" />{noteLabel}</button>
       <button
         type="button"
         className={button}
@@ -225,7 +226,7 @@ function PlaceActions({ place, noteLabel, onNote, className }: {
         onClick={() => answering.write({ action: "lens-note", place, text: dropAsk }).catch((e) => setError(e.message))}
         data-key-action="drop"
       >
-        drop
+        <Icon name="drop" className="mr-1" />drop
       </button>
       {error && <span className="text-xs text-rose-700">{error}</span>}
     </span>
@@ -719,7 +720,7 @@ function ParagraphRow({ to, block }: { to: string; block: string }) {
         className="absolute right-1 top-0.5 rounded px-1 text-xs text-stone-400 opacity-0 group-hover:opacity-100 [.key-cursor>&]:opacity-100"
         title="Open it to the right, to answer it"
       >
-        ›
+        <Icon name="open-right" />
       </button>
     </div>
   );
@@ -789,7 +790,7 @@ export function LensOutline({ file }: { file: string }) {
           <span className="flex items-baseline gap-2">
             <span className="text-xl font-semibold"><SafeHtml element={mdInline(lens.title)} as="span" /></span>
             {waiting && <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-900">notes waiting</span>}
-            <span className="ml-auto text-xs text-stone-400 opacity-0 group-hover:opacity-100 [.key-cursor_&]:opacity-100">›</span>
+            <span className="ml-auto text-xs text-stone-400 opacity-0 group-hover:opacity-100 [.key-cursor_&]:opacity-100"><Icon name="open-right" /></span>
           </span>
           <span className="block text-xs opacity-60">
             <code className="font-mono">{file.replace(/^drafts\/lenses\//, "")}</code>
@@ -960,8 +961,8 @@ export function WholePanel({ file }: { file: string }) {
         : (
           <>
             <div className="flex flex-wrap items-baseline gap-2 text-sm" data-page-actions>
-              <button type="button" className={button} onClick={() => setEditing(true)}>edit</button>
-              {answering && <button type="button" className={button} onClick={() => answering.setAdding(true)}>add a note</button>}
+              <button type="button" className={button} onClick={() => setEditing(true)}><Icon name="edit" className="mr-1" />edit</button>
+              {answering && <button type="button" className={button} onClick={() => answering.setAdding(true)}><Icon name="note" className="mr-1" />add a note</button>}
               <LensEnds file={file} answering={answering} />
             </div>
             <AnsweringContext.Provider value={answering}>
@@ -1125,9 +1126,9 @@ export function LensView({ file, compact, footer }: { file: string; compact?: bo
         <code className="font-mono">{file}</code>
         {lens.repository && <span>repository <code>{lens.repository}</code></span>}
         <span>{lens.items.length} items</span>
-        {!editing && <button type="button" className={button} onClick={() => setEditing(true)}>edit</button>}
+        {!editing && <button type="button" className={button} onClick={() => setEditing(true)}><Icon name="edit" className="mr-1" />edit</button>}
         {answering && !editing && (
-          <button type="button" className={button} onClick={() => answering.setAdding(true)}>add a note</button>
+          <button type="button" className={button} onClick={() => answering.setAdding(true)}><Icon name="note" className="mr-1" />add a note</button>
         )}
         {!editing && (
           <button type="button" className={button} onClick={() => setByView(!byView)} title="How the items are arranged">
@@ -1216,7 +1217,7 @@ function LensEnds({ file, answering }: { file: string; answering: Answering | un
   };
   return (
     <span className="flex items-baseline gap-2">
-      {isFocus && <button type="button" className={button} onClick={() => setDown().catch((e) => setError(e.message))}>set the focus down</button>}
+      {isFocus && <button type="button" className={button} onClick={() => setDown().catch((e) => setError(e.message))}><Icon name="set-focus-down" className="mr-1" />set the focus down</button>}
       {asked
         ? <span className="rounded bg-rose-100 px-1.5 text-xs text-rose-800">{asked === list.data?.me ? "asked to drop" : `${asked} asks to drop`}</span>
         : answering && (
@@ -1233,7 +1234,7 @@ function LensEnds({ file, answering }: { file: string; answering: Answering | un
               }
             }}
           >
-            drop this lens
+            <Icon name="drop" className="mr-1" />drop this lens
           </button>
         )}
       {error && <span className="text-xs text-rose-700">{error}</span>}
@@ -1389,7 +1390,7 @@ export function LensAction({ entry }: { entry?: Item }) {
         data-key-action="lens"
         title={entry ? "Add this entry to a lens" : "Add the whole plan to a lens"}
       >
-        + lens{entry ? "" : " (whole plan)"}
+        <Icon name="add-to-lens" className="mr-1" />lens{entry ? "" : " (whole plan)"}
       </button>
       {done && <span className="ml-2 text-xs text-emerald-700">{done}</span>}
       {open && (
@@ -1450,7 +1451,7 @@ export function NewLens({ firstCommit }: { firstCommit?: string }) {
     },
   });
   if (!ctx.local) return null;
-  if (!open) return <button type="button" className={button} onClick={() => setOpen(true)}>+ new lens</button>;
+  if (!open) return <button type="button" className={button} onClick={() => setOpen(true)}><Icon name="new-lens" className="mr-1" />new lens</button>;
   const cancel = () => {
     if ((!name.trim() && !intro.trim()) || confirm("Throw away this lens?")) setOpen(false);
   };

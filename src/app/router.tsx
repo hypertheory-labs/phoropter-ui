@@ -17,6 +17,7 @@ import { ThemeToggle } from "./theme.tsx";
 import { RefreshButton } from "./refresh.tsx";
 import { KeysProvider } from "./keys.tsx";
 import { FaceSwitch, NewLensButton, SiteLinks } from "../renderers/session.tsx";
+import { Icon } from "./Icon.tsx";
 
 /** A site tab remembers where it was, so switching tabs doesn't lose your place. */
 const lastPath = new Map<string, string>();
@@ -46,7 +47,7 @@ function Shell() {
           className="mr-2 pb-1.5 text-sm font-semibold text-stone-500 hover:text-stone-800"
           title="phoropter's own site, in a new tab"
         >
-          phoropter ↗
+          phoropter <Icon name="external" />
         </a>
         {data?.sites.map((site) => (
           <Link
