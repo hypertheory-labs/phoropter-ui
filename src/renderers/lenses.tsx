@@ -652,6 +652,19 @@ export function parseItemPanel(path: string): { file: string; nth: number; refer
   const m = /^@item\/([^/]+)\/(\d+)\/(.+)$/.exec(path);
   return m ? { file: `drafts/lenses/${m[1]}.md`, nth: Number(m[2]), reference: decodeURIComponent(m[3]) } : undefined;
 }
+/** A paragraph of a lens, in a panel (osnaburg): `@para/<lens>/<section>/<index>`. */
+export const paragraphPanelPath = (file: string, section: Section, index: number) =>
+  `@para/${file.replace(/^drafts\/lenses\//, "").replace(/\.md$/, "")}/${section}/${index}`;
+export function parseParagraphPanel(path: string): { file: string; section: Section; index: number } | undefined {
+  const m = /^@para\/([^/]+)\/(intro|closing)\/(\d+)$/.exec(path);
+  return m ? { file: `drafts/lenses/${m[1]}.md`, section: m[2] as Section, index: Number(m[3]) } : undefined;
+}
+/** The lens as a whole, in a panel (osnaburg): what it is and what's done to it, never its contents. */
+export const wholePanelPath = (file: string) => `@whole/${file.replace(/^drafts\/lenses\//, "").replace(/\.md$/, "")}`;
+export function parseWholePanel(path: string): string | undefined {
+  const m = /^@whole\/([^/]+)$/.exec(path);
+  return m ? `drafts/lenses/${m[1]}.md` : undefined;
+}
 export const touchesPanelPath = (file: string) => `@touches/${file.replace(/^drafts\/lenses\//, "").replace(/\.md$/, "")}`;
 export function parseTouchesPanel(path: string): string | undefined {
   const m = /^@touches\/([^/]+)$/.exec(path);
@@ -673,7 +686,7 @@ export function OutlineRow({ to, chip, children, hint: h, indent }: {
         type="button"
         onClick={() => panel?.open(to)}
         data-key-action="open"
-        className={`flex w-full items-baseline gap-2 rounded px-2 py-0.5 text-left hover:bg-stone-200/60 ${indent ? "pl-6" : ""} ${
+        className={`group flex w-full items-baseline gap-2 rounded px-2 py-0.5 text-left hover:bg-stone-200/60 ${indent ? "pl-6" : ""} ${
           open ? "bg-sky-100 ring-1 ring-sky-300" : ""
         }`}
       >
@@ -684,6 +697,31 @@ export function OutlineRow({ to, chip, children, hint: h, indent }: {
         </span>
       </button>
     </li>
+  );
+}
+
+/** A paragraph of the lens in the outline: read in place, and `enter` opens it to the right,
+ * where it's answered (osnaburg). */
+function ParagraphRow({ to, block }: { to: string; block: string }) {
+  const panel = useContext(PanelContext);
+  const open = panel?.next === to;
+  return (
+    <div
+      className={`group relative -mx-1.5 cursor-pointer rounded px-1.5 py-0.5 hover:bg-stone-200/60 ${open ? "bg-sky-100 ring-1 ring-sky-300" : ""}`}
+      onClick={(e) => !(e.target as HTMLElement).closest("a") && panel?.open(to)}
+      data-entry-block
+    >
+      <LabelledBlock block={block} />
+      <button
+        type="button"
+        data-key-action="open"
+        onClick={(e) => (e.stopPropagation(), panel?.open(to))}
+        className="absolute right-1 top-0.5 rounded px-1 text-xs text-stone-400 opacity-0 group-hover:opacity-100 [.key-cursor>&]:opacity-100"
+        title="Open it to the right, to answer it"
+      >
+        ›
+      </button>
+    </div>
   );
 }
 
@@ -746,19 +784,23 @@ export function LensOutline({ file }: { file: string }) {
   return (
     <div className="space-y-4">
       <ul>
-        <OutlineRow to={lensPath(file)}>
-          <span className="text-xl font-semibold"><SafeHtml element={mdInline(lens.title)} as="span" /></span>
-          {waiting && <span className="ml-2 rounded bg-amber-100 px-1.5 text-xs text-amber-900">notes waiting</span>}
+        {/* The heading is the lens as a whole: enter opens what it is and what's done to it (osnaburg). */}
+        <OutlineRow to={wholePanelPath(file)}>
+          <span className="flex items-baseline gap-2">
+            <span className="text-xl font-semibold"><SafeHtml element={mdInline(lens.title)} as="span" /></span>
+            {waiting && <span className="rounded bg-amber-100 px-1.5 text-xs text-amber-900">notes waiting</span>}
+            <span className="ml-auto text-xs text-stone-400 opacity-0 group-hover:opacity-100 [.key-cursor_&]:opacity-100">›</span>
+          </span>
+          <span className="block text-xs opacity-60">
+            <code className="font-mono">{file.replace(/^drafts\/lenses\//, "")}</code>
+            {lens.repository && <> · at <code>{lens.repository}</code></>}
+          </span>
         </OutlineRow>
       </ul>
       {lens.intro.length > 0 && (
         <div className="space-y-1 text-stone-700">
           {/* Each of the lens's paragraphs is a stop: the app owns its lenses, notes and all (zibeline). */}
-          {lens.intro.map((b, i) => (
-            <div key={i} className="-mx-1.5 rounded px-1.5 py-0.5" data-entry-block>
-              <LabelledBlock block={b} />
-            </div>
-          ))}
+          {lens.intro.map((b, i) => <ParagraphRow key={i} to={paragraphPanelPath(file, "intro", i)} block={b} />)}
         </div>
       )}
       {!arrangement && <p className="text-sm text-stone-400">Reading the views…</p>}
@@ -808,7 +850,7 @@ export function LensOutline({ file }: { file: string }) {
           {lens.closing.length > 0 && (
             <ul className="border-t border-stone-200 pt-2">
               {lens.closing.map((b, i) => (
-                <OutlineRow key={i} to={lensPath(file)}>
+                <OutlineRow key={i} to={paragraphPanelPath(file, "closing", i)}>
                   <LabelledBlock block={b} oneLine />
                 </OutlineRow>
               ))}
@@ -860,6 +902,80 @@ function AskWhy({ place }: { place: Place }) {
         )}
       {error && <span className="text-xs text-rose-700">{error}</span>}
     </p>
+  );
+}
+
+/** A paragraph of the lens, in a panel (osnaburg): with its reply and drop, and the notes on it. */
+export function ParagraphPanel({ file, section, index }: { file: string; section: Section; index: number }) {
+  const lens = useLensText(file).data?.lens;
+  const answering = useAnswering(file);
+  if (!lens || !answering) return <p className="text-sm text-stone-500">Reading {file}…</p>;
+  const block = lens[section][index];
+  if (block === undefined) return <p className="text-sm text-rose-700">That paragraph isn't in {file} anymore.</p>;
+  const el = md(block);
+  return (
+    <section className="rounded-lg border border-amber-200 bg-amber-50/40 p-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+        In this session, {section === "intro" ? "the lens's" : "its closing"} paragraph {index + 1}
+      </p>
+      <AnsweringContext.Provider value={answering}>
+        <div className="text-stone-700">
+          <Paragraph element={el.children.length === 1 ? el.firstElementChild! : el} section={section} index={index} />
+        </div>
+      </AnsweringContext.Provider>
+    </section>
+  );
+}
+
+/**
+ * The lens as a whole, in a panel (osnaburg): what it is (its file, its commit, whether it's
+ * the focus) and what's done to it (edit, a note on the whole, set down, drop), with the
+ * notes on the whole. Its contents are panel 1's, so they aren't here.
+ */
+export function WholePanel({ file }: { file: string }) {
+  const lens = useLensText(file).data?.lens;
+  const answering = useAnswering(file);
+  const list = useLensList();
+  const [editing, setEditing] = useState(false);
+  if (!lens) return <p className="text-sm text-stone-500">Reading {file}…</p>;
+  const isFocus = list.data?.focus === file;
+  return (
+    <section className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-3" data-entry-block>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+        {isFocus ? "In this session, the lens as a whole" : "The lens as a whole"}
+      </p>
+      <h2 className="text-xl font-semibold"><SafeHtml element={mdInline(lens.title)} as="span" /></h2>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm text-stone-600">
+        <dt className="text-stone-400">file</dt>
+        <dd className="flex items-baseline gap-2"><code className="font-mono">{file}</code><CopyAction fixed={file} /></dd>
+        {lens.repository && <><dt className="text-stone-400">written at</dt><dd><code>{lens.repository}</code></dd></>}
+        <dt className="text-stone-400">notes</dt>
+        <dd>
+          <code className="font-mono">{file.replace(/\.md$/, ".notes.md")}</code>
+          {answering && answering.count === 0 && <span className="ml-2 text-stone-400">none waiting</span>}
+        </dd>
+      </dl>
+      {editing
+        ? <LensEditor file={file} onDone={() => setEditing(false)} />
+        : (
+          <>
+            <div className="flex flex-wrap items-baseline gap-2 text-sm" data-page-actions>
+              <button type="button" className={button} onClick={() => setEditing(true)}>edit</button>
+              {answering && <button type="button" className={button} onClick={() => answering.setAdding(true)}>add a note</button>}
+              <LensEnds file={file} answering={answering} />
+            </div>
+            <AnsweringContext.Provider value={answering}>
+              {answering && answering.loose.length > 0 && (
+                <div className="space-y-1">
+                  <p className="text-xs text-stone-500">Notes whose quote isn't in the lens anymore:</p>
+                  <PlacedNotes notes={answering.loose} />
+                </div>
+              )}
+              {answering && (answering.whole.length > 0 || answering.adding) && <Add />}
+            </AnsweringContext.Provider>
+          </>
+        )}
+    </section>
   );
 }
 

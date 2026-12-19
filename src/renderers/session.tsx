@@ -26,6 +26,10 @@ import {
   OutlineRow,
   smallChip,
   parseItemPanel,
+  parseParagraphPanel,
+  ParagraphPanel,
+  parseWholePanel,
+  WholePanel,
   parseTouchesPanel,
   post,
   TouchesPanel,
@@ -638,6 +642,8 @@ function PanelPage({ site, path }: { site: string; path: string }) {
   const lensFile = lensFileAt(page);
   const lensItem = parseItemPanel(path);
   const touches = parseTouchesPanel(path);
+  const paragraph = parseParagraphPanel(path);
+  const whole = parseWholePanel(path);
   const draftEntry = parseDraftEntry(path);
   const guess = parseGuess(path);
   const q = useQuery({ ...pageQuery(site, page), enabled: !lensFile && !lensItem && !touches && !draftEntry && !guess && !page.startsWith("@") });
@@ -654,6 +660,8 @@ function PanelPage({ site, path }: { site: string; path: string }) {
   if (draftEntry) return <DraftEntryPanel site={site} id={draftEntry} />;
   if (lensItem) return <LensItemPanel {...lensItem} />;
   if (touches) return <TouchesPanel file={touches} />;
+  if (paragraph) return <ParagraphPanel {...paragraph} />;
+  if (whole) return <WholePanel file={whole} />;
   if (lensFile) return <LensView file={lensFile} compact />;
   if (q.isPending) return <p className="text-sm text-stone-500">Reading {page}…</p>;
   if (q.isError) return <p className="text-sm text-rose-700">Couldn't read {page}: {q.error.message}</p>;
@@ -676,6 +684,9 @@ function usePanelTitles(site: string, stack: string[]): string[] {
     const item = parseItemPanel(p);
     if (item) return item.reference;
     if (parseTouchesPanel(p)) return "Also touches";
+    const para = parseParagraphPanel(p);
+    if (para) return `A paragraph of the lens (${para.index + 1})`;
+    if (parseWholePanel(p)) return "The lens as a whole";
     if (p === "@draft") return draft.data?.page.main ? `Draft: ${text(draft.data.page.main, "title")}` : "The draft";
     if (parseGuess(p)) return `Guess: ${p.split("#")[1]?.replace(/-/g, " ") ?? ""}`;
     const id = parseDraftEntry(p);
@@ -852,7 +863,12 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
           onClose={() => setStack(stack.slice(0, i))}
           tools={
             <>
-              <HyperLink href={`/${path}`} className="hover:text-stone-900">as a page</HyperLink>
+              <HyperLink
+                href={`/${parseParagraphPanel(path) ? lensPath(parseParagraphPanel(path)!.file) : parseWholePanel(path) ? lensPath(parseWholePanel(path)!) : path}`}
+                className="hover:text-stone-900"
+              >
+                as a page
+              </HyperLink>
             </>
           }
         >
