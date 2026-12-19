@@ -10,7 +10,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { pageQuery } from "../app/api.ts";
 import { HyperLink, PageContext, PanelContext, usePageContext } from "../app/links.tsx";
 import { contextFor, PageBody } from "../app/PageView.tsx";
-import { useKeys } from "../app/keys.tsx";
+import { landSoon, useKeys } from "../app/keys.tsx";
 import { all, has, type Item, items, text } from "../microdata/microdata.ts";
 import { resolvePath } from "../lens/resolve.ts";
 import { useViews } from "../lens/views.ts";
@@ -692,6 +692,8 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
     if (el.scrollLeft > left) el.scrollTo({ left, behavior: "smooth" });
     else if (el.scrollLeft < right) el.scrollTo({ left: right, behavior: "smooth" });
   };
+  // Arriving at the panels, the cursor lands in the current one, on its first stop.
+  useEffect(() => landSoon(), []);
   useEffect(() => {
     keys.setPanels({
       move: (d) => {

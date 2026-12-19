@@ -83,12 +83,24 @@ const blocks = () => Array.from(scope().querySelectorAll<HTMLElement>("[data-ent
 
 /** The entry `j`/`k` chose (shantung), kept until a new page. */
 let cursor: HTMLElement | undefined;
+/** Where the cursor was in each panel, so coming back with `h`/`l` lands there again. */
+const lastIn = new WeakMap<Element, HTMLElement>();
 
-function setCursor(el: HTMLElement | undefined) {
+/**
+ * The cursor is the browser's focus (roving focus): a stop takes the focus, so Tab goes on
+ * from it through its own buttons, and a screen reader is where the cursor is. `take` is
+ * false when the focus is already inside the stop (Tab got there first).
+ */
+function setCursor(el: HTMLElement | undefined, take = true) {
   cursor?.classList.remove("key-cursor");
   cursor = el;
   if (!el) return;
   el.classList.add("key-cursor");
+  const panel = el.closest("[data-panel]");
+  if (panel) lastIn.set(panel, el);
+  if (!take) return;
+  if (!el.hasAttribute("tabindex")) el.tabIndex = -1;
+  el.focus({ preventScroll: true });
   // In a panel, only the panel scrolls: the row of panels stays where it is.
   const pane = el.closest<HTMLElement>("[data-panel-scroll]");
   if (pane) {
@@ -106,6 +118,36 @@ function currentBlock(): HTMLElement | undefined {
   const edge = pane ? pane.getBoundingClientRect().top : 72;
   return blocks().find((b) => b.getBoundingClientRect().bottom > edge);
 }
+
+/**
+ * After entering a panel: the cursor lands on the stop it last had there, else the first.
+ * The panel's content may still be loading, so it looks again for a moment.
+ */
+export function landSoon() {
+  let tries = 0;
+  const tick = () => {
+    if (typing(document.activeElement)) return;
+    const panel = document.querySelector("[data-panel-current]");
+    const back = panel && lastIn.get(panel);
+    const target = back?.isConnected && panel!.contains(back) ? back : blocks()[0];
+    if (target) return setCursor(target);
+    if (++tries < 30) setTimeout(tick, 50);
+  };
+  setTimeout(tick, 50);
+}
+
+/** Tab moving the focus into a stop moves the cursor with it: one cursor, never two. */
+function followFocus(e: FocusEvent) {
+  const el = e.target as HTMLElement | null;
+  const stop = el?.closest?.<HTMLElement>("[data-entry-block]");
+  if (stop && stop !== cursor) setCursor(stop, false);
+}
+
+/** A control with the focus, inside a stop (Tab put it there): `enter` is its own. */
+const controlFocused = () => {
+  const a = document.activeElement as HTMLElement | null;
+  return !!a && a !== cursor && !!a.closest("[data-entry-block]") && a.matches("button, a[href], summary, [role=button]");
+};
 
 /** `j`/`k`: the next or the previous entry. */
 function step(d: 1 | -1) {
@@ -299,14 +341,16 @@ export function KeysProvider({ children }: { children: ReactNode }) {
         e.preventDefault();
         setCursor(undefined);
         panels.current.move(e.key === "l" ? 1 : -1);
+        landSoon();
         return;
       }
       // enter goes in: the row opens to the right; code opens in the overlay, above the
       // panels, and esc comes back to the same cursor; else the entry's own link opens.
-      if (bare && panels.current && e.key === "Enter" && cursor?.isConnected) {
+      if (bare && panels.current && e.key === "Enter" && cursor?.isConnected && !controlFocused()) {
         if (press("open")) {
           e.preventDefault();
           setCursor(undefined);
+          landSoon();
         } else if (press("zoom")) {
           e.preventDefault();
         } else {
@@ -336,7 +380,11 @@ export function KeysProvider({ children }: { children: ReactNode }) {
       outlined.current = block;
     };
     addEventListener("keydown", onKey, true);
-    return () => removeEventListener("keydown", onKey, true);
+    addEventListener("focusin", followFocus);
+    return () => {
+      removeEventListener("keydown", onKey, true);
+      removeEventListener("focusin", followFocus);
+    };
   }, [pending, libraryOpen, clear]);
 
   // A new page drops a half-typed leader, and the cursor.

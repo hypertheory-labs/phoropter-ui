@@ -83,7 +83,7 @@ work. Read both before other work.
   the session, views to tend, open questions.
 - **Keys** (brocade): `src/app/keys.tsx` (leader `space`, `ctrl+space` in a text box,
   which-key; a key acts on the `[data-entry-block]` at the top of the screen by clicking its
-  `[data-key-action]` button) and `src/app/Library.tsx`. A new action gets a
+  `[data-key-action]` button; the cursor is the browser's focus, so Tab goes on from it, faille) and `src/app/Library.tsx`. A new action gets a
   `data-key-action` and a binding. In the session, `h`/`l` move between panels, `enter`
   goes in, `backspace` closes one (marocain), `esc` steps back out of the sheet (organza); holding shift looks at what a link names
   until it's let go, never in a text box (tussah); keys with no leader are the `motions` table. `esc` in a text box leaves it; it never cancels.

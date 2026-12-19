@@ -56,9 +56,13 @@ follows, and the keys that need no leader. Without a leader, outside a text box:
 - `j`/`k` move between entries in the current panel; `h`/`l` move between panels. In a lens
   item's panel each anchor is a stop too, and in a view each line of code an entry reaches,
   so `enter` there opens that code in enhance; `space z` on the item itself opens its first
-  anchor's. `ctrl+d`/`ctrl+u` scroll half a screen.
+  anchor's. A lens's header, its title and buttons, is its first stop. Entering a panel lands
+  on its first stop, or on the one you left there. `ctrl+d`/`ctrl+u` scroll half a screen.
+- The cursor is the browser's focus: Tab goes on from it through that stop's buttons, and
+  Tab into another stop moves the cursor there.
 - `enter` goes in: a line opens to the right; on code, the code opens in its file (the
-  overlay, "enhance"), and `esc` comes back to the same place.
+  overlay, "enhance"), and `esc` comes back to the same place. On a button Tab has reached,
+  `enter` presses that button.
 - `backspace` closes the current panel, or steps back in the sheet.
 - `esc` steps back out of what you're weighing: along the sheet's trail, to the library you
   came from, then to the lens.

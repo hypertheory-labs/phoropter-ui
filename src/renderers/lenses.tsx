@@ -993,6 +993,8 @@ export function LensView({ file, compact, footer }: { file: string; compact?: bo
   const resolved = (r: string): Resolved => resolution.get(r) ?? { kind: "pending" };
   return (
     <article className="max-w-4xl space-y-3">
+      {/* The lens's own header is its first stop: entering lands here, Tab walks its buttons. */}
+      <header className="space-y-3 rounded" data-entry-block>
       <h1 className={compact ? "text-xl font-semibold" : "text-2xl font-semibold"}>
         <SafeHtml element={mdInline(lens.title)} as="span" />
       </h1>
@@ -1022,6 +1024,7 @@ export function LensView({ file, compact, footer }: { file: string; compact?: bo
         <CopyAction fixed={file} />
         {!editing && <LensEnds file={file} answering={answering} />}
       </div>
+      </header>
       {editing
         ? <LensEditor file={file} onDone={() => setEditing(false)} />
         : (
