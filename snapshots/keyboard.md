@@ -1,10 +1,10 @@
 ---
-at: 2f14497
+at: 55f1740
 ---
 
 # Four modes, always named; the work decides which acts there are, never what a key means
 
-**View (Claude, from the plans, the code and a headless pass with Tab, at Jeff's ask: "a place [view] where we can evaluate [whether] there is a real 'method to our madness' here"; retaken in the keys and modes session, after sarcenet, from Jeff's use of the scratch build and the lens's table, and after zibeline; not yet read by Jeff as retaken):**
+**View (Claude, from the plans, the code and a headless pass with Tab, at Jeff's ask: "a place [view] where we can evaluate [whether] there is a real 'method to our madness' here"; retaken in the keys and modes session, after sarcenet, from Jeff's use of the scratch build and the lens's table, and after zibeline and osnaburg; not yet read by Jeff as retaken):**
 the keyboard is vim's and Niri's, Jeff's hands first, and it has modes, named on the mode
 line at the bottom: **Normal** (panels or a page), **Insert** (a text box), **Weighing**
 (something raised over an inert ground: the sheet, the library, enhance), and **Looking**
@@ -72,6 +72,10 @@ cites it.
     Against, maybe: "that is clever, but it caught me by surprise" (Jeff).
 - `plans/2026-12-19-zibeline.md › In panel 1, each of a lens's paragraphs is a stop`
     More stops before the items: if `j` wades, a motion between sections, not fewer stops.
+- `` plans/2026-12-19-osnaburg.md › `enter` on a lens's paragraph in panel 1 opens it to the right, with reply and drop ``
+    `enter` goes in on every stop of panel 1 now, a paragraph as an item: one key, one act.
+    And what `j` lands on should be able to be gone to: "what we need is command mode" (Jeff),
+    `:` and a number, in the keys-and-modes lens.
 - `plans/2026-12-19-sarcenet.as-built.md`
     Against: with no focus, the home opens in Insert, its "What do you want to work on?"
     box taking the focus, so `j` types a "j". The line made it visible.

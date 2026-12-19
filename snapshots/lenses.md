@@ -1,10 +1,10 @@
 ---
-at: a081b16
+at: 55f1740
 ---
 
 # A lens lives for a session, and holds what a draft would weigh
 
-**View (Jeff and Claude, from the plans, a day of sessions begun and ended, and the lens "How a lens ends"; retaken after marocain, tussah, grenadine and pique, at Jeff's ask; and after fustian, cretonne, organza and moire, by Claude at Jeff's ask, not yet read by Jeff):**
+**View (Jeff and Claude, from the plans, a day of sessions begun and ended, and the lens "How a lens ends"; retaken after marocain, tussah, grenadine and pique, at Jeff's ask; and after fustian, cretonne, organza and moire, by Claude at Jeff's ask; and a line after osnaburg; not yet read by Jeff):**
 a lens is the pair's whiteboard for one session, never testimony, and it belongs to the
 app. It says where the pair is heading and holds the evidence a draft would weigh, each
 item with a why. The app arranges it by the views that hold its items; what no view holds
@@ -55,6 +55,9 @@ stops changing shape. It changed three times on 2026-12-18, and only in its deta
     The bucket: what no view of the session holds.
 - `plans/2026-12-18-marocain.md › Panel 1 is an outline: one line per item, no buttons, each line opening to the right`
     A session taken in at a glance, "seeing together" (Jeff).
+- `plans/2026-12-19-osnaburg.md › The heading opens the lens as a whole: what it is and what's done to it, never its contents`
+    Panel 2 holds a part or the whole, never a copy of panel 1: the lens's acts (edit, a
+    note, set the focus down, drop) are the whole's, a paragraph's reply and drop its own.
 - `plans/2026-12-18-grenadine.md › The questions face lists the open guesses, by plan, and one can start a session`
     A session from a question, so no lens is made before the question it's for.
 - `plans/2026-12-18-pique.md`
@@ -64,6 +67,8 @@ stops changing shape. It changed three times on 2026-12-18, and only in its deta
     The why on every item, made the app's: "no why" shows, and "ask why" is a note.
 - `plans/2026-12-18-fustian.md › Dropping a lens is a note on the whole lens, carried out between sessions`
     The end between sessions, made the app's: "Drop this lens." is asked, never done.
+    It held when it mattered: on 2026-12-19 a stray keypress asked two of Jeff's lenses to
+    go; nothing went, the notes were found and let go in chat. Jeff keeps the friction.
 - `plans/2026-12-18-fustian.md › The focus can be set down without picking another`
     A session can end without the next one being named.
 - `plans/2026-12-18-fustian.md › No lens outlives its session unasked`
