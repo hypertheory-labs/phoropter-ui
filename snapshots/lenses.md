@@ -1,10 +1,10 @@
 ---
-at: 55f1740
+at: f420bd2
 ---
 
 # A lens lives for a session, and holds what a draft would weigh
 
-**View (Jeff and Claude, from the plans, a day of sessions begun and ended, and the lens "How a lens ends"; retaken after marocain, tussah, grenadine and pique, at Jeff's ask; and after fustian, cretonne, organza and moire, by Claude at Jeff's ask; and a line after osnaburg; not yet read by Jeff):**
+**View (Jeff and Claude, from the plans, a day of sessions begun and ended, and the lens "How a lens ends"; retaken after marocain, tussah, grenadine and pique, at Jeff's ask; and after fustian, cretonne, organza and moire, by Claude at Jeff's ask; and lines after osnaburg and the keys-and-modes session; not yet read by Jeff):**
 a lens is the pair's whiteboard for one session, never testimony, and it belongs to the
 app. It says where the pair is heading and holds the evidence a draft would weigh, each
 item with a why. The app arranges it by the views that hold its items; what no view holds
@@ -30,6 +30,10 @@ fairly: two rounds each way, and a collision caught. Then a fresh instance of Cl
 Jeff's lens "ui refinements" and let it go once its plan landed (organza). That's one
 session, by one instance. Nobody has yet handed a lens senior to junior, or started one
 from an Against.
+On 2026-12-19 the keys-and-modes session, Claude's lens, ended in four plans (sarcenet,
+zibeline, osnaburg, wadmal) and two retakes of the keyboard view; what they didn't take went
+to Jeff's junk drawer and the rough-edges lens, said in chat, and the lens went at Jeff's
+yes ("the lens can go"), the focus set down with it.
 The compost found its own place: Jeff keeps a junk drawer of his own, outside `drafts/`
 and outside git (`junk-drawer.md`, ignored), to point Claude at.
 

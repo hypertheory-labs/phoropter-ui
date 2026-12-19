@@ -57,7 +57,7 @@ weighing" in what the pair say. Jeff's videos teaching it, and where the teachin
 handlers reading `modeKeys`, which would make the table the source.
 
 What it's for: a test for new keys, and for friction with old ones, and the guide's keys
-section's reasons, which Jeff's teaching will shape. "One key per act" stands on it. When
+section's reasons, which Jeff's teaching will shape. Wadmal, "one key per act", stood on it. When
 accessibility work starts, an accessibility view splits off from this one, and this one
 cites it.
 
@@ -80,7 +80,7 @@ cites it.
 - `` plans/2026-12-19-osnaburg.md › `enter` on a lens's paragraph in panel 1 opens it to the right, with reply and drop ``
     `enter` goes in on every stop of panel 1 now, a paragraph as an item: one key, one act.
     And what `j` lands on should be able to be gone to: "what we need is command mode" (Jeff),
-    `:` and a number, in the keys-and-modes lens.
+    `:` and a number, waiting for one more use (wadmal's Decline).
 - `` plans/2026-12-19-wadmal.md › `space` and a number presses one of the stop's buttons, numbered in the order they're drawn ``
     Ace-jump's way, behind the leader so a number that moves never drops by accident: "what
     if they are always just numbered in dom rendering order?" (Jeff). Brocade's Decline of a
