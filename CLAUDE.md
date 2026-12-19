@@ -90,7 +90,9 @@ work. Read both before other work.
 - **Enhance** (moquette): `src/app/zoom.tsx`, an overlay over the page, kept in the
   address (`zf`, `zc`, `zl`, `ze`), reading a file at a commit through `server/code.ts`
   (read-only, local site only; another site's goes to its forge). Past the line: the
-  app's reading of git, nobody's claim. Its cart lives in memory until it's a lens.
+  app's reading of git, nobody's claim. Its cart lives in memory until it's a lens. A view's
+  file (`snapshots/*.md`) opens as its takes instead (linsey, `src/app/viewHistory.tsx`): the
+  stops are phoropter's earlier takes, each compared with the one before.
 - **Prose goes through `SafeHtml`**, an allowlist, never `innerHTML`: a public site's
   markup would otherwise run beside the endpoints that write `drafts/`.
 - **Icons** (lockram): `<Icon name>` (`src/app/Icon.tsx`) draws `src/icons/<name>.svg` as a

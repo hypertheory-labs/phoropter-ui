@@ -42,6 +42,7 @@ import { bodyOf, BodyPart, DocWhole } from "./phoropter.tsx";
 import { ItemView } from "./registry.tsx";
 import { SafeHtml } from "../app/SafeHtml.tsx";
 import { Icon } from "../app/Icon.tsx";
+import { HistoryButton } from "../app/zoom.tsx";
 
 const button = "rounded border border-stone-300 bg-white px-2 py-0.5 text-xs text-stone-600 hover:bg-stone-100";
 const primary = "rounded bg-stone-800 px-2 py-0.5 text-xs text-white hover:bg-stone-700 disabled:opacity-50";
@@ -969,6 +970,7 @@ function ViewsFace() {
                 to={v.path}
                 chip={smallChip("View", "bg-indigo-100 text-indigo-800")}
                 hint={v.sinceEntries.length ? `${v.sinceEntries.length} since: ${plans.join(", ")}` : "up to date"}
+                also={v.file && v.taken ? <HistoryButton file={v.file} taken={v.taken} /> : undefined}
               >
                 <span className="font-medium">{v.title}</span>
               </OutlineRow>

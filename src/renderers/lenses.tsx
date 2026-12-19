@@ -672,12 +672,14 @@ export function parseTouchesPanel(path: string): string | undefined {
   return m ? `drafts/lenses/${m[1]}.md` : undefined;
 }
 
-export function OutlineRow({ to, chip, children, hint: h, indent }: {
+export function OutlineRow({ to, chip, children, hint: h, indent, also }: {
   to: string;
   chip?: ReactNode;
   children: ReactNode;
   hint?: string;
   indent?: boolean;
+  /** Acts the line keeps out of sight, for a key: a view's `z`, its takes (linsey). */
+  also?: ReactNode;
 }) {
   const panel = useContext(PanelContext);
   const open = panel?.next === to;
@@ -697,6 +699,7 @@ export function OutlineRow({ to, chip, children, hint: h, indent }: {
           {h && <span className="ml-2 text-xs text-stone-400">{h}</span>}
         </span>
       </button>
+      {also && <span className="sr-only">{also}</span>}
     </li>
   );
 }

@@ -5,7 +5,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { pageQuery } from "../app/api.ts";
 import { HyperLink, sitePath, usePageContext, withFrom } from "../app/links.tsx";
-import { EnhanceButton } from "../app/zoom.tsx";
+import { EnhanceButton, HistoryButton } from "../app/zoom.tsx";
 import { useHeadCommit } from "../lens/resolve.ts";
 import { SafeHtml } from "../app/SafeHtml.tsx";
 import { all, type Item, items, text } from "../microdata/microdata.ts";
@@ -192,6 +192,7 @@ function ViewPage({ item }: RendererProps) {
           {Number(text(item, "unexplained") ?? 0) > 0 && <span>{text(item, "unexplained")} no plan explains</span>}
           <span className={against ? "text-rose-800" : ""}>{against} against</span>
           {file && <CopyAction fixed={taken ? `${file}, as of ${taken.slice(0, 7)}` : file} />}
+          {file && taken && <HistoryButton file={file} taken={taken} />}
         </p>
       </header>
       {since.length > 0 && (

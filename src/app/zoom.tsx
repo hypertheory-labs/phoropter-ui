@@ -7,12 +7,13 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { all, type Item, items, text } from "../microdata/microdata.ts";
-import { pageQuery, useSettings } from "./api.ts";
+import { pageQuery, postJson, useSettings } from "./api.ts";
 import { HyperLink, sitePath, usePageContext } from "./links.tsx";
 import { SafeHtml } from "./SafeHtml.tsx";
 import { useKeys } from "./keys.tsx";
 import { useLensList } from "../renderers/lenses.tsx";
 import { Icon } from "./Icon.tsx";
+import { isViewFile, ViewHistory } from "./viewHistory.tsx";
 
 export interface ZoomTarget {
   file: string;
@@ -52,6 +53,24 @@ function useZoomNav() {
   const location = useLocation();
   return (t: ZoomTarget | undefined, replace = false) =>
     router.navigate({ href: `${location.pathname}${withZoom(location.searchStr, t)}${location.hash ? `#${location.hash}` : ""}`, replace });
+}
+
+/** A view's history in enhance (linsey): `z` on a view, its takes from the one it is now. */
+export function HistoryButton({ file, taken }: { file: string; taken: string }) {
+  const ctx = usePageContext();
+  const open = useZoomNav();
+  if (!ctx.local) return null;
+  return (
+    <button
+      type="button"
+      className="rounded border border-stone-300 bg-white px-1.5 py-0 text-xs text-stone-600 hover:bg-stone-100"
+      onClick={() => open({ file, commit: taken })}
+      data-key-action="zoom"
+      title="The view's takes, one after another (z)"
+    >
+      <Icon name="enhance" className="mr-1" />its takes
+    </button>
+  );
 }
 
 /** "enhance" on a code view: the overlay here; for another project's site, its forge. */
@@ -100,16 +119,10 @@ const codeLine = (c: Extract<CartItem, { kind: "code" }>) =>
 
 const span = (ref: string) => ref.includes("`") ? `\`\` ${ref} \`\`` : `\`${ref}\``;
 
-async function post(url: string, body: unknown) {
-  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const reply = await res.json();
-  if (!res.ok) throw new Error(reply.error ?? `The server answered ${res.status}.`);
-  return reply;
-}
 
 /** An entry on a file's page, as a reference with its title as written (flannel's rule). */
 async function referenceOf(e: Item, url: string): Promise<string> {
-  const r = await post("/api/reference", {
+  const r = await postJson("/api/reference", {
     kind: "planName",
     name: text(e, "plan"),
     asBuilt: /\/as-built\//.test(url),
@@ -158,7 +171,7 @@ function Timeline({ t, standing, marked, touching }: {
   const shas = [...at.keys()].sort();
   const info = useQuery({
     queryKey: ["commits", shas],
-    queryFn: async () => (await post("/api/commits", { shas })).commits as { sha: string; date: string; subject: string }[],
+    queryFn: async () => (await postJson("/api/commits", { shas })).commits as { sha: string; date: string; subject: string }[],
     enabled: shas.length > 0,
   });
   const meta = new Map((info.data ?? []).map((c) => [c.sha, c]));
@@ -428,7 +441,7 @@ function FileText({ t, standing, active, onActive, scrollTo, sel, setSel }: {
 }) {
   const code = useQuery({
     queryKey: ["code", t.file, t.commit],
-    queryFn: () => post("/api/code", { path: t.file, commit: t.commit }) as Promise<{ text: string }>,
+    queryFn: () => postJson("/api/code", { path: t.file, commit: t.commit }) as Promise<{ text: string }>,
   });
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -525,7 +538,7 @@ function Overview({ t, standing, active, touching, sel, view, onJump }: {
 }) {
   const code = useQuery({
     queryKey: ["code", t.file, t.commit],
-    queryFn: () => post("/api/code", { path: t.file, commit: t.commit }) as Promise<{ text: string }>,
+    queryFn: () => postJson("/api/code", { path: t.file, commit: t.commit }) as Promise<{ text: string }>,
   });
   const total = code.data ? code.data.text.replace(/\n$/, "").split("\n").length : 0;
   const strip = useRef<HTMLDivElement>(null);
@@ -656,11 +669,11 @@ function Cart({ onLeave }: { onLeave: () => void }) {
   const into = async (file: string) => {
     for (const i of items_) {
       if (i.kind !== "entry") continue;
-      await post("/api/lenses", { action: "append", lens: { file }, plan: i.plan, entry: { kind: i.entryKind, title: i.title } });
+      await postJson("/api/lenses", { action: "append", lens: { file }, plan: i.plan, entry: { kind: i.entryKind, title: i.title } });
     }
     if (codeProse.length) {
-      const r = await post("/api/lenses", { action: "read", file });
-      await post("/api/lenses", { action: "save", file, sha256: r.sha256, text: `${r.text.replace(/\n+$/, "")}\n\n${codeProse.join("\n\n")}\n` });
+      const r = await postJson("/api/lenses", { action: "read", file });
+      await postJson("/api/lenses", { action: "save", file, sha256: r.sha256, text: `${r.text.replace(/\n+$/, "")}\n\n${codeProse.join("\n\n")}\n` });
     }
     client.invalidateQueries({ queryKey: ["page", ctx.site] });
     setCart([]);
@@ -695,7 +708,7 @@ function Cart({ onLeave }: { onLeave: () => void }) {
           className="rounded bg-sky-700 px-2 py-0.5 text-white hover:bg-sky-600 disabled:opacity-40"
           onClick={async () => {
             try {
-              const created = await post("/api/lenses", { action: "create", name, intro: "Taken while exploring the code." });
+              const created = await postJson("/api/lenses", { action: "create", name, intro: "Taken while exploring the code." });
               await into(created.file);
             } catch (e) {
               setStatus((e as Error).message);
@@ -760,14 +773,18 @@ export function Zoom() {
           <span className="font-semibold">weighing</span>
           <code>{t.file}</code>
           <code className="text-sky-200/70">@{t.commit.slice(0, 7)}</code>
-          <span className="text-sky-200/70">the app's reading of git, nobody's claim</span>
+          <span className="text-sky-200/70">{isViewFile(t.file) ? "the view's takes, as git keeps them" : "the app's reading of git, nobody's claim"}</span>
           <button type="button" className="ml-auto text-sky-200/80 hover:text-sky-50" onClick={leave}>esc back</button>
         </header>
-        <Inside key={t.file} t={t} />
-        <footer className="border-t border-stone-700 px-4 py-2">
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-400">Bringing back</p>
-          <Cart onLeave={leave} />
-        </footer>
+        {isViewFile(t.file)
+          ? <ViewHistory key={t.file} file={t.file} commit={t.commit} onStop={(sha) => nav({ file: t.file, commit: sha }, true)} />
+          : <Inside key={t.file} t={t} />}
+        {!isViewFile(t.file) && (
+          <footer className="border-t border-stone-700 px-4 py-2">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-stone-400">Bringing back</p>
+            <Cart onLeave={leave} />
+          </footer>
+        )}
       </div>
     </div>
   );

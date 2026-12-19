@@ -76,3 +76,11 @@ export function useRefresh(): () => void {
   const client = useQueryClient();
   return () => void client.invalidateQueries({ refetchType: "active" });
 }
+
+/** A POST to one of the app's own endpoints, its JSON back, or its error thrown. */
+export async function postJson(url: string, body: unknown) {
+  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const reply = await res.json();
+  if (!res.ok) throw new Error(reply.error ?? `The server answered ${res.status}.`);
+  return reply;
+}

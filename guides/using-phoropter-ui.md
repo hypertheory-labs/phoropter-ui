@@ -86,7 +86,8 @@ two keys. Without a leader, outside a text box:
 - `enter` goes in: a line opens to the right; on code, the code opens in its file (the
   overlay, "enhance"), and `esc` comes back to the same place. On a button Tab has reached,
   `enter` presses that button.
-- `z` enhances the stop's code: on an entry, its first. `enter` goes, shift looks, `z`
+- `z` enhances the stop's code: on an entry, its first. On a view, `z` opens its takes,
+  oldest first, each against the one before (`←` `→` step). `enter` goes, shift looks, `z`
   enhances.
 - `a` brings the stop under the cursor into the session, in the panels and the sheet alike:
   the entry it links to, or the panel's own page. On a page outside the panels, it asks
