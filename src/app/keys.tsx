@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { post } from "../renderers/lenses.tsx";
-import { Explorer, type LibraryStart } from "./Explorer.tsx";
+import { Library, type LibraryStart } from "./Library.tsx";
 import { useRefresh } from "./api.ts";
 
 /** Jeff's preference: after a short pause, as nvim's which-key (brocade). */
@@ -30,12 +30,12 @@ export interface Editor {
 }
 
 interface Keys {
-  explorerOpen: boolean;
-  setExplorerOpen(open: boolean): void;
-  /** The editor last typed in, for the explorer's `i` and for `space c`. */
+  libraryOpen: boolean;
+  setLibraryOpen(open: boolean): void;
+  /** The editor last typed in, for the library's `i` and for `space c`. */
   editor: Editor | undefined;
   setEditor(editor: Editor | undefined): void;
-  /** The lens whose page is open, for the explorer's `a`. */
+  /** The lens whose page is open, for the library's `a`. */
   openLens: string | undefined;
   setOpenLens(file: string | undefined): void;
   /** The session's panels, while they're on the screen (matelasse): `h`/`l` and `backspace`. */
@@ -148,16 +148,16 @@ export function KeysProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = useLocation({ select: (l) => l.pathname });
   const site = pathname.match(/^\/s\/([^/]+)\//)?.[1] ?? "local";
-  const [explorerOpen, setExplorerOpenRaw] = useState(false);
+  const [libraryOpen, setLibraryOpenRaw] = useState(false);
   const [libraryStart, setLibraryStart] = useState<LibraryStart | undefined>();
-  const setExplorerOpen = useCallback((open: boolean) => {
+  const setLibraryOpen = useCallback((open: boolean) => {
     setLibraryStart(undefined);
-    setExplorerOpenRaw(open);
+    setLibraryOpenRaw(open);
   }, []);
   /** The library, opened on a prefix or on the lenses (space v, space q, space F). */
   const openLibrary = (start: LibraryStart) => {
     setLibraryStart(start);
-    setExplorerOpenRaw(true);
+    setLibraryOpenRaw(true);
   };
   const [editor, setEditor] = useState<Editor | undefined>();
   const [openLens, setOpenLens] = useState<string | undefined>();
@@ -177,7 +177,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
   const go = useCallback((path: string) => router.navigate({ href: `/s/${site}/${path}` }), [router, site]);
 
   const bindings: Binding[] = [
-    { key: "e", label: "the library", insert: true, run: () => setExplorerOpen(!explorerOpen) },
+    { key: "e", label: "the library", insert: true, run: () => setLibraryOpen(!libraryOpen) },
     {
       key: "n",
       label: "note on the current entry",
@@ -277,7 +277,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
         return;
       }
       // The library has its own keys, unless it's waiting behind a sheet.
-      if (explorerOpen && !document.querySelector("[data-sheet]")) return;
+      if (libraryOpen && !document.querySelector("[data-sheet]")) return;
       const bare = !inBox && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
       // ctrl+d / ctrl+u: half a screen down or up, in the current panel or the sheet (vim's).
       if (!inBox && e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "d" || e.key === "u") && !document.querySelector("[data-zoom]")) {
@@ -337,7 +337,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
     };
     addEventListener("keydown", onKey, true);
     return () => removeEventListener("keydown", onKey, true);
-  }, [pending, explorerOpen, clear]);
+  }, [pending, libraryOpen, clear]);
 
   // A new page drops a half-typed leader, and the cursor.
   useEffect(() => {
@@ -348,7 +348,7 @@ export function KeysProvider({ children }: { children: ReactNode }) {
   const offered = bindings.filter((b) => (!pending?.insert || b.insert) && (!b.when || b.when()));
 
   return (
-    <KeysContext.Provider value={{ explorerOpen, setExplorerOpen, editor, setEditor, openLens, setOpenLens, setPanels }}>
+    <KeysContext.Provider value={{ libraryOpen, setLibraryOpen, editor, setEditor, openLens, setOpenLens, setPanels }}>
       {children}
       {pending && showWhichKey && (
         <div className="fixed bottom-4 right-4 z-50 w-72 rounded-lg border border-stone-300 bg-white p-3 shadow-xl">
@@ -371,12 +371,12 @@ export function KeysProvider({ children }: { children: ReactNode }) {
           )}
         </div>
       )}
-      {explorerOpen && <Explorer site={site} start={libraryStart} onClose={() => setExplorerOpen(false)} />}
+      {libraryOpen && <Library site={site} start={libraryStart} onClose={() => setLibraryOpen(false)} />}
     </KeysContext.Provider>
   );
 }
 
-/** For an editor: while mounted, it's the one `space c` cancels and the explorer's `i` inserts into. */
+/** For an editor: while mounted, it's the one `space c` cancels and the library's `i` inserts into. */
 export function useEditor(editor: Editor | undefined) {
   const keys = useContext(KeysContext);
   const ref = useRef(editor);

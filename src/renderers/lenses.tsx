@@ -1149,7 +1149,7 @@ function LensEditor({ file, onDone }: { file: string; onDone: () => void }) {
     },
     onError: (e: Error & { reply?: { current?: string } }) => setConflict(e.reply?.current),
   });
-  // While it's open, it's the editor `space c` cancels and the explorer's `i` inserts into (brocade).
+  // While it's open, it's the editor `space c` cancels and the library's `i` inserts into (brocade).
   useEditor(
     state && {
       insert: (t) => insertAt(ref.current, state.text, (text) => setState({ ...state, text }), t),

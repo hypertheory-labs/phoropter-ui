@@ -71,7 +71,7 @@ export function useSaveSettings() {
 }
 
 /** Fetches what's on the screen again without reloading the app, so the cursor and an
- * open explorer stay (boucle): a webview has no reload of its own. */
+ * open library stay (boucle): a webview has no reload of its own. */
 export function useRefresh(): () => void {
   const client = useQueryClient();
   return () => void client.invalidateQueries({ refetchType: "active" });

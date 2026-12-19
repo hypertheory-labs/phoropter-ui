@@ -1,6 +1,6 @@
-// The explorer (brocade), grown into the library (matelasse), a palette (organza): everything, lenses
+// The explorer (brocade), grown into the library (matelasse), a palette (organza), its name since tabaret: everything, lenses
 // and views first, each last touched first. Type to filter; `esc` from the filter to the
-// list, where `j`/`k` move, `enter` opens (a panel in the session, when there is one), `i`
+// list, where `j`/`k` move, `enter` opens (a panel in the session, when there is one; a lens it focuses), `i`
 // inserts the reference into the note you came from, `a` brings it into the session's
 // lens (or the open one), `f` makes a lens the focus, `y` copies it for Claude; `/` filters
 // again, and `esc` closes. The record is from phoropter's pages; the lenses from drafts/.
@@ -87,7 +87,7 @@ async function referenceFor(row: Row): Promise<string> {
 /** A path on the site, from an href on the page at `base`. */
 const resolve = (base: string, href: string) => new URL(href, `http://x/${base}`).pathname.slice(1) + new URL(href, `http://x/${base}`).hash;
 
-export function Explorer({ site, onClose, start }: { site: string; onClose: () => void; start?: LibraryStart }) {
+export function Library({ site, onClose, start }: { site: string; onClose: () => void; start?: LibraryStart }) {
   const keys = useKeys();
   const router = useRouter();
   const client = useQueryClient();
@@ -369,7 +369,17 @@ export function Explorer({ site, onClose, start }: { site: string; onClose: () =
     }
     if (e.key === "ArrowDown" || (e.ctrlKey && e.key === "j")) return (e.preventDefault(), move(1));
     if (e.key === "ArrowUp" || (e.ctrlKey && e.key === "k")) return (e.preventDefault(), move(-1));
-    if (e.key === "Enter") return (e.preventDefault(), act("open"));
+    if (e.key === "Enter") {
+      e.preventDefault();
+      // A lens is listed to be focused (tabaret): enter focuses it, and on the focus goes
+      // back to the session; setting it down is f's. o opens it to look at.
+      if (settingDown) {
+        onClose();
+        router.navigate({ href: `/s/${site}/` });
+        return;
+      }
+      return act(canFocus ? "focus" : "open");
+    }
     if (e.key === "Escape") {
       e.preventDefault();
       if (mode === "filter") toList();
@@ -405,10 +415,12 @@ export function Explorer({ site, onClose, start }: { site: string; onClose: () =
 
   const loading = plansList.isPending || planPages.some((p) => p.isPending);
   const hints = [
-    isCode ? "enter its code" : inSession ? "enter weigh it" : canFold ? "enter its evidence · o open it" : "enter open",
+    isCode ? "enter its code" : inSession ? "enter weigh it" : canFold ? "enter its evidence · o open it"
+      : canFocus ? (settingDown ? "enter back to the session · o look at it" : "enter make it the focus · o look at it")
+      : "enter open",
     ...(canInsert ? ["i insert in the note"] : []),
     ...(canAdd ? [`a bring into ${into === focus ? "the session" : "the lens"}`] : []),
-    ...(canFocus ? [settingDown ? "f set the focus down" : "f make it the focus"] : []),
+    ...(settingDown ? ["f set the focus down"] : []),
     "y copy for Claude",
     mode === "list" ? "j/k move · / filter" : "↓ or esc to the list",
     "esc close",

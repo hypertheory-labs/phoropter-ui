@@ -115,7 +115,7 @@ function Start() {
         <button type="submit" className={primary} disabled={begin.isPending || !name.trim()}>Start the session</button>
         <span className="text-sm text-stone-500">
           or pick a lens in the{" "}
-          <button type="button" className="text-sky-800 underline" onClick={() => keys.setExplorerOpen(true)}>library</button>
+          <button type="button" className="text-sky-800 underline" onClick={() => keys.setLibraryOpen(true)}>library</button>
           {" "}(<kbd>space e</kbd>)
         </span>
       </div>
@@ -394,7 +394,7 @@ function RaisedSheet({ site, trail, setTrail, focus }: { site: string; trail: st
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
   });
-  const back = trail.length > 1 ? "esc back" : keys.explorerOpen ? "esc back to the library" : "esc back to the lens";
+  const back = trail.length > 1 ? "esc back" : keys.libraryOpen ? "esc back to the library" : "esc back to the lens";
   return (
     <>
       <Backdrop onClick={() => setTrail([])} />
@@ -721,7 +721,7 @@ function Panels({ focus, draft, face }: { focus?: string; draft?: Item; face: Fa
 
 
   const looking = useHeldLook(ctx.site);
-  const up = raised.length > 0 || keys.explorerOpen;
+  const up = raised.length > 0 || keys.libraryOpen;
   return (
     <div className="-mx-6 flex h-[calc(100vh-2.6rem)] flex-col">
     <div

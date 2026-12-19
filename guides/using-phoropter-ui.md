@@ -73,7 +73,8 @@ note, `x` drop, `y` copy for the other member, `d` the draft, `r` refresh, `h` h
 ## The library
 
 `space e`: a palette in the middle of the screen. Out of a session it lists the lenses:
-picking one is the job. In a session it lists the views, and never the lenses; changing the
+picking one is the job: `enter` makes a lens the focus, `o` opens it to look at without
+changing the session, and in `space F` `enter` on the focus goes back to it (`f` sets it down). In a session it lists the views, and never the lenses; changing the
 focus is its own act (`space F`: "It ends the session you're in"). In a session, `enter`
 weighs a row in the sheet, with the palette waiting behind it, query and all; `esc` comes
 back to it. `a` brings in the row, or, in the sheet, a view's piece of evidence, which
