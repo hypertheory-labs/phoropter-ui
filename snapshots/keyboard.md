@@ -1,31 +1,37 @@
 ---
-at: 44862b3
+at: c953572
 ---
 
 # Four modes, always named; the work decides which acts there are, never what a key means
 
-**View (Claude, from the plans, the code and a headless pass with Tab, at Jeff's ask: "a place [view] where we can evaluate [whether] there is a real 'method to our madness' here"; retaken in the keys and modes session, after sarcenet, from Jeff's use of the scratch build and the lens's table, and after zibeline, osnaburg and wadmal; not yet read by Jeff as retaken):**
-the keyboard is vim's and Niri's, Jeff's hands first, and it has modes, named on the mode
-line at the bottom: **Normal** (panels or a page), **Insert** (a text box), **Weighing**
-(something raised over an inert ground: the sheet, the library, enhance), and **Looking**
-(shift held, a quasimode: letting go is the way out, and `P` pins the look, which makes
-it Weighing). In Normal a bare key moves you (`j`/`k`
-from stop to stop, `h`/`l` between panels, `ctrl+d`/`ctrl+u` half a screen, `enter` in,
-`backspace` out) or acts on the stop under the cursor: shift looks at it, `z` enhances its
-code, `a` brings it in. Bare keys open, look and add; taking away and ending (drop, setting
-the focus down) is never one key. In a list with nothing typed (the library) bare letters
-are that list's own acts. The leader, `space`, holds the rest, and which-key says what
-follows: its letters, then the stop's buttons numbered in the order they're drawn (`space 3`
-presses the third, its label read first), then the current mode's keys, so nothing has to
-be remembered, every button has a key nobody assigned, and no chord the browser or the
-system owns is taken. `esc` steps back towards Normal. A key presses a button that's on the screen, the
-stop's own, so the mouse and the keys reach the same things, and the cursor is the
-browser's focus. Under the mode is the **work**: in a session, tending views, sorting
-questions, or exploring. The line names it too. The work decides which acts exist (`a`
-brings in only where there's a session to bring into); it never changes what a key means.
-Where it does, the line marks the key in amber; wadmal answered all but one (`enter` on a
-page outside the panels, which does nothing yet). Assistive technology was never designed for:
-our accessibility is poor right now.
+**View (Claude, from the plans, the code and a headless pass with Tab, at Jeff's ask: "a place [view] where we can evaluate [whether] there is a real 'method to our madness' here"; retaken in the keys and modes session, after sarcenet, from Jeff's use of the scratch build and the lens's table, and after zibeline, osnaburg and wadmal; retaken 2026-12-20 at Jeff's ask, to say first that the mode and the work are two axes, and after lockram, tiretaine, drugget and linsey; not yet read by Jeff as retaken):**
+the keyboard is vim's and Niri's, Jeff's hands first, and where you are in it is two
+things at once, both named on the mode line at the bottom: the **mode**, what the hands
+are doing, and the **work**, what they're doing it for. The modes are **Normal** (panels
+or a page), **Insert** (a text box), **Weighing** (something raised over an inert ground:
+the sheet, the library, enhance) and **Looking** (shift held, a quasimode: letting go is
+the way out, and `P` pins the look, which makes it Weighing). The works are a
+**session**, **drafting**, **tending** views, **sorting** questions and **exploring**.
+They cross: (Normal | Looking | …) × (session | tending | …), any mode in any work, and
+they do different jobs. The mode, and the place inside it, decides what a key means. The
+work decides only which acts exist (`a` brings in only where there's a session to bring
+into), so a key learned in one work means the same in all of them, and changing work
+changes what there is to act on, never a key. The mode is read off the screen (what's
+raised, held or typed in), the work off where you are (a face, a draft up, a focus).
+Where a key's meaning does move, the line marks it in amber; wadmal answered all but one
+(`enter` on a page outside the panels, which does nothing yet). In Normal a bare key moves
+you (`j`/`k` from stop to stop, `h`/`l` between the two columns, `ctrl+d`/`ctrl+u` half a
+screen, `enter` in, `backspace` out) or acts on the stop under the cursor: shift looks at
+it, `z` enhances it (its code, or for a view, its takes), `a` brings it in. Bare keys
+open, look and add; taking away and ending (drop, setting the focus down) is never one
+key. In a list with nothing typed (the library) bare letters are that list's own acts. The
+leader, `space`, holds the rest, and which-key says what follows: its letters, then the
+stop's buttons numbered in the order they're drawn (`space 3` presses the third, its label
+read first), then the current mode's keys, so nothing has to be remembered, every button
+has a key nobody assigned, and no chord the browser or the system owns is taken. `esc`
+steps back towards Normal. A key presses a button that's on the screen, the stop's own, so
+the mouse and the keys reach the same things, and the cursor is the browser's focus.
+Assistive technology was never designed for: our accessibility is poor right now.
 
 Read this when a key feels wrong, before deciding whether to adapt to it or change it.
 Or when about to add a key, or to say "but let's make an exception here" (Jeff). Ask, in
@@ -42,8 +48,10 @@ them changed no key. Jeff, minutes into the scratch build: "it makes everything 
 doing already *much* clearer ... already feels very intuitive", then "very confident this
 is the right direction". The motions and the leader, fairly: six days of daily use, by one
 person whose hands already know vim and Niri, and the same rules have held through every
-plan. The work, less: named today, and the line says "tending" only on the views face, not
-once a view is open from it. `enter` is still the key whose meaning moves most, by place,
+plan. The work, less: three days old, and it grew a fifth value, drafting, without growing a
+key (drugget), which is what the axes predict. The line says "tending" on the views face
+and with a view open beside it, not once a view is a page of its own, and only one work at
+a time: a draft up while tending reads as tending. `enter` is still the key whose meaning moves most, by place,
 which the view allows; by work no more (wadmal). The numbered buttons, less: an hour of
 use, and "the most genius thing I've seen you do all afternoon" (Jeff).
 Tab now follows the cursor (faille); ARIA and screen readers, nothing designed. A day's use
@@ -56,7 +64,7 @@ weighing" in what the pair say. Jeff's videos teaching it, and where the teachin
 "except". A day of use by someone who doesn't use vim. A pass with a screen reader. The
 handlers reading `modeKeys`, which would make the table the source.
 
-What it's for: a test for new keys, and for friction with old ones, and the guide's keys
+What it's for: a test for new keys: which axis does it belong to? A key belongs to the mode; an act belongs to the work. And for friction with old ones, and the guide's keys
 section's reasons, which Jeff's teaching will shape. Wadmal, "one key per act", stood on it. When
 accessibility work starts, an accessibility view splits off from this one, and this one
 cites it.
@@ -95,6 +103,17 @@ cites it.
     One key for bringing in, wherever there's something to bring.
 - `` plans/2026-12-19-wadmal.md › The home with no focus opens in Normal, and `i` goes into the box ``
     Answered sarcenet's as-built: the home opened in Insert, so `j` typed a "j".
+- `` plans/2026-12-19-drugget.md › Drafting is the fifth work on the mode line, and `space d` goes ``
+    The draft became a work and its key went: the work axis grew a value, and the keys
+    stayed as they were.
+- `plans/2026-12-19-drugget.as-built.md › The work is drafting on the home only, read from the same query as the home's`
+    Against, a little: one work at a time on the line, so a draft up elsewhere isn't said.
+- `plans/2026-12-19-lockram.md › The mode line shows the mode's first letter in a box, and no icons`
+    N, I, W, L: four letters, no two alike. The work stays in words (lockram's Decline).
+- `plans/2026-12-19-tiretaine.md › The session is two columns, each half the width; the second waits, empty, until something opens`
+    `h`/`l` between two columns, never more: Niri's motion with nothing to scroll past.
+- `` plans/2026-12-19-linsey.as-built.md › `z` on a views-to-tend line opens its takes, through a button kept out of sight ``
+    `z` still enhances; what enhance shows follows what's under the cursor, not the work.
 
 - `snapshots/seeing-code.md`
     Most of what the keys reach: code from a decision and back, a stop at a time.
