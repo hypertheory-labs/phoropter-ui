@@ -80,14 +80,14 @@ stops changing shape. It changed three times on 2026-12-18, and only in its deta
 - `plans/2026-12-18-fustian.md › The focus can be set down without picking another`
     A session can end without the next one being named.
 - `plans/2026-12-18-fustian.md › No lens outlives its session unasked`
-    Against, and the strongest one: four lenses sit in `drafts/lenses/` past their
+    Against, and the strongest one: three lenses sit in `drafts/lenses/` past their
     sessions. "How routing works" since 2026-12-17, kept on purpose as evidence for a view
-    not yet taken; Jeff's lens of what to tell phoropter, whose job issue #19 did; "icons",
-    which Jeff said on 2026-12-19 is close to being a view; and "rough edges", a gathering
-    lens meant to wait for a session of its own. Two of Jeff's notes asking for an end
-    (the demo session's "Drop this lens.", and icons') waited two days unanswered: the guide
-    says to look at a session's start, and Claude didn't. The demo lens went on
-    2026-12-21. A gathering lens may be a different thing from a session lens, and the view
+    not yet taken; Jeff's lens of what to tell phoropter, whose job issue #19 did; and
+    "rough edges", a gathering lens meant to wait for a session of its own. Two of Jeff's
+    notes asking for an end (the demo session's "Drop this lens.", and icons' "close to
+    making this a view") waited two days unanswered: the guide says to look at a session's
+    start, and Claude didn't. Both were carried out on 2026-12-21: the demo lens went, and
+    icons became a view and went. A gathering lens may be a different thing from a session lens, and the view
     doesn't say so yet.
 - `plans/2026-12-18-fustian.md › Who signs what Claude writes through the app, in this plan`
     Against: still declined. Notes Claude writes through the app's API are signed as
