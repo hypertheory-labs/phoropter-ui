@@ -27,7 +27,8 @@ not at all: NoviAir was a placeholder found that afternoon ("I don't know if I'l
 with these, but good placeholders for now - I will follow whatever the license says"), and
 Jeff has Noun Project files he may swap in by name. Whether a row's icon is read before its
 words (lockram's Guess) is untested. The credit, less than we thought: read against
-NoviAir's repository on 2026-12-21, it falls short (see Against).
+NoviAir's repository on 2026-12-21, it fell short; the source is right now, the builds
+aren't (see Against).
 
 Evidence wanted: an icon Jeff reads before its word, or one he never notices; a swap done by
 replacing a file and nothing else; a second set mixed in, and whether it shows. And the
@@ -60,13 +61,12 @@ tending. haha").
     quote: `data-icon-missing={name}`
     The loud square: a name with no file.
 - `src/icons/LICENSE.md`
-    quote: `From NoviAir by Novissium (https://github.com/Novissium/NoviAir), licensed CC BY 4.0`
-    Against: the credit falls short of what NoviAir asks, in three ways. Its README asks
-    for the line "Icons: NoviAir by Novissium – https://novissium.com", and ours names
-    the GitHub address instead. Ours says the SVGs are "unchanged apart from the wrapper",
-    but they came through Iconify, which moves the stroke attributes from `<svg>` onto the
-    path, and CC BY asks that changes be said. And the credit lives only in the source: the
-    running app shows it nowhere, and a built bundle carries the files without it.
+    quote: `Icons: NoviAir by Novissium – https://novissium.com`
+    The credit in NoviAir's own words, and what was changed from the originals. Against,
+    still: the credit lives only in the source; the running app shows it nowhere, and a
+    built bundle carries the files without it. Read against NoviAir's repository on
+    2026-12-21, it had also named the GitHub address instead of their line and called the
+    files unchanged when Iconify had moved their attributes; both fixed the same day.
 - `src/app/theme.tsx`
     quote: `theme === "light" ? "theme-light" : "theme-system"`
     A hole left loud on purpose: following the system has no picture yet.
