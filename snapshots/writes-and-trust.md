@@ -1,10 +1,10 @@
 ---
-at: a081b16
+at: eb96a10
 ---
 
 # The app writes only its own material, and reads git without changing it
 
-**View (Claude, from the plans and the code; retaken after the read endpoints and the guards test, under the view of what the app is for, after matelasse, after a day of panels to fustian, and after lisse to tabaret; not yet read by Jeff):**
+**View (Claude, from the plans and the code; retaken after the read endpoints and the guards test, under the view of what the app is for, after matelasse, after a day of panels to fustian, and after lisse to tabaret; retaken 2026-12-21 by Claude at Jeff's ask, as this repository's last take before the app goes home to phoropter (#2), after lockram and linsey, and with what reading #2 showed; not yet read by Jeff):**
 in the repository, the app writes only into `drafts/`, notes, lenses and the focus link,
 and never a draft, a plan or git; outside it, only its own settings file. It deletes no
 lens: a lens is asked to go with a note, and goes by hand, between sessions. Past
@@ -13,7 +13,10 @@ git, without changing it (a file at a commit, commits' dates, the tracked files)
 its own `drafts/lenses/`, the lenses and the notes beside them. Every write and every direct read comes from the app's own
 page, on loopback; the writes that answer what someone read are refused when that moved.
 No page's markup ever runs: a public site's prose is drawn through an allowlist, beside
-the endpoints that write.
+the endpoints that write. And the record is served from another origin: phoropter's own
+pages render a plan's raw HTML, and only the second port keeps it from running as the
+app. That guard was never written down until the move into one origin would have
+removed it.
 
 Read this when a change adds a write, a read past phoropter's pages, a new endpoint, a
 new place the app runs (another machine, a tailnet, a window onto someone else's
@@ -35,13 +38,18 @@ the lens's own name. Lisse took a write away (a landed plan's notes), and the pl
 added none: "fallback's good" writes the agreement's `**Skipped.**` through the draft's
 note write (organza); a view's evidence opens its code at HEAD through the same guarded
 read (crepon); `enter` on a lens sets the focus through the same focus write (tabaret).
-What it doesn't settle: who a write says wrote it (see Against).
+Lockram and linsey added none: the icons are files built in, and a view's takes are
+phoropter's list, read through the same guarded read as any file at a commit. What it
+doesn't settle: who a write says wrote it (see Against), and what replaces the second
+origin when the app and the record share one.
 
 Evidence wanted: a plan that needs a write this view forbids, which would be the moment
 to retake it, not to make an exception. Or a read that wants more than an exact path.
 
 What it's for: the facet a mistake would hurt most, written down before it's ever
-questioned. It may graduate into a guide, checked on every build, the way
+questioned, and the one the port into phoropter (#2) has to carry whole: the redo plan
+for it should say what stands in for the second origin (a policy that no script runs on
+the record's pages, raw HTML dropped from them, or a token only the app's page holds). It may graduate into a guide, checked on every build, the way
 software-center's sign-in guide is.
 
 - `` plans/2026-12-13-cambric.md › The server writes notes and lenses, and only into `drafts/` ``
@@ -49,6 +57,8 @@ software-center's sign-in guide is.
 - `snapshots/what-the-app-is-for.md`
     Why the rule fits: the workshop writes only its own material, never the record.
 - `plans/2026-12-13-dimity.md › Writes only from this app's own page`
+    "The app's own page" is checked by the request's origin; it holds because the
+    record is another origin. Against, once they share one.
 - `plans/2026-12-18-fustian.md › Dropping a lens is a note on the whole lens, carried out between sessions`
     Why the app deletes no lens: asking is a note, and the going is said and done by hand,
     "never mid-session".
@@ -61,6 +71,8 @@ software-center's sign-in guide is.
     quote: `export function sameOrigin(req: Request): boolean {`
     The guard every endpoint calls first: the Origin must be the server's own, and the
     host loopback.
+    Against, once the app and the record share an origin: phoropter renders raw HTML
+    (`html.WithUnsafe()`), so a script in a plan would pass this check.
 - `server/guards_test.ts`
     quote: `every endpoint refuses another origin, no origin, and a host that isn't loopback`
     The evidence the last take wanted, written for sendal.

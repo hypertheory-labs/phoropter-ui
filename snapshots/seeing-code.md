@@ -1,22 +1,25 @@
 ---
-at: a081b16
+at: eb96a10
 ---
 
 # Seeing where code stands
 
-**View (Jeff and Claude, from the plans, the lens "where does code fit" and the conversation that shaped them; retaken after Jeff read it, after sendal, after a day of panels, matelasse to fustian, after organza, by Claude on Jeff's "I totally trust you if you want to retake any views", read by Jeff; and after crepon and tabaret, by Claude at Jeff's ask, beside the new keyboard view, not yet read by Jeff):**
+**View (Jeff and Claude, from the plans, the lens "where does code fit" and the conversation that shaped them; retaken after Jeff read it, after sendal, after a day of panels, matelasse to fustian, after organza, by Claude on Jeff's "I totally trust you if you want to retake any views", read by Jeff; and after crepon and tabaret, by Claude at Jeff's ask, beside the new keyboard view; retaken 2026-12-21 by Claude at Jeff's ask, as this repository's last take before the app goes home to phoropter (#2), after wadmal, lockram and linsey; not yet read by Jeff):**
 code and the decisions on it are reached from each other, never through a file tree:
 decisions first, by name when you know where you're going. From a decision, a lens or a
 view, you reach its code as it is now: a lens's item to its right, and anything past it
 weighed in a sheet over the session, a step at a time, or looked at with shift held,
 without moving at all. The keyboard gets to the code the way the eye does: in a lens
 item's panel each anchor is a stop of its own, and so is each line of code a view's
-evidence reaches, and `enter` there is enhance. From code, by selecting lines, you reach every
+evidence reaches, and `enter` there is enhance; anywhere else `z` is, bare, on the stop's
+first code. From code, by selecting lines, you reach every
 decision standing on them, with its reason and when its work began and landed. A file
 you can name is a `#` away, with no folders to browse, and can be a lens's item. Everything phoropter says is shared ground, read by both of the pair.
 The file itself is the app's own reading of git, weighed in the same sheet as everything
-else, wide and dark inside, the whole of it at a glance; nothing there is written, and what
-comes back is plain references.
+else, wide, its code dark in either theme, the whole of it at a glance; nothing there is
+written, and what comes back is plain references. A view's own file is read the same way,
+as its takes, each against the one before: the record's facets have a timeline as code
+does.
 
 Read this when a change touches how code is shown or reached: a file tree or a search by
 name, an editor link, hover notes, a diff, play. Or when someone says "I'm no longer in
@@ -36,8 +39,10 @@ is." Organza then put enhance in the one sheet everything weighed shares, over t
 dimmed ground, and made `esc` step back everywhere; whether that was what felt off, nobody
 has said. Crepon, built the same evening by another instance of Claude from a scratch
 Jeff used ("that feels amazing!"), took the last mouse-only step out: the code under an
-entry. What it doesn't settle: it has been used on one young repository, by one person, for
-two days; it shows code only as well as the anchors pin it, and
+entry. Wadmal gave enhance its own bare key, `z`, so `enter` only goes in, which may have been
+what felt off; Jeff hasn't said it still does. Linsey turned the same sheet on the views
+themselves ("I think it's great!"), and so far it reads as one tool, not two. What it
+doesn't settle: it has been used on one young repository, by one person, for four days; it shows code only as well as the anchors pin it, and
 selecting lines showed how badly that can go (see Against); and another project's site
 gets only a link to its forge.
 
@@ -47,7 +52,7 @@ reaching for his editor, a file tree or `git log` to understand code this view s
 app should have shown him.
 
 What it's for: how this app thinks about code, so the next thing built on it starts from
-it. It may graduate into a guide; it gets retaken if phoropter takes on a file's text or
+it, and what enhance and `server/code.ts` are held to when they move into phoropter (#2). It may graduate into a guide; it gets retaken if phoropter takes on a file's text or
 its timeline, or if search reaches into what files say (Jeff, on a code index: "let's
 not. haha").
 
@@ -99,6 +104,14 @@ not. haha").
     Digging in, by keys: `enter` goes in, to the right or, on code, into the overlay;
     `backspace` comes back, and since organza `esc` steps back out of whatever's weighed.
     Something in it "feels a little off" to Jeff, not yet named.
+- `` plans/2026-12-19-wadmal.md › `z` enhances, bare: on an entry, its first code ``
+    Enhance got a key of its own, and `enter` kept only going in: "Why not just 'z'?" (Jeff).
+- `` plans/2026-12-19-linsey.md › A view's history opens in enhance: `z` on a view ``
+    The same sheet, turned on the record's own files: a view's takes as its stops.
+- `` plans/2026-12-19-linsey.md › The server reads a file's commits, read-only, under the guards `/api/code` has ``
+    Changed in the as-built: no new endpoint, the stops are phoropter's earlier takes.
+- `plans/2026-12-19-lockram.md › Enhance follows the theme, its scales flipped back inside it`
+    Wide and dark became wide and the theme's, its code still dark.
 - `` plans/2026-12-18-crepon.md › In a lens item's panel, each anchor is a stop, and `enter` enhances its code ``
     The keyboard reaches the code under an entry: "I can't j/k keyboard to it the way it
     is" (Jeff), and then it could.

@@ -1,10 +1,10 @@
 ---
-at: c953572
+at: eb96a10
 ---
 
 # Four modes, always named; the work decides which acts there are, never what a key means
 
-**View (Claude, from the plans, the code and a headless pass with Tab, at Jeff's ask: "a place [view] where we can evaluate [whether] there is a real 'method to our madness' here"; retaken in the keys and modes session, after sarcenet, from Jeff's use of the scratch build and the lens's table, and after zibeline, osnaburg and wadmal; retaken 2026-12-20 at Jeff's ask, to say first that the mode and the work are two axes, and after lockram, tiretaine, drugget and linsey; not yet read by Jeff as retaken):**
+**View (Claude, from the plans, the code and a headless pass with Tab, at Jeff's ask: "a place [view] where we can evaluate [whether] there is a real 'method to our madness' here"; retaken in the keys and modes session, after sarcenet, from Jeff's use of the scratch build and the lens's table, and after zibeline, osnaburg and wadmal; retaken 2026-12-20 at Jeff's ask, to say first that the mode and the work are two axes, and after lockram, tiretaine, drugget and linsey; looked at again 2026-12-21 as this repository's last take before the app goes home to phoropter (#2), and nothing since moved it; not yet read by Jeff as retaken):**
 the keyboard is vim's and Niri's, Jeff's hands first, and where you are in it is two
 things at once, both named on the mode line at the bottom: the **mode**, what the hands
 are doing, and the **work**, what they're doing it for. The modes are **Normal** (panels
@@ -67,7 +67,8 @@ handlers reading `modeKeys`, which would make the table the source.
 What it's for: a test for new keys: which axis does it belong to? A key belongs to the mode; an act belongs to the work. And for friction with old ones, and the guide's keys
 section's reasons, which Jeff's teaching will shape. Wadmal, "one key per act", stood on it. When
 accessibility work starts, an accessibility view splits off from this one, and this one
-cites it.
+cites it. In phoropter's `/s/` (#2), the keys move as they are: nothing in them knows
+which server it's talking to.
 
 - `plans/2026-12-19-sarcenet.md › Four modes, and a line at the bottom always says which`
     The modes named, each visible: vim's rule, kept.
